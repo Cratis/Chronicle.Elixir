@@ -17,8 +17,13 @@ defmodule MyApp.ReadModels.ComingFromCrudWriteAndReadCustomerCard do
     field :address, :string
   end
 
-  from ComingFromCrudWriteAndReadAddressChanged,
-    set: [id: :event_source_id, address: :address]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ComingFromCrudWriteAndReadAddressChanged,
+      set: [id: :event_source_id, address: :address]
+    )
+  end
 end
 
 defmodule MyApp.ComingFromCrudCustomerAddressUpdater do

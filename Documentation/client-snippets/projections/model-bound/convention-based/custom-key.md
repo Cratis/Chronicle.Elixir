@@ -19,6 +19,10 @@ defmodule MyApp.ReadModels.ConventionUserById do
     field :email, :string
   end
 
-  from ConventionUserRegisteredWithKey, key: :user_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionUserRegisteredWithKey, key: :user_id)
+  end
 end
 ```

@@ -9,7 +9,10 @@ defmodule MyApp.ReadModels.IndexExplicitMbAccountInfo do
     field :balance, :integer
   end
 
-  from IndexExplicitAccountOpened,
-    set: [name: :name, balance: :initial_balance]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexExplicitAccountOpened, set: [name: :name, balance: :initial_balance])
+  end
 end
 ```

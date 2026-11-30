@@ -36,19 +36,19 @@ defmodule MyApp.ReadModels.UserProfileFromEvery do
     field :last_updated, :string
   end
 
-  from UserRegisteredForEvery,
-    set: [
-      id: :event_source_id,
-      name: :name,
-      email: :email
-    ]
-
-  from UserNameChangedForEvery,
-    set: [name: :new_name]
-
-  from UserEmailChangedForEvery,
-    set: [email: :new_email]
-
-  from_every set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserRegisteredForEvery,
+      set: [
+        id: :event_source_id,
+        name: :name,
+        email: :email
+      ]
+    )
+    |> from(UserNameChangedForEvery, set: [name: :new_name])
+    |> from(UserEmailChangedForEvery, set: [email: :new_email])
+    |> from_every(set: [last_updated: :occurred])
+  end
 end
 ```

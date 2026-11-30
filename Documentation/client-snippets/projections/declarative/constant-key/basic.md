@@ -20,8 +20,13 @@ defmodule MyApp.Projections.DecConstantKeyGlobalCounterProjection do
 
   alias MyApp.Events.DecConstantKeyOrderPlaced
 
-  from DecConstantKeyOrderPlaced,
-    key: "global",
-    count: :total_orders
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecConstantKeyOrderPlaced,
+      key: "global",
+      count: :total_orders
+    )
+  end
 end
 ```

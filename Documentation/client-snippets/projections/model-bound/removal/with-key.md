@@ -25,9 +25,11 @@ defmodule MyApp.ReadModels.RemovalWithKeyAccount do
     field :name, :string
   end
 
-  from RemovalWithKeyAccountOpened,
-    set: [id: :event_source_id, name: :name]
-
-  removed_with RemovalWithKeyAccountClosed, key: :account_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(RemovalWithKeyAccountOpened, set: [id: :event_source_id, name: :name])
+    |> removed_with(RemovalWithKeyAccountClosed, key: :account_id)
+  end
 end
 ```

@@ -25,7 +25,11 @@ defmodule MyApp.ReadModels.TestingReadModelScenarioMyReadModel do
     field :value, :string
   end
 
-  from TestingReadModelScenarioSomeEvent, set: [id: :event_source_id, value: :value]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestingReadModelScenarioSomeEvent, set: [id: :event_source_id, value: :value])
+  end
 end
 
 defmodule MyApp.TestingReadModelScenarioBasicTest do

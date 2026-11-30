@@ -13,6 +13,8 @@ if Code.ensure_loaded?(Sourceror) do
         from the `types:` option and the defaults; `pii` and `encrypted` field declarations become
         field options.
       * `@handles` attributes are removed from reactors and reducers.
+      * The projection macros of a read model, declarative projection or global handler (`from`,
+        `join`, `children` and the rest) become one `define/1` pipeline.
       * With `pin_ids: true`, an artifact that relied on a 4.x derived id gets that id pinned with
         `id:`, and an explicit `id:` equal to the 5.0 derived id is removed, so no stored id
         changes.
@@ -22,6 +24,7 @@ if Code.ensure_loaded?(Sourceror) do
 
     @event_type [:Cratis, :Chronicle, :Events, :EventType]
     @read_model [:Cratis, :Chronicle, :ReadModels, :ReadModel]
+    @global_handler [:Cratis, :Chronicle, :Projections, :GlobalHandler]
 
     @observers %{
       [:Cratis, :Chronicle, :Reactors, :Reactor] => :reactor,
@@ -88,19 +91,117 @@ if Code.ensure_loaded?(Sourceror) do
       kind = if alias == @event_type, do: :event_type, else: :read_model
       {schema_patches, notices} = schema_patches(use_node, parts, stmts, source)
       {id_patches, id_notices} = id_patches(kind, use_node, parts, opts)
-      {merge_use(schema_patches ++ id_patches, use_node, source), notices ++ id_notices}
+
+      projection =
+        if kind == :read_model, do: projection_patches(stmts, source, "projection"), else: []
+
+      {merge_use(schema_patches ++ id_patches, use_node, source) ++ projection,
+       notices ++ id_notices}
     end
 
-    defp use_patches(alias, use_node, parts, stmts, _source, opts) do
+    defp use_patches(@global_handler, _use_node, _parts, stmts, source, _opts),
+      do: {projection_patches(stmts, source, "handler"), []}
+
+    defp use_patches(alias, use_node, parts, stmts, source, opts) do
       case Map.fetch(@observers, alias) do
         {:ok, kind} ->
           {handles, notices} = handles_patches(kind, stmts)
           {id_patches, id_notices} = id_patches(kind, use_node, parts, opts)
-          {handles ++ merge_use(id_patches, use_node, nil), notices ++ id_notices}
+
+          projection =
+            if kind == :projection, do: projection_patches(stmts, source, "projection"), else: []
+
+          {handles ++ merge_use(id_patches, use_node, nil) ++ projection, notices ++ id_notices}
 
         :error ->
           {[], []}
       end
+    end
+
+    # --- projections -----------------------------------------------------------------------
+
+    @projection_calls [
+      :from,
+      :join,
+      :removed_with,
+      :removed_with_join,
+      :clear_with,
+      :from_every,
+      :no_auto_map,
+      :children,
+      :variant_of,
+      :enters_on
+    ]
+
+    # The projection macros of a module become one define/1 pipeline, written where the first of
+    # them was; the others are removed.
+    defp projection_patches(stmts, source, variable) do
+      case Enum.filter(stmts, &projection_call?/1) do
+        [] ->
+          []
+
+        [first | rest] ->
+          steps = Enum.map([first | rest], &step(&1, source))
+
+          define =
+            "@impl true\ndef define(#{variable}) do\n  #{variable}\n" <>
+              Enum.map_join(steps, "", &"  |> #{indent(&1, 2)}\n") <> "end"
+
+          [%{range: Sourceror.get_range(first), change: define} | Enum.map(rest, &remove_lines/1)]
+      end
+    end
+
+    defp projection_call?({call, _, args}) when call in @projection_calls and is_list(args),
+      do: true
+
+    defp projection_call?(_), do: false
+
+    # One pipeline step from a macro call: `from Event, set: [...]` becomes `from(Event, set: [...])`.
+    defp step({:children, _, args}, source) do
+      case args do
+        [name, [{{:__block__, _, [:do]}, block}]] ->
+          children_step(name, nil, block, source)
+
+        [name, opts, [{{:__block__, _, [:do]}, block}]] ->
+          children_step(name, opts, block, source)
+
+        [name, opts] ->
+          "children(#{slice(source, name)}, #{args_text(opts, source)})"
+      end
+    end
+
+    defp step({call, _, args}, source),
+      do: "#{call}(#{Enum.map_join(args, ", ", &args_text(&1, source))})"
+
+    defp children_step(name, opts, block, source) do
+      variable =
+        case literal(name) do
+          atom when is_atom(atom) -> Atom.to_string(atom)
+          _ -> "child"
+        end
+
+      opts_text = if opts, do: "[#{args_text(opts, source)}]", else: "[]"
+
+      steps =
+        block |> statements() |> Enum.filter(&projection_call?/1) |> Enum.map(&step(&1, source))
+
+      "children(#{slice(source, name)}, #{opts_text}, fn #{variable} ->\n  #{variable}\n" <>
+        Enum.map_join(steps, "", &"  |> #{indent(&1, 2)}\n") <> "end)"
+    end
+
+    # A trailing keyword list is written without brackets, so it has no node of its own.
+    defp args_text([{key, _} | _] = keywords, source) when is_tuple(key) do
+      {_, last} = List.last(keywords)
+      from = Sourceror.get_range(key).start
+      to = Sourceror.get_range(last).end
+      slice_range(source, from, to)
+    end
+
+    defp args_text(node, source), do: slice(source, node)
+
+    defp indent(text, by) do
+      [head | tail] = String.split(text, "\n")
+      Enum.join([head | Enum.map(tail, &(String.duplicate(" ", by) <> &1))], "\n")
     end
 
     # --- use options -----------------------------------------------------------------------
@@ -171,16 +272,50 @@ if Code.ensure_loaded?(Sourceror) do
 
     # --- @handles --------------------------------------------------------------------------
 
+    # An @handles whose event a clause matches is removed. One no clause matches (a catch-all
+    # handle/2 or reduce/3 relied on it) is kept, so compilation fails on it, with a notice.
     defp handles_patches(kind, stmts) when kind in [:reactor, :reducer] do
-      patches =
-        for {:@, _, [{:handles, _, _}]} = node <- stmts do
-          remove_lines(node)
-        end
+      matched = matched_events(stmts)
 
-      {patches, []}
+      Enum.reduce(stmts, {[], []}, fn
+        {:@, _, [{:handles, _, [event]}]} = node, {patches, notices} ->
+          if last_segment(event) in matched do
+            {patches ++ [remove_lines(node)], notices}
+          else
+            notice =
+              "@handles #{Macro.to_string(event)}: no handle/2 or reduce/3 clause matches " <>
+                "%#{Macro.to_string(event)}{}; add one, then delete the @handles"
+
+            {patches, notices ++ [notice]}
+          end
+
+        _, acc ->
+          acc
+      end)
     end
 
     defp handles_patches(_kind, _stmts), do: {[], []}
+
+    # The last alias segment of every struct the first argument of a per-event clause matches.
+    defp matched_events(stmts) do
+      for {:def, _, [head | _]} <- stmts,
+          {name, _, [first | _]} <- [without_guard(head)],
+          name in [:handle, :handle_replay, :reduce],
+          segment <- struct_segments(first),
+          do: segment
+    end
+
+    defp without_guard({:when, _, [head | _]}), do: head
+    defp without_guard(head), do: head
+
+    defp struct_segments({:=, _, [left, right]}),
+      do: struct_segments(left) ++ struct_segments(right)
+
+    defp struct_segments({:%, _, [struct, _]}), do: [last_segment(struct)]
+    defp struct_segments(_), do: []
+
+    defp last_segment({:__aliases__, _, parts}), do: List.last(parts)
+    defp last_segment(_), do: nil
 
     # --- schema ----------------------------------------------------------------------------
 
@@ -317,6 +452,11 @@ if Code.ensure_loaded?(Sourceror) do
 
     defp slice(source, node) do
       range = Sourceror.get_range(node)
+      slice_range(source, range.start, range.end)
+    end
+
+    defp slice_range(source, start, stop) do
+      range = %{start: start, end: stop}
       lines = String.split(source, "\n")
       from = range.start[:line]
       to = range.end[:line]

@@ -49,21 +49,27 @@ defmodule MyApp.ReadModels.JoinsEnrichedOrder do
     field :shipping_address, :string
   end
 
-  from JoinsMultipleOrderPlaced,
-    set: [order_id: :event_source_id, customer_id: :customer_id]
-
-  join JoinsMultipleCustomerCreated,
-    on: "customer_id",
-    set: [customer_name: :name]
-
-  join JoinsCustomerUpdated,
-    on: "customer_id",
-    set: [customer_email: :email]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(JoinsMultipleOrderPlaced,
+      set: [order_id: :event_source_id, customer_id: :customer_id]
+    )
+    |> join(JoinsMultipleCustomerCreated,
+      on: "customer_id",
+      set: [customer_name: :name]
+    )
+    |> join(JoinsCustomerUpdated,
+      on: "customer_id",
+      set: [customer_email: :email]
+    )
+    |> join(JoinsShippingAddressSet,
+      on: "order_id",
+      set: [shipping_address: :address]
+    )
+  end
 
   # Raised on the order's own event source, so it joins on the read model's
   # own key rather than a separate correlating property.
-  join JoinsShippingAddressSet,
-    on: "order_id",
-    set: [shipping_address: :address]
 end
 ```

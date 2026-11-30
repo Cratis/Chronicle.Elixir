@@ -30,11 +30,15 @@ defmodule MyApp.Projections.DeclAggAssignmentProjection do
 
   alias MyApp.Events.{DeclAggArrangementSet, DeclAggCandidateSubmitted}
 
-  from DeclAggArrangementSet
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DeclAggArrangementSet)
+    |> from(DeclAggCandidateSubmitted, count: :candidate_count)
+  end
 
   # DeclAggCandidateSubmitted is subscribed only to be counted, so its own
   # `location` field is never mapped over the value set from
   # DeclAggArrangementSet.
-  from DeclAggCandidateSubmitted, count: :candidate_count
 end
 ```

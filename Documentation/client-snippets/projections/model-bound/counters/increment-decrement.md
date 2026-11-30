@@ -23,11 +23,14 @@ defmodule MyApp.ReadModels.CountersServerStatistics do
     field :active_connections, :integer
   end
 
-  from CountersUserConnected,
-    set: [server_id: :event_source_id],
-    add: [active_connections: 1]
-
-  from CountersUserDisconnected,
-    subtract: [active_connections: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersUserConnected,
+      set: [server_id: :event_source_id],
+      add: [active_connections: 1]
+    )
+    |> from(CountersUserDisconnected, subtract: [active_connections: 1])
+  end
 end
 ```

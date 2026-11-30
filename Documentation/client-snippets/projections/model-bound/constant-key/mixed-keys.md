@@ -26,13 +26,17 @@ defmodule MyApp.ReadModels.UserDashboard do
   end
 
   # Regular, per-instance key — one document per user.
-  from ConstantKeyUserRegistered,
-    set: [user_id: :event_source_id, name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConstantKeyUserRegistered, set: [user_id: :event_source_id, name: :name])
+    |> from(ConstantKeyOrderPlacedGlobal,
+      key: "$value(global-stats)",
+      count: :platform_total_orders
+    )
+  end
 
   # A literal key routes this counter to a single shared document instead —
   # "global-stats", not the per-user instance above.
-  from ConstantKeyOrderPlacedGlobal,
-    key: "$value(global-stats)",
-    count: :platform_total_orders
 end
 ```

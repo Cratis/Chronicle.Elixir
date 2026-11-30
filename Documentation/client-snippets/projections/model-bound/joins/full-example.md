@@ -79,27 +79,33 @@ defmodule MyApp.ReadModels.MbJoinsFullOrderDetails do
     field :items, {:list, MyApp.ReadModels.MbJoinsFullLineItemDetails}
   end
 
-  from MbJoinsFullOrderPlaced,
-    set: [order_id: :event_source_id, placed_at: :placed_at, customer_id: :customer_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MbJoinsFullOrderPlaced,
+      set: [order_id: :event_source_id, placed_at: :placed_at, customer_id: :customer_id]
+    )
+    |> join(MbJoinsFullCustomerRegistered,
+      on: "customer_id",
+      set: [customer_name: :name, customer_email: :email]
+    )
+    |> join(MbJoinsFullCustomerProfileUpdated,
+      on: "customer_id",
+      set: [customer_phone: :phone_number]
+    )
+    |> children(:items, [identified_by: :product_id], fn items ->
+      items
+      |> from(MbJoinsFullLineItemAdded,
+        key: :product_id,
+        set: [product_id: :product_id, quantity: :quantity]
+      )
+      |> join(MbJoinsFullProductCreated, set: [product_name: :name, price: :price])
+      |> join(MbJoinsFullProductPriceChanged, set: [price: :new_price])
+    end)
+  end
 
   # Join customer information
-  join MbJoinsFullCustomerRegistered,
-    on: "customer_id",
-    set: [customer_name: :name, customer_email: :email]
-
-  join MbJoinsFullCustomerProfileUpdated,
-    on: "customer_id",
-    set: [customer_phone: :phone_number]
 
   # Keyed by product id, so the joins below resolve implicitly through the child's own key.
-  children :items, identified_by: :product_id do
-    from MbJoinsFullLineItemAdded,
-      key: :product_id,
-      set: [product_id: :product_id, quantity: :quantity]
-
-    # Join product information
-    join MbJoinsFullProductCreated, set: [product_name: :name, price: :price]
-    join MbJoinsFullProductPriceChanged, set: [price: :new_price]
-  end
 end
 ```

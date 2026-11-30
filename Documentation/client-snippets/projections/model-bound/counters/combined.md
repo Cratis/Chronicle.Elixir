@@ -35,15 +35,20 @@ defmodule MyApp.ReadModels.CountersInventoryItem do
     field :sales_count, :integer
   end
 
-  from CountersItemCreated,
-    set: [item_id: :event_source_id, name: :name, quantity: :initial_quantity]
-
-  from CountersItemRestocked,
-    add: [quantity: 1],
-    count: :restock_count
-
-  from CountersItemSold,
-    subtract: [quantity: 1],
-    count: :sales_count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersItemCreated,
+      set: [item_id: :event_source_id, name: :name, quantity: :initial_quantity]
+    )
+    |> from(CountersItemRestocked,
+      add: [quantity: 1],
+      count: :restock_count
+    )
+    |> from(CountersItemSold,
+      subtract: [quantity: 1],
+      count: :sales_count
+    )
+  end
 end
 ```

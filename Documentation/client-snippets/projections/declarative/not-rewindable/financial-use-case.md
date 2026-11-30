@@ -22,9 +22,13 @@ defmodule MyApp.Projections.DecNotRewindableTransactionLedgerProjection do
     model: MyApp.ReadModels.DecNotRewindableLedgerEntry,
     not_rewindable: true
 
-  from_every set: [recorded_at: :occurred]
-
-  from MyApp.Events.DecNotRewindablePaymentProcessed,
-    set: [transaction_type: "$value(PAYMENT)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [recorded_at: :occurred])
+    |> from(MyApp.Events.DecNotRewindablePaymentProcessed,
+      set: [transaction_type: "$value(PAYMENT)"]
+    )
+  end
 end
 ```

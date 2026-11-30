@@ -27,9 +27,14 @@ defmodule MyApp.Projections.CompositeOrderLineProjection do
 
   alias MyApp.Events.CompositeProductUpdated
 
-  join CompositeProductUpdated,
-    on: :product_key,
-    key: {:composite, [product_id: :product_id, variant: :variant]},
-    set: [product_name: :product_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> join(CompositeProductUpdated,
+      on: :product_key,
+      key: {:composite, [product_id: :product_id, variant: :variant]},
+      set: [product_name: :product_name]
+    )
+  end
 end
 ```

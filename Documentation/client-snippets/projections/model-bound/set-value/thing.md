@@ -19,13 +19,18 @@ defmodule MyApp.ReadModels.SetValueThing do
     field :score, :float
   end
 
-  from SetValueThingHappened,
-    set: [
-      id: :event_source_id,
-      status_label: "$value(pending)",
-      priority: 42,
-      is_active: true,
-      score: "$value(3.14)"
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(SetValueThingHappened,
+      set: [
+        id: :event_source_id,
+        status_label: "$value(pending)",
+        priority: 42,
+        is_active: true,
+        score: "$value(3.14)"
+      ]
+    )
+  end
 end
 ```

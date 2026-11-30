@@ -18,13 +18,17 @@ defmodule MyApp.ReadModels.AutoMapDisabledAccount do
   end
 
   # Nothing is mapped by name - every property has to be stated.
-  no_auto_map()
-
-  from MyApp.Events.AutoMapDisabledAccountRegistered,
-    set: [
-      name: :account_name,
-      email: :contact_email,
-      created_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> no_auto_map()
+    |> from(MyApp.Events.AutoMapDisabledAccountRegistered,
+      set: [
+        name: :account_name,
+        email: :contact_email,
+        created_at: :occurred
+      ]
+    )
+  end
 end
 ```

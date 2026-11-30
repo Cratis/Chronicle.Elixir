@@ -21,14 +21,19 @@ defmodule MyApp.ReadModels.MbChildrenOrder do
     field :lines, {:list, MyApp.ReadModels.MbChildrenLineItem}
   end
 
-  children :lines,
-    from: MyApp.Events.MbChildrenLineItemAdded,
-    identified_by: :line_item_id,
-    key: :line_item_id,
-    set: [
-      line_item_id: :line_item_id,
-      product_name: :product_name,
-      quantity: :quantity
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:lines,
+      from: MyApp.Events.MbChildrenLineItemAdded,
+      identified_by: :line_item_id,
+      key: :line_item_id,
+      set: [
+        line_item_id: :line_item_id,
+        product_name: :product_name,
+        quantity: :quantity
+      ]
+    )
+  end
 end
 ```

@@ -44,18 +44,27 @@ defmodule MyApp.ReadModels.GroupWithMultipleCollections do
 end
 
 defmodule MyApp.Projections.GroupWithMultipleCollectionsProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.GroupWithMultipleCollections
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.GroupWithMultipleCollections
 
-  alias MyApp.Events.{GroupCreatedWithMultipleCollections, MemberAddedToGroup, TaskAssignedToGroup}
+  alias MyApp.Events.{
+    GroupCreatedWithMultipleCollections,
+    MemberAddedToGroup,
+    TaskAssignedToGroup
+  }
 
-  from GroupCreatedWithMultipleCollections
-
-  children :members, identified_by: :user_id do
-    from MemberAddedToGroup, key: :user_id, set: [user_id: :user_id, role: :role]
-  end
-
-  children :tasks, identified_by: :task_id do
-    from TaskAssignedToGroup, key: :task_id, set: [task_id: :task_id, title: :title]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedWithMultipleCollections)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(MemberAddedToGroup, key: :user_id, set: [user_id: :user_id, role: :role])
+    end)
+    |> children(:tasks, [identified_by: :task_id], fn tasks ->
+      tasks
+      |> from(TaskAssignedToGroup, key: :task_id, set: [task_id: :task_id, title: :title])
+    end)
   end
 end
 ```

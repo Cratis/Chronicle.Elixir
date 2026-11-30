@@ -24,6 +24,10 @@ defmodule MyApp.Projections.ConventionEquivalentProjection do
 
   # No `set:` list — matching field names are mapped automatically, the same
   # way the model-bound `from` declaration on the read model itself would.
-  from ConventionEquivalentUserRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionEquivalentUserRegistered)
+  end
 end
 ```

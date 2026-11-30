@@ -58,18 +58,22 @@ defmodule MyApp.Projections.GroupProjectionForChildren do
     UserRoleChangedForChildren
   }
 
-  from GroupCreatedForChildren
-
-  children :members, identified_by: :user_id do
-    from UserAddedToGroupForChildren,
-      key: :user_id,
-      set: [user_id: :user_id, role: :role]
-
-    from UserRoleChangedForChildren,
-      key: :user_id,
-      set: [role: :role]
-
-    removed_with UserRemovedFromGroupForChildren, key: :user_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedForChildren)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(UserAddedToGroupForChildren,
+        key: :user_id,
+        set: [user_id: :user_id, role: :role]
+      )
+      |> from(UserRoleChangedForChildren,
+        key: :user_id,
+        set: [role: :role]
+      )
+      |> removed_with(UserRemovedFromGroupForChildren, key: :user_id)
+    end)
   end
 end
 ```

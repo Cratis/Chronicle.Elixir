@@ -25,10 +25,13 @@ defmodule MyApp.ReadModels.SetValueInvoice do
     field :status, :string
   end
 
-  from SetValueInvoiceIssued,
-    set: [id: :event_source_id, amount: :amount, status: "$value(issued)"]
-
-  from SetValueInvoicePaid,
-    set: [status: "$value(paid)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(SetValueInvoiceIssued,
+      set: [id: :event_source_id, amount: :amount, status: "$value(issued)"]
+    )
+    |> from(SetValueInvoicePaid, set: [status: "$value(paid)"])
+  end
 end
 ```

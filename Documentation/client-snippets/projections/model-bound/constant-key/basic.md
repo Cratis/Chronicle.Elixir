@@ -20,8 +20,13 @@ defmodule MyApp.ReadModels.GlobalOrderSummary do
 
   # A literal `$value(...)` key expression routes every event to the same
   # instance, regardless of which event source produced it.
-  from ConstantKeyOrderPlaced,
-    key: "$value(global)",
-    set: [last_customer: :customer_name, last_order_date: :placed_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConstantKeyOrderPlaced,
+      key: "$value(global)",
+      set: [last_customer: :customer_name, last_order_date: :placed_at]
+    )
+  end
 end
 ```

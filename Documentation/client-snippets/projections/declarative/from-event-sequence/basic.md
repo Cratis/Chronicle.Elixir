@@ -15,7 +15,12 @@ defmodule MyApp.ReadModels.FromEventSequenceOrder do
     field :customer, :string
   end
 
-  from MyApp.Events.FromEventSequenceOrderCreated,
-    set: [id: :event_source_id, customer: :customer]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.FromEventSequenceOrderCreated,
+      set: [id: :event_source_id, customer: :customer]
+    )
+  end
 end
 ```

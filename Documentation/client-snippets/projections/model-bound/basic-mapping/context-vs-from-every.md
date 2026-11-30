@@ -27,15 +27,17 @@ defmodule MyApp.ReadModels.OrderLifecycle do
     field :last_modified, :string
   end
 
-  from OrderPlacedForLifecycle,
-    set: [
-      id: :event_source_id,
-      placed_at: :occurred
-    ]
-
-  from OrderShippedForLifecycle,
-    set: [shipped_at: :occurred]
-
-  from_every set: [last_modified: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderPlacedForLifecycle,
+      set: [
+        id: :event_source_id,
+        placed_at: :occurred
+      ]
+    )
+    |> from(OrderShippedForLifecycle, set: [shipped_at: :occurred])
+    |> from_every(set: [last_modified: :occurred])
+  end
 end
 ```

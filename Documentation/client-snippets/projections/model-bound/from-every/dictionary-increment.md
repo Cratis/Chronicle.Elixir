@@ -37,18 +37,24 @@ defmodule MyApp.ReadModels.CustomerActivity do
     field :last_activity, :string
   end
 
-  from OrderCreated,
-    set: [
-      customer_id: :event_source_id
-    ]
-
-  from OrderShipped
-  from OrderCancelled
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderCreated,
+      set: [
+        customer_id: :event_source_id
+      ]
+    )
+    |> from(OrderShipped)
+    |> from(OrderCancelled)
+    |> from_every(
+      increment: [event_counts: {:event_context, :type}],
+      set: [last_activity: :occurred]
+    )
+  end
 
   # Increment a dictionary field keyed by the event type identifier.
   # This creates one counter per distinct event type observed for this customer.
-  from_every increment: [event_counts: {:event_context, :type}],
-             set: [last_activity: :occurred]
 end
 ```
 

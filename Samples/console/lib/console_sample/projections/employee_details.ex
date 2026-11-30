@@ -28,8 +28,12 @@ defmodule ConsoleSample.Projections.EmployeeDetails do
     field :country, :string
   end
 
-  from(EmployeeHired)
-  from(EmployeePromoted, set: [title: :new_title])
-  from(EmployeeAddressSet)
-  from(EmployeeMoved)
+  @impl true
+  def define(projection) do
+    projection
+    |> from(EmployeeHired)
+    |> from(EmployeePromoted, set: [title: :new_title])
+    |> from(EmployeeAddressSet)
+    |> from(EmployeeMoved)
+  end
 end

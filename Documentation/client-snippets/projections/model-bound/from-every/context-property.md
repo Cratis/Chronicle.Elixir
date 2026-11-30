@@ -26,14 +26,17 @@ defmodule MyApp.ReadModels.InventoryStatusFromEvery do
     field :last_updated, :string
   end
 
-  from InventoryProductRegisteredForEvery,
-    set: [
-      id: :event_source_id,
-      product_name: :product_name
-    ]
-
-  from InventoryItemsAdjustedForEvery
-
-  from_every set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InventoryProductRegisteredForEvery,
+      set: [
+        id: :event_source_id,
+        product_name: :product_name
+      ]
+    )
+    |> from(InventoryItemsAdjustedForEvery)
+    |> from_every(set: [last_updated: :occurred])
+  end
 end
 ```

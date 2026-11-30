@@ -20,12 +20,17 @@ defmodule MyApp.ReadModels.MbSetOnceDocument do
     field :last_revised, :datetime
   end
 
-  from MbSetOnceDocumentRevised,
-    set_once: [
-      original_title: :title,
-      created_by: {:caused_by, :subject},
-      created: :occurred
-    ],
-    set: [title: :title, last_revised: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MbSetOnceDocumentRevised,
+      set_once: [
+        original_title: :title,
+        created_by: {:caused_by, :subject},
+        created: :occurred
+      ],
+      set: [title: :title, last_revised: :occurred]
+    )
+  end
 end
 ```

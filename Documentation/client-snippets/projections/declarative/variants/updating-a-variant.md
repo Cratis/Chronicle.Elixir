@@ -33,18 +33,21 @@ end
 # reclassified into an update-only join on the variant's own key when the definition is built -
 # it can bring an already-active instance up to date, but it can never create one on its own.
 defmodule MyApp.Projections.DecVariantUpdatingPullRequestItemProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecVariantUpdatingPullRequestItem
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecVariantUpdatingPullRequestItem
 
   alias MyApp.Events.{DecVariantUpdatingPullRequestCreated, DecVariantUpdatingBuildCompleted}
   alias MyApp.ReadModels.DecVariantUpdatingWorkItem
 
-  variant_of DecVariantUpdatingWorkItem, key: :id
-  enters_on DecVariantUpdatingPullRequestCreated
-
-  from DecVariantUpdatingPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
-
-  from DecVariantUpdatingBuildCompleted,
-    set: [build_status: :build_status]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(DecVariantUpdatingWorkItem, key: :id)
+    |> enters_on(DecVariantUpdatingPullRequestCreated)
+    |> from(DecVariantUpdatingPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+    |> from(DecVariantUpdatingBuildCompleted, set: [build_status: :build_status])
+  end
 end
 ```

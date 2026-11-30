@@ -27,10 +27,13 @@ defmodule MyApp.ReadModels.SetValueOrder do
 
   # A `$value(...)` expression sets a literal constant rather than reading a
   # property off the event.
-  from SetValueOrderPlaced,
-    set: [id: :event_source_id, customer_name: :customer_name, status: "$value(active)"]
-
-  from SetValueOrderCanceled,
-    set: [status: "$value(canceled)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(SetValueOrderPlaced,
+      set: [id: :event_source_id, customer_name: :customer_name, status: "$value(active)"]
+    )
+    |> from(SetValueOrderCanceled, set: [status: "$value(canceled)"])
+  end
 end
 ```

@@ -17,7 +17,11 @@ defmodule MyApp.ReadModels.InvoiceNumbering do
     field :last, :integer
   end
 
-  from MyApp.Events.InvoiceNumberInvoiceCreated, set: [id: :event_source_id, last: :number]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.InvoiceNumberInvoiceCreated, set: [id: :event_source_id, last: :number])
+  end
 end
 
 defmodule MyApp.InvoiceNumberCreateInvoice do

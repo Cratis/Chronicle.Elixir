@@ -17,9 +17,13 @@ defmodule MyApp.ReadModels.NotRewindableAuditLogEntry do
     field :occurred_at, :string
   end
 
-  from_every(set: [processed_at: :occurred])
-
-  from MyApp.Events.NotRewindableUserAction,
-    set: [id: :event_source_id, action: :action, occurred_at: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [processed_at: :occurred])
+    |> from(MyApp.Events.NotRewindableUserAction,
+      set: [id: :event_source_id, action: :action, occurred_at: :occurred]
+    )
+  end
 end
 ```

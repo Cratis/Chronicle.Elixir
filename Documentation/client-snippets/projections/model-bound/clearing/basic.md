@@ -22,8 +22,11 @@ defmodule MyApp.ReadModels.MbClearingProject do
     field :note, :string
   end
 
-  from MyApp.Events.MbClearingProjectNoted, set: [note: :note]
-
-  clear_with MyApp.Events.MbClearingProjectNoteCleared, [:note]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbClearingProjectNoted, set: [note: :note])
+    |> clear_with(MyApp.Events.MbClearingProjectNoteCleared, [:note])
+  end
 end
 ```

@@ -40,6 +40,9 @@ BODY_SNIPPETS = {
     "tutorial/reacting/waitlist-notifier": [
         "",
     ],
+    "tutorial/reacting/side-effect": [
+        "",
+    ],
     "get-started/common/append": [
         "",
     ],

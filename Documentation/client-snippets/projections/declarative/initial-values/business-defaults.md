@@ -21,14 +21,20 @@ defmodule MyApp.ReadModels.DecInitialValuesOrderSummary do
 end
 
 defmodule MyApp.Projections.DecInitialValuesOrderSummaryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecInitialValuesOrderSummary
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecInitialValuesOrderSummary
 
   alias MyApp.Events.DecInitialValuesOrderSubmitted
 
-  from DecInitialValuesOrderSubmitted,
-    set: [
-      status: "$value(Submitted)",
-      submitted_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecInitialValuesOrderSubmitted,
+      set: [
+        status: "$value(Submitted)",
+        submitted_at: :occurred
+      ]
+    )
+  end
 end
 ```

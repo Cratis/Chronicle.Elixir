@@ -31,20 +31,30 @@ defmodule MyApp.ReadModels.DecConstantKeySiteStatistics do
 end
 
 defmodule MyApp.Projections.DecConstantKeySiteStatisticsProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecConstantKeySiteStatistics
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecConstantKeySiteStatistics
 
-  alias MyApp.Events.{DecConstantKeyUserRegistered, DecConstantKeyUserLoggedIn, DecConstantKeyUserLoggedOut}
+  alias MyApp.Events.{
+    DecConstantKeyUserRegistered,
+    DecConstantKeyUserLoggedIn,
+    DecConstantKeyUserLoggedOut
+  }
 
-  from DecConstantKeyUserRegistered,
-    key: "site",
-    count: :total_users
-
-  from DecConstantKeyUserLoggedIn,
-    key: "site",
-    add: [active_sessions: 1]
-
-  from DecConstantKeyUserLoggedOut,
-    key: "site",
-    subtract: [active_sessions: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecConstantKeyUserRegistered,
+      key: "site",
+      count: :total_users
+    )
+    |> from(DecConstantKeyUserLoggedIn,
+      key: "site",
+      add: [active_sessions: 1]
+    )
+    |> from(DecConstantKeyUserLoggedOut,
+      key: "site",
+      subtract: [active_sessions: 1]
+    )
+  end
 end
 ```

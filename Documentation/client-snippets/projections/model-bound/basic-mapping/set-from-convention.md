@@ -22,6 +22,10 @@ defmodule MyApp.ReadModels.UserProfile do
   # `name` and `email` are mapped automatically from the matching event
   # fields by convention — only the key/id needs to be told where to come
   # from.
-  from UserRegisteredForProfile, set: [id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserRegisteredForProfile, set: [id: :event_source_id])
+  end
 end
 ```

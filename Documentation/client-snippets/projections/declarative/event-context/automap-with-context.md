@@ -13,11 +13,16 @@ defmodule MyApp.Projections.DecEventContextAuditTrailProjection do
 
   alias MyApp.Events.DecEventContextUserAction
 
-  from DecEventContextUserAction,
-    set: [
-      event_id: "$context.sequenceNumber",
-      occurred_at: :occurred,
-      correlation_id: "$context.correlationId"
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecEventContextUserAction,
+      set: [
+        event_id: "$context.sequenceNumber",
+        occurred_at: :occurred,
+        correlation_id: "$context.correlationId"
+      ]
+    )
+  end
 end
 ```

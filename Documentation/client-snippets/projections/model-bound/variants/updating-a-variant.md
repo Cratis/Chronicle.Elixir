@@ -33,13 +33,15 @@ defmodule MyApp.ReadModels.MbVariantUpdatingPullRequestItem do
     field :build_status, :string
   end
 
-  variant_of MbVariantUpdatingWorkItem, key: :id
-  enters_on MbVariantUpdatingPullRequestCreated
-
-  from MbVariantUpdatingPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
-
-  from MbVariantUpdatingBuildCompleted,
-    set: [build_status: :build_status]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantUpdatingWorkItem, key: :id)
+    |> enters_on(MbVariantUpdatingPullRequestCreated)
+    |> from(MbVariantUpdatingPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+    |> from(MbVariantUpdatingBuildCompleted, set: [build_status: :build_status])
+  end
 end
 ```

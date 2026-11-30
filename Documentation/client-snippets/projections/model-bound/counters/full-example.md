@@ -52,22 +52,28 @@ defmodule MyApp.ReadModels.CountersUserActivity do
   end
 
   # Track login/logout counts and active sessions
-  from CountersUserLoggedInFull,
-    set: [user_id: :event_source_id],
-    count: :total_logins,
-    add: [active_sessions: 1]
-
-  from CountersUserLoggedOutFull,
-    count: :total_logouts,
-    subtract: [active_sessions: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersUserLoggedInFull,
+      set: [user_id: :event_source_id],
+      count: :total_logins,
+      add: [active_sessions: 1]
+    )
+    |> from(CountersUserLoggedOutFull,
+      count: :total_logouts,
+      subtract: [active_sessions: 1]
+    )
+    |> from(CountersPurchaseMade,
+      count: :purchase_count,
+      add: [net_spent: :amount]
+    )
+    |> from(CountersRefundIssued,
+      count: :refund_count,
+      subtract: [net_spent: :amount]
+    )
+  end
 
   # Track transaction counts and net value
-  from CountersPurchaseMade,
-    count: :purchase_count,
-    add: [net_spent: :amount]
-
-  from CountersRefundIssued,
-    count: :refund_count,
-    subtract: [net_spent: :amount]
 end
 ```

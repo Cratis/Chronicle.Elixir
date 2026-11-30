@@ -32,15 +32,17 @@ defmodule MyApp.Projections.OrderDeclarativeAllProjection do
 
   # Elixir's from_every excludes child-projection events by default — the
   # same default FromAll uses in .NET.
-  from_every set: [last_modified: :occurred]
-
-  from OrderCreatedDeclarativeAll,
-    set: [
-      order_number: :order_number,
-      status: "$value(Placed)"
-    ]
-
-  from OrderShippedDeclarativeAll,
-    set: [status: "$value(Shipped)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [last_modified: :occurred])
+    |> from(OrderCreatedDeclarativeAll,
+      set: [
+        order_number: :order_number,
+        status: "$value(Placed)"
+      ]
+    )
+    |> from(OrderShippedDeclarativeAll, set: [status: "$value(Shipped)"])
+  end
 end
 ```

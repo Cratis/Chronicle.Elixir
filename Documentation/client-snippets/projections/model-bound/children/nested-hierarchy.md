@@ -42,21 +42,28 @@ defmodule MyApp.ReadModels.MbChildrenBoard do
     field :sections, {:list, MyApp.ReadModels.MbChildrenSection}
   end
 
-  children :sections, identified_by: :section_id do
-    from MyApp.Events.MbChildrenSectionAdded,
-      key: :section_id,
-      set: [section_id: :section_id, section_name: :section_name]
-
-    children :tasks, identified_by: :task_id do
-      from MyApp.Events.MbChildrenTaskAddedToSection,
-        key: :task_id,
-        parent_key: :section_id,
-        set: [task_id: :task_id, task_name: :task_name]
-
-      from MyApp.Events.MbChildrenTaskCompleted,
-        key: :task_id,
-        set: [completed: true]
-    end
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:sections, [identified_by: :section_id], fn sections ->
+      sections
+      |> from(MyApp.Events.MbChildrenSectionAdded,
+        key: :section_id,
+        set: [section_id: :section_id, section_name: :section_name]
+      )
+      |> children(:tasks, [identified_by: :task_id], fn tasks ->
+        tasks
+        |> from(MyApp.Events.MbChildrenTaskAddedToSection,
+          key: :task_id,
+          parent_key: :section_id,
+          set: [task_id: :task_id, task_name: :task_name]
+        )
+        |> from(MyApp.Events.MbChildrenTaskCompleted,
+          key: :task_id,
+          set: [completed: true]
+        )
+      end)
+    end)
   end
 end
 ```

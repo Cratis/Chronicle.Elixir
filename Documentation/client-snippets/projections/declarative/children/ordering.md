@@ -41,13 +41,19 @@ defmodule MyApp.Projections.DecOrderingBoardProjection do
   alias MyApp.Events.{DecOrderingCommentPosted, DecOrderingTaskAdded}
 
   # Newest comment first.
-  children :comments, identified_by: :comment_id, prepend: true do
-    from DecOrderingCommentPosted, key: :comment_id
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:comments, [identified_by: :comment_id, prepend: true], fn comments ->
+      comments
+      |> from(DecOrderingCommentPosted, key: :comment_id)
+    end)
+    |> children(:tasks, [identified_by: :task_id, order_by: [desc: :priority]], fn tasks ->
+      tasks
+      |> from(DecOrderingTaskAdded, key: :task_id)
+    end)
   end
 
   # Highest priority first.
-  children :tasks, identified_by: :task_id, order_by: [desc: :priority] do
-    from DecOrderingTaskAdded, key: :task_id
-  end
 end
 ```

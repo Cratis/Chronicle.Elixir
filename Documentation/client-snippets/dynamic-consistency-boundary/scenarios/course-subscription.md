@@ -59,10 +59,16 @@ defmodule MyApp.ReadModels.CourseSeats do
     field :subscribed, :integer
   end
 
-  from MyApp.Events.CourseSubscriptionCourseDefined, set: [id: :event_source_id, capacity: :capacity]
-  from MyApp.Events.CourseSubscriptionCourseCapacityChanged, set: [capacity: :capacity]
-  from MyApp.Events.CourseSubscriptionSeatTaken, add: [subscribed: 1]
-  from MyApp.Events.CourseSubscriptionSeatReleased, subtract: [subscribed: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.CourseSubscriptionCourseDefined,
+      set: [id: :event_source_id, capacity: :capacity]
+    )
+    |> from(MyApp.Events.CourseSubscriptionCourseCapacityChanged, set: [capacity: :capacity])
+    |> from(MyApp.Events.CourseSubscriptionSeatTaken, add: [subscribed: 1])
+    |> from(MyApp.Events.CourseSubscriptionSeatReleased, subtract: [subscribed: 1])
+  end
 end
 
 defmodule MyApp.ReadModels.StudentCourses do
@@ -73,11 +79,15 @@ defmodule MyApp.ReadModels.StudentCourses do
     field :subscribed, :integer
   end
 
-  from MyApp.Events.CourseSubscriptionStudentJoinedCourse,
-    set: [id: :event_source_id],
-    add: [subscribed: 1]
-
-  from MyApp.Events.CourseSubscriptionStudentLeftCourse, subtract: [subscribed: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.CourseSubscriptionStudentJoinedCourse,
+      set: [id: :event_source_id],
+      add: [subscribed: 1]
+    )
+    |> from(MyApp.Events.CourseSubscriptionStudentLeftCourse, subtract: [subscribed: 1])
+  end
 end
 
 defmodule MyApp.CourseSubscriptionSubscribeStudent do
@@ -112,7 +122,9 @@ defmodule MyApp.CourseSubscriptionSubscribeStudent do
             :ok = EventLog.append(course_id, %CourseSubscriptionSeatTaken{student_id: student_id})
 
             :ok =
-              EventLog.append(student_id, %CourseSubscriptionStudentJoinedCourse{course_id: course_id})
+              EventLog.append(student_id, %CourseSubscriptionStudentJoinedCourse{
+                course_id: course_id
+              })
 
             :subscribed
         end

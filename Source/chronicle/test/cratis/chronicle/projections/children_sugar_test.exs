@@ -56,14 +56,17 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
       field :discount_code, :string, default: "discount"
     end
 
-    children(:entries,
-      from: EntryAdded,
-      identified_by: :entry_id,
-      key: :entry_id,
-      set: [entry_id: :entry_id, name: :name]
-    )
-
-    clear_with(DiscountRemoved, [:discount_code])
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries,
+        from: EntryAdded,
+        identified_by: :entry_id,
+        key: :entry_id,
+        set: [entry_id: :entry_id, name: :name]
+      )
+      |> clear_with(DiscountRemoved, [:discount_code])
+    end
   end
 
   defmodule RemovedWithJoinLedger do
@@ -74,9 +77,14 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
       field :entries, {:list, :string}
     end
 
-    children :entries, identified_by: :entry_id do
-      from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
-      removed_with_join(EntryArchivedElsewhere, key: :archived_entry_id)
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries, [identified_by: :entry_id], fn entries ->
+        entries
+        |> from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
+        |> removed_with_join(EntryArchivedElsewhere, key: :archived_entry_id)
+      end)
     end
   end
 
@@ -88,9 +96,14 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
       field :entries, {:list, :string}
     end
 
-    children :entries, identified_by: :entry_id do
-      from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
-      join(EntryTagged, key: :entry_id, set: [name: :tag])
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries, [identified_by: :entry_id], fn entries ->
+        entries
+        |> from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
+        |> join(EntryTagged, key: :entry_id, set: [name: :tag])
+      end)
     end
   end
 
@@ -183,9 +196,14 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
           field :entries, {:list, :string}
         end
 
-        children :entries, identified_by: :entry_id do
-          from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
-          join(EntryTagged, on: :tag, key: :entry_id, set: [name: :tag])
+        @impl true
+        def define(projection) do
+          projection
+          |> children(:entries, [identified_by: :entry_id], fn entries ->
+            entries
+            |> from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
+            |> join(EntryTagged, on: :tag, key: :entry_id, set: [name: :tag])
+          end)
         end
       end
 
@@ -209,7 +227,11 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
             field :tag, :string
           end
 
-          join(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryTagged, set: [tag: :tag])
+          @impl true
+          def define(projection) do
+            projection
+            |> join(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryTagged, set: [tag: :tag])
+          end
         end
         """)
       end
@@ -225,10 +247,12 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
             field :name, :string
           end
 
-          from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded,
-            set: [name: :name],
-            add: [name: :name]
-          )
+          @impl true
+          def define(projection) do
+            projection
+            |> from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded, set: [name: :name],
+                        add: [name: :name])
+          end
         end
         """)
       end
@@ -243,9 +267,11 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
             field :ledger_id, :string
           end
 
-          from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded,
-            set: [not_a_field: :name]
-          )
+          @impl true
+          def define(projection) do
+            projection
+            |> from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded, set: [not_a_field: :name])
+          end
         end
         """)
       end
@@ -260,8 +286,13 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
             field :ledger_id, :string
           end
 
-          children :not_a_field, identified_by: :entry_id do
-            from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded, set: [])
+          @impl true
+          def define(projection) do
+            projection
+            |> children(:not_a_field, [identified_by: :entry_id], fn not_a_field ->
+              not_a_field
+              |> from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded, set: [])
+            end)
           end
         end
         """)

@@ -47,7 +47,8 @@ defmodule MyApp.ReadModels.DecJoinsMultipleEmployeeSummary do
 end
 
 defmodule MyApp.Projections.DecJoinsMultipleEmployeeSummaryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecJoinsMultipleEmployeeSummary
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecJoinsMultipleEmployeeSummary
 
   alias MyApp.Events.{
     DecJoinsMultipleEmployeeAssigned,
@@ -56,10 +57,13 @@ defmodule MyApp.Projections.DecJoinsMultipleEmployeeSummaryProjection do
     DecJoinsMultipleLocationUpdated
   }
 
-  from DecJoinsMultipleEmployeeAssigned
-
-  join DecJoinsMultipleGroupCreated, on: :group_id
-  join DecJoinsMultipleDepartmentCreated, on: :department_id
-  join DecJoinsMultipleLocationUpdated, on: :location_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecJoinsMultipleEmployeeAssigned)
+    |> join(DecJoinsMultipleGroupCreated, on: :group_id)
+    |> join(DecJoinsMultipleDepartmentCreated, on: :department_id)
+    |> join(DecJoinsMultipleLocationUpdated, on: :location_id)
+  end
 end
 ```

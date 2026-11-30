@@ -33,9 +33,13 @@ defmodule MyApp.ReadModels.DecisionReadsWorkshopPlaces do
     field :booked, :integer
   end
 
-  from MyApp.Events.DecisionReadsWorkshopOpened, set: [id: :event_source_id, total: :places]
-  from MyApp.Events.DecisionReadsPlaceBooked, add: [booked: 1]
-  from MyApp.Events.DecisionReadsPlaceCancelled, subtract: [booked: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecisionReadsWorkshopOpened, set: [id: :event_source_id, total: :places])
+    |> from(MyApp.Events.DecisionReadsPlaceBooked, add: [booked: 1])
+    |> from(MyApp.Events.DecisionReadsPlaceCancelled, subtract: [booked: 1])
+  end
 end
 
 defmodule MyApp.DecisionReadsBookPlace do

@@ -33,9 +33,12 @@ defmodule MyApp.Projections.DecNotRewindableSecurityAuditProjection do
 
   alias MyApp.Events.{DecNotRewindablePermissionChange, DecNotRewindableUserLoginAttempt}
 
-  from_every set: [audited_at: :occurred, sequence_number: "$eventContext(SequenceNumber)"]
-
-  from DecNotRewindableUserLoginAttempt
-  from DecNotRewindablePermissionChange
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [audited_at: :occurred, sequence_number: "$eventContext(SequenceNumber)"])
+    |> from(DecNotRewindableUserLoginAttempt)
+    |> from(DecNotRewindablePermissionChange)
+  end
 end
 ```

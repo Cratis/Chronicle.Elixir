@@ -26,6 +26,10 @@ end
 defmodule MyApp.Projections.EventTypeCountsProjection do
   use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.EventTypeCountsReadModel
 
-  from_every increment: [event_count_by_type: {:event_context, :type}]
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(increment: [event_count_by_type: {:event_context, :type}])
+  end
 end
 ```

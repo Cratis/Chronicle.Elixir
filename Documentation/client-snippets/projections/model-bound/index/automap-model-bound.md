@@ -11,6 +11,10 @@ defmodule MyApp.ReadModels.IndexAutoMapMbAccountInfo do
     field :balance, :integer
   end
 
-  from IndexAutoMapAccountOpened
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexAutoMapAccountOpened)
+  end
 end
 ```

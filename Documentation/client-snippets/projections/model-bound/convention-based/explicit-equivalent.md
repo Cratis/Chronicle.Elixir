@@ -20,7 +20,12 @@ defmodule MyApp.ReadModels.ExplicitConventionUser do
     field :registered_at, :string
   end
 
-  from ExplicitConventionUserRegistered,
-    set: [name: :name, email: :email, registered_at: :registered_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ExplicitConventionUserRegistered,
+      set: [name: :name, email: :email, registered_at: :registered_at]
+    )
+  end
 end
 ```

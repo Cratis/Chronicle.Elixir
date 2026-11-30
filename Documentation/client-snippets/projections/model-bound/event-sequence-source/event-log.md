@@ -15,7 +15,10 @@ defmodule MyApp.ReadModels.MbEventSeqLocalSnapshot do
     field :data, :string
   end
 
-  from MyApp.Events.MbEventSeqLocalEvent,
-    set: [id: :event_source_id, data: :data]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbEventSeqLocalEvent, set: [id: :event_source_id, data: :data])
+  end
 end
 ```

@@ -57,26 +57,28 @@ defmodule Cratis.Chronicle.Projections.ChildrenTest do
       field :items, {:list, :string}
     end
 
-    from(BasketCreated, set: [basket_id: :event_source_id])
-
-    children :items, identified_by: :item_id do
-      from(ItemAdded,
-        key: :item_id,
-        parent_key: :event_source_id,
-        set: [item_id: :item_id, name: :name, quantity: :quantity]
-      )
-
-      from(QuantityIncreased,
-        key: :item_id,
-        parent_key: :event_source_id,
-        add: [quantity: :amount]
-      )
-
-      removed_with(ItemRemoved, key: :item_id, parent_key: :event_source_id)
-
-      children :notes, identified_by: :note_id do
-        from(NoteAdded, key: :item_id, set: [text: :text])
-      end
+    @impl true
+    def define(projection) do
+      projection
+      |> from(BasketCreated, set: [basket_id: :event_source_id])
+      |> children(:items, [identified_by: :item_id], fn items ->
+        items
+        |> from(ItemAdded,
+          key: :item_id,
+          parent_key: :event_source_id,
+          set: [item_id: :item_id, name: :name, quantity: :quantity]
+        )
+        |> from(QuantityIncreased,
+          key: :item_id,
+          parent_key: :event_source_id,
+          add: [quantity: :amount]
+        )
+        |> removed_with(ItemRemoved, key: :item_id, parent_key: :event_source_id)
+        |> children(:notes, [identified_by: :note_id], fn notes ->
+          notes
+          |> from(NoteAdded, key: :item_id, set: [text: :text])
+        end)
+      end)
     end
   end
 
@@ -125,25 +127,13 @@ defmodule Cratis.Chronicle.Projections.ChildrenTest do
           field :items, {:list, :string}
         end
 
-        children :items do
-          from(Cratis.Chronicle.Projections.ChildrenTest.ItemAdded, set: [name: :name])
-        end
-      end
-      """)
-    end
-  end
-
-  test "an unsupported statement in the block is a compile-time error" do
-    assert_raise ArgumentError, ~r/unsupported statement/, fn ->
-      Code.eval_string("""
-      defmodule Cratis.Chronicle.Projections.ChildrenTest.Bad do
-        use Cratis.Chronicle.ReadModels.ReadModel
-        schema do
-          field :items, {:list, :string}
-        end
-
-        children :items, identified_by: :id do
-          bogus Foo
+        @impl true
+        def define(projection) do
+          projection
+          |> children(:items, [], fn items ->
+            items
+            |> from(Cratis.Chronicle.Projections.ChildrenTest.ItemAdded, set: [name: :name])
+          end)
         end
       end
       """)

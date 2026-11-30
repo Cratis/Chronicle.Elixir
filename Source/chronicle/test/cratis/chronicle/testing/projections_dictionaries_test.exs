@@ -45,17 +45,19 @@ defmodule Cratis.Chronicle.Testing.ProjectionsDictionariesTest do
       field :sales, :map
     end
 
-    from(PriceSet,
-      set: [label: :label, prices: {:entry, {:event_content, :sku}, :price}],
-      set_once: [first_label: :label, first_prices: {:entry, {:event_content, :sku}, :price}]
-    )
-
-    from(PriceWithdrawn, remove: [prices: {:event_content, :sku}])
-
-    from(ItemSold,
-      add: [sold: {:entry, {:event_content, :sku}, :quantity}],
-      count: [sales: {:event_content, :sku}]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(PriceSet,
+        set: [label: :label, prices: {:entry, {:event_content, :sku}, :price}],
+        set_once: [first_label: :label, first_prices: {:entry, {:event_content, :sku}, :price}]
+      )
+      |> from(PriceWithdrawn, remove: [prices: {:event_content, :sku}])
+      |> from(ItemSold,
+        add: [sold: {:entry, {:event_content, :sku}, :quantity}],
+        count: [sales: {:event_content, :sku}]
+      )
+    end
   end
 
   defmodule ByAuthor do
@@ -65,7 +67,11 @@ defmodule Cratis.Chronicle.Testing.ProjectionsDictionariesTest do
       field :edits, :map
     end
 
-    from(PriceSet, increment: [edits: {:caused_by, :subject}])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(PriceSet, increment: [edits: {:caused_by, :subject}])
+    end
   end
 
   defp apply_all(events) do

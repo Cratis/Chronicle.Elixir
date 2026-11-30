@@ -23,29 +23,37 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyDefinitionTest do
       field :count, :integer
     end
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           {"Year", {:event_context, "Occurred.Year"}},
-           {"Week", {:event_context, "Occurred.Week"}}
-         ]},
-      count: :count
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             {"Year", {:event_context, "Occurred.Year"}},
+             {"Week", {:event_context, "Occurred.Week"}}
+           ]},
+        count: :count
+      )
+    end
   end
 
   defmodule WeeklyProjection do
     use Cratis.Chronicle.Projections.Projection, model: WeeklyReadModel
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           {"Year", {:event_context, "Occurred.Year"}},
-           {"Week", {:event_context, "Occurred.Week"}}
-         ]},
-      count: :count
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             {"Year", {:event_context, "Occurred.Year"}},
+             {"Week", {:event_context, "Occurred.Week"}}
+           ]},
+        count: :count
+      )
+    end
   end
 
   defmodule MixedKeyReadModel do
@@ -55,21 +63,25 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyDefinitionTest do
       field :count, :integer
     end
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           account_id: :account_id,
-           month: {:event_context, "Occurred.Month"},
-           day: {:event_context, "Occurred.Day"},
-           source: :event_source_id,
-           occurred: :occurred,
-           name: "name",
-           category: 1,
-           active: true
-         ]},
-      count: :count
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             account_id: :account_id,
+             month: {:event_context, "Occurred.Month"},
+             day: {:event_context, "Occurred.Day"},
+             source: :event_source_id,
+             occurred: :occurred,
+             name: "name",
+             category: 1,
+             active: true
+           ]},
+        count: :count
+      )
+    end
   end
 
   test "a serialized model-bound weekly key matches the .NET composite-key spec" do

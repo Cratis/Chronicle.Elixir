@@ -17,10 +17,16 @@ defmodule MyApp.ReadModels.ArchitectureDeclarativeSummary do
 end
 
 defmodule MyApp.Projections.ArchitectureDeclarativeSummaryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.ArchitectureDeclarativeSummary
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.ArchitectureDeclarativeSummary
 
-  from MyApp.Events.ArchitectureDeclarativeItemAdded,
-    key: :category,
-    count: :count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ArchitectureDeclarativeItemAdded,
+      key: :category,
+      count: :count
+    )
+  end
 end
 ```

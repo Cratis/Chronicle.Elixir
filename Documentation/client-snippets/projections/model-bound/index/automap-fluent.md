@@ -23,6 +23,10 @@ defmodule MyApp.Projections.IndexAutoMapAccountProjection do
   alias MyApp.Events.IndexAutoMapAccountOpened
 
   # No `set:` list — matching properties are mapped automatically.
-  from IndexAutoMapAccountOpened
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexAutoMapAccountOpened)
+  end
 end
 ```

@@ -97,7 +97,11 @@ defmodule MyApp.ReadModels.Account do
     field :balance, :integer
   end
 
-  from MyApp.Events.AccountOpened, set: [id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.AccountOpened, set: [id: :event_source_id])
+  end
 end
 ```
 

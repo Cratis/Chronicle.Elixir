@@ -26,12 +26,14 @@ defmodule MyApp.ReadModels.NoAutoMapAssignmentSummary do
     field :candidate_name, :string
   end
 
-  no_auto_map([:location])
-
-  from MyApp.Events.NoAutoMapWorkArrangementSet,
-    set: [id: :event_source_id, location: :location]
-
-  from MyApp.Events.NoAutoMapCandidateSubmitted,
-    set: [candidate_name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> no_auto_map([:location])
+    |> from(MyApp.Events.NoAutoMapWorkArrangementSet,
+      set: [id: :event_source_id, location: :location]
+    )
+    |> from(MyApp.Events.NoAutoMapCandidateSubmitted, set: [candidate_name: :name])
+  end
 end
 ```

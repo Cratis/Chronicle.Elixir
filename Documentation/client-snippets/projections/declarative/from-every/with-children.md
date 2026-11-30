@@ -31,23 +31,29 @@ defmodule MyApp.ReadModels.OrderDeclarativeEveryWithChildren do
 end
 
 defmodule MyApp.Projections.OrderDeclarativeEveryWithChildrenProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.OrderDeclarativeEveryWithChildren
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.OrderDeclarativeEveryWithChildren
 
   alias MyApp.Events.{
     OrderCreatedDeclarativeEveryWithChildren,
     OrderLineAddedDeclarativeEveryWithChildren
   }
 
-  from OrderCreatedDeclarativeEveryWithChildren
-
-  children :lines, identified_by: :line_id do
-    from OrderLineAddedDeclarativeEveryWithChildren,
-      key: :line_id,
-      set: [line_id: :line_id, product_name: :product_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderCreatedDeclarativeEveryWithChildren)
+    |> children(:lines, [identified_by: :line_id], fn lines ->
+      lines
+      |> from(OrderLineAddedDeclarativeEveryWithChildren,
+        key: :line_id,
+        set: [line_id: :line_id, product_name: :product_name]
+      )
+    end)
+    |> from_every(set: [last_updated: :occurred], include_children: true)
   end
 
   # include_children: true touches the containing parent's own from_every mappings whenever a
   # child-only event occurs too, not just the order's own events.
-  from_every set: [last_updated: :occurred], include_children: true
 end
 ```

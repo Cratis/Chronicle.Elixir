@@ -28,14 +28,20 @@ defmodule MyApp.ReadModels.MbJoinsChildrenTeam do
     field :members, {:list, MyApp.ReadModels.MbJoinsChildrenMember}
   end
 
-  children :members, identified_by: :member_id do
-    from MyApp.Events.MbJoinsChildrenMemberAdded, key: :member_id, set: [member_id: :member_id]
-
-    # A join inside `children` does not take `:on` — it always matches by the collection's
-    # `identified_by`, so the member who profile changed is found by `member_id` automatically.
-    join MyApp.Events.MbJoinsChildrenMemberProfileUpdated,
-      key: :member_id,
-      set: [display_name: :display_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:members, [identified_by: :member_id], fn members ->
+      members
+      |> from(MyApp.Events.MbJoinsChildrenMemberAdded,
+        key: :member_id,
+        set: [member_id: :member_id]
+      )
+      |> join(MyApp.Events.MbJoinsChildrenMemberProfileUpdated,
+        key: :member_id,
+        set: [display_name: :display_name]
+      )
+    end)
   end
 end
 ```

@@ -34,20 +34,30 @@ defmodule MyApp.ReadModels.DecConstantKeyEngagementMetrics do
 end
 
 defmodule MyApp.Projections.DecConstantKeyEngagementMetricsProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecConstantKeyEngagementMetrics
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecConstantKeyEngagementMetrics
 
-  alias MyApp.Events.{DecConstantKeyPageViewed, DecConstantKeyButtonClicked, DecConstantKeyFormSubmitted}
+  alias MyApp.Events.{
+    DecConstantKeyPageViewed,
+    DecConstantKeyButtonClicked,
+    DecConstantKeyFormSubmitted
+  }
 
-  from DecConstantKeyPageViewed,
-    key: "metrics",
-    count: :page_views
-
-  from DecConstantKeyButtonClicked,
-    key: "metrics",
-    count: :button_clicks
-
-  from DecConstantKeyFormSubmitted,
-    key: "metrics",
-    count: :form_submissions
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecConstantKeyPageViewed,
+      key: "metrics",
+      count: :page_views
+    )
+    |> from(DecConstantKeyButtonClicked,
+      key: "metrics",
+      count: :button_clicks
+    )
+    |> from(DecConstantKeyFormSubmitted,
+      key: "metrics",
+      count: :form_submissions
+    )
+  end
 end
 ```

@@ -18,11 +18,16 @@ defmodule MyApp.ReadModels.AuditedOrder do
     field :ordered_at, :string
   end
 
-  from OrderPlacedForAudit,
-    set: [
-      id: :event_source_id,
-      customer_name: :customer_name,
-      ordered_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderPlacedForAudit,
+      set: [
+        id: :event_source_id,
+        customer_name: :customer_name,
+        ordered_at: :occurred
+      ]
+    )
+  end
 end
 ```

@@ -17,7 +17,10 @@ defmodule MyApp.ReadModels.PassiveHistoricalSnapshot do
     field :data, :string
   end
 
-  from PassiveSnapshotCreated,
-    set: [id: :event_source_id, data: :data]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(PassiveSnapshotCreated, set: [id: :event_source_id, data: :data])
+  end
 end
 ```

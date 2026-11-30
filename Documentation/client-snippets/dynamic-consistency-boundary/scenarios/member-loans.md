@@ -31,9 +31,13 @@ defmodule MyApp.ReadModels.MemberLoans do
     field :active, :integer
   end
 
-  from MyApp.Events.MemberLoansMemberRegistered, set: [id: :event_source_id]
-  from MyApp.Events.MemberLoansLoanTaken, add: [active: 1]
-  from MyApp.Events.MemberLoansLoanReturned, subtract: [active: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MemberLoansMemberRegistered, set: [id: :event_source_id])
+    |> from(MyApp.Events.MemberLoansLoanTaken, add: [active: 1])
+    |> from(MyApp.Events.MemberLoansLoanReturned, subtract: [active: 1])
+  end
 end
 
 defmodule MyApp.MemberLoansTakeLoan do

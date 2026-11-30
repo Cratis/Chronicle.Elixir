@@ -27,11 +27,12 @@ defmodule MyApp.ReadModels.TestSliceReadModelBook do
     field :borrowed_by, :string, default: nil
   end
 
-  from TestSliceReadModelBookAdded,
-    set: [id: :event_source_id, title: :title]
-
-  from TestSliceReadModelBookBorrowed,
-    set: [borrowed_by: :borrowed_by]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestSliceReadModelBookAdded, set: [id: :event_source_id, title: :title])
+    |> from(TestSliceReadModelBookBorrowed, set: [borrowed_by: :borrowed_by])
+  end
 end
 
 defmodule MyApp.TestSliceReadModelTest do

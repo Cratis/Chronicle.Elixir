@@ -29,7 +29,11 @@ defmodule MyApp.ReadModels.ConventionPartialUser do
     field :phone, :string
   end
 
-  from ConventionPartialUserRegistered
-  from ConventionPartialUserCompleted
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionPartialUserRegistered)
+    |> from(ConventionPartialUserCompleted)
+  end
 end
 ```

@@ -28,10 +28,11 @@ defmodule MyApp.Projections.DecFunctionsInventoryProjection do
 
   alias MyApp.Events.{DecFunctionsItemAdded, DecFunctionsItemRemoved}
 
-  from DecFunctionsItemAdded,
-    add: [quantity: 1]
-
-  from DecFunctionsItemRemoved,
-    subtract: [quantity: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecFunctionsItemAdded, add: [quantity: 1])
+    |> from(DecFunctionsItemRemoved, subtract: [quantity: 1])
+  end
 end
 ```

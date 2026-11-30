@@ -24,6 +24,10 @@ defmodule MyApp.Projections.DecIndexUserProfileProjection do
 
   alias MyApp.Events.DecIndexUserRegistered
 
-  from DecIndexUserRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecIndexUserRegistered)
+  end
 end
 ```

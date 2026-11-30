@@ -16,7 +16,12 @@ defmodule MyApp.ReadModels.MbEventSeqOrderSummary do
   end
 
   # Takes the amount from each event, like the other clients' SetFrom mapping.
-  from MyApp.Events.MbEventSeqOrderPlaced,
-    set: [id: :event_source_id, total_amount: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbEventSeqOrderPlaced,
+      set: [id: :event_source_id, total_amount: :amount]
+    )
+  end
 end
 ```

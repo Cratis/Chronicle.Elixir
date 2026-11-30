@@ -38,15 +38,20 @@ defmodule MyApp.ReadModels.MbJoinsSourcesOrder do
 
   # The lines are keyed by product id, so both joins below resolve implicitly through the
   # child's own key.
-  children :lines, identified_by: :product_id do
-    from MyApp.Events.MbJoinsSourcesLineItemAdded,
-      key: :product_id,
-      set: [product_id: :product_id]
-
-    join MyApp.Events.MbJoinsSourcesProductCatalogUpdated,
-      set: [product_name: :name, description: :description]
-
-    join MyApp.Events.MbJoinsSourcesPricingUpdated, set: [unit_price: :current_price]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:lines, [identified_by: :product_id], fn lines ->
+      lines
+      |> from(MyApp.Events.MbJoinsSourcesLineItemAdded,
+        key: :product_id,
+        set: [product_id: :product_id]
+      )
+      |> join(MyApp.Events.MbJoinsSourcesProductCatalogUpdated,
+        set: [product_name: :name, description: :description]
+      )
+      |> join(MyApp.Events.MbJoinsSourcesPricingUpdated, set: [unit_price: :current_price])
+    end)
   end
 end
 ```

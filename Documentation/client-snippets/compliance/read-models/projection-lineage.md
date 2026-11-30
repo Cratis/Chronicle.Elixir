@@ -8,7 +8,9 @@ defmodule MyApp.Compliance.ReadModels.EmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "compliance-read-models-employee-registered"
 
   schema do
-    field :name, MyApp.Compliance.ReadModels.PersonName, default: %MyApp.Compliance.ReadModels.PersonName{}
+    field :name, MyApp.Compliance.ReadModels.PersonName,
+      default: %MyApp.Compliance.ReadModels.PersonName{}
+
     field :department, :string
   end
 end
@@ -20,11 +22,19 @@ defmodule MyApp.Compliance.ReadModels.Employee do
   # encrypted at rest without repeating the pii declaration here.
   schema do
     field :id, :string
-    field :name, MyApp.Compliance.ReadModels.PersonName, default: %MyApp.Compliance.ReadModels.PersonName{}
+
+    field :name, MyApp.Compliance.ReadModels.PersonName,
+      default: %MyApp.Compliance.ReadModels.PersonName{}
+
     field :department, :string
   end
 
-  from MyApp.Compliance.ReadModels.EmployeeRegistered,
-    set: [id: :event_source_id, name: :name, department: :department]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Compliance.ReadModels.EmployeeRegistered,
+      set: [id: :event_source_id, name: :name, department: :department]
+    )
+  end
 end
 ```

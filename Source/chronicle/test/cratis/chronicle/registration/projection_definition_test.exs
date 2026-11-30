@@ -24,7 +24,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :balance, :integer
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule NoAutoMapReadModel do
@@ -36,8 +40,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :balance, :integer
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
-    no_auto_map()
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+      |> no_auto_map()
+    end
   end
 
   defmodule NoAutoMapFieldsReadModel do
@@ -49,8 +57,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :balance, :integer
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
-    no_auto_map([:balance])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+      |> no_auto_map([:balance])
+    end
   end
 
   defmodule NoAutoMapAccumulatedReadModel do
@@ -62,9 +74,13 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :balance, :integer
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    no_auto_map([:balance])
-    no_auto_map([:name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> no_auto_map([:balance])
+      |> no_auto_map([:name])
+    end
   end
 
   defmodule NotRewindableReadModel do
@@ -75,7 +91,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule CustomSequenceReadModel do
@@ -86,7 +106,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule MultipleFromEveryReadModel do
@@ -98,9 +122,13 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :occurred, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(set: [name: :name])
-    from_every(set: [occurred: :occurred])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(set: [name: :name])
+      |> from_every(set: [occurred: :occurred])
+    end
   end
 
   defmodule DictionaryIncrementReadModel do
@@ -111,8 +139,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :event_counts, :map
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [event_counts: {:event_context, :type}])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [event_counts: {:event_context, :type}])
+    end
   end
 
   defmodule DictionaryDecrementReadModel do
@@ -123,8 +155,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :event_stats, :map
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(decrement: [event_stats: {:event_context, :type}])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(decrement: [event_stats: {:event_context, :type}])
+    end
   end
 
   defmodule SimplIncrementReadModel do
@@ -135,8 +171,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :counter, :integer
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [counter: 1])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [counter: 1])
+    end
   end
 
   defmodule SimpleDecrementReadModel do
@@ -147,8 +187,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :balance, :integer, default: 100
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(decrement: [balance: 1])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(decrement: [balance: 1])
+    end
   end
 
   defmodule MixedDictionaryOperationsReadModel do
@@ -161,10 +205,14 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :occurred, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [increments: {:event_context, :type}])
-    from_every(decrement: [decrements: {:event_context, :type}])
-    from_every(set: [occurred: :occurred])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [increments: {:event_context, :type}])
+      |> from_every(decrement: [decrements: {:event_context, :type}])
+      |> from_every(set: [occurred: :occurred])
+    end
   end
 
   defmodule MultiWordEvent do
@@ -189,10 +237,14 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :rate, :float
     end
 
-    from(MultiWordEvent,
-      set: [id: :event_source_id, owner: :owner_name, on_loan: true, rate: 1.5],
-      add: [balance: :initial_balance]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent,
+        set: [id: :event_source_id, owner: :owner_name, on_loan: true, rate: 1.5],
+        add: [balance: :initial_balance]
+      )
+    end
   end
 
   defmodule AutoMappedMultiWordReadModel do
@@ -205,7 +257,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :name, :string, default: nil
     end
 
-    from(MultiWordEvent, set: [id: :event_source_id])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id])
+    end
   end
 
   defmodule AutoMapExclusionsReadModel do
@@ -217,8 +273,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :initial_balance, :integer
     end
 
-    from(MultiWordEvent, set: [id: :event_source_id, owner_name: "legacyOwner"])
-    no_auto_map([:initial_balance])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id, owner_name: "legacyOwner"])
+      |> no_auto_map([:initial_balance])
+    end
   end
 
   defmodule AutoMapDisabledReadModel do
@@ -229,8 +289,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :owner_name, :string, default: nil
     end
 
-    from(MultiWordEvent, set: [id: :event_source_id])
-    no_auto_map()
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id])
+      |> no_auto_map()
+    end
   end
 
   defmodule MultiWordJoinReadModel do
@@ -241,8 +305,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :owner_name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    join(MultiWordEvent, on: :account_id, key: :account_id)
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> join(MultiWordEvent, on: :account_id, key: :account_id)
+    end
   end
 
   defmodule DepartmentRenamed do
@@ -262,7 +330,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :initial_balance, :integer
     end
 
-    from(MultiWordEvent, add: [initial_balance: :initial_balance])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, add: [initial_balance: :initial_balance])
+    end
   end
 
   defmodule RedirectedJoinReadModel do
@@ -275,8 +347,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       field :department_id, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id])
-    join(DepartmentRenamed, on: :department_id, set: [department_name: :display_name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> join(DepartmentRenamed, on: :department_id, set: [department_name: :display_name])
+    end
   end
 
   describe "auto map" do
@@ -469,8 +545,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
           field :correlation_stats, :map
         end
 
-        from(SomeEvent, set: [id: :event_source_id])
-        from_every(increment: [correlation_stats: {:event_context, :correlation_id}])
+        @impl true
+        def define(projection) do
+          projection
+          |> from(SomeEvent, set: [id: :event_source_id])
+          |> from_every(increment: [correlation_stats: {:event_context, :correlation_id}])
+        end
       end
 
       definition = Coordinator.build_projection_definition(CorrelationKeyedReadModel)

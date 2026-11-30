@@ -19,11 +19,16 @@ defmodule MyApp.ReadModels.UserContact do
     field :email, :string
   end
 
-  from UserRegisteredForContact,
-    set: [
-      id: :event_source_id,
-      email: :email,
-      name: :name
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserRegisteredForContact,
+      set: [
+        id: :event_source_id,
+        email: :email,
+        name: :name
+      ]
+    )
+  end
 end
 ```

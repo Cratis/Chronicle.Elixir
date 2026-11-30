@@ -17,11 +17,14 @@ defmodule MyApp.ReadModels.UserAuditEveryMultiple do
     field :subject_id, :string
   end
 
-  from MyApp.Events.UserChangedEveryMultiple,
-    set: [name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.UserChangedEveryMultiple, set: [name: :name])
+    |> from_every(set: [last_updated: :occurred])
+    |> from_every(set: [subject_id: :event_source_id])
+  end
 
   # Every declaration contributes - they are merged, not replaced.
-  from_every(set: [last_updated: :occurred])
-  from_every(set: [subject_id: :event_source_id])
 end
 ```

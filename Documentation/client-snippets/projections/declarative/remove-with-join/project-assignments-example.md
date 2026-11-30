@@ -85,21 +85,34 @@ defmodule MyApp.Projections.DecRwjDeveloperProjectsProjection do
     DecRwjProjectInitiated
   }
 
-  from DecRwjDeveloperOnboarded, set: [developer_id: :event_source_id, onboarded_at: :occurred]
-
-  children :current_projects, identified_by: :project_id do
-    from DecRwjDeveloperAssignedToProject,
-      parent_key: :developer_id,
-      key: :project_id,
-      set: [project_id: :project_id, role: :role, allocation: :allocation, assigned_at: :occurred]
-
-    join DecRwjProjectInitiated,
-      set: [project_name: :project_name, priority: :priority, deadline: :deadline]
-
-    removed_with DecRwjDeveloperUnassignedFromProject, parent_key: :developer_id, key: :project_id
-
-    removed_with_join DecRwjProjectCancelled
-    removed_with_join DecRwjProjectCompleted
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecRwjDeveloperOnboarded,
+      set: [developer_id: :event_source_id, onboarded_at: :occurred]
+    )
+    |> children(:current_projects, [identified_by: :project_id], fn current_projects ->
+      current_projects
+      |> from(DecRwjDeveloperAssignedToProject,
+        parent_key: :developer_id,
+        key: :project_id,
+        set: [
+          project_id: :project_id,
+          role: :role,
+          allocation: :allocation,
+          assigned_at: :occurred
+        ]
+      )
+      |> join(DecRwjProjectInitiated,
+        set: [project_name: :project_name, priority: :priority, deadline: :deadline]
+      )
+      |> removed_with(DecRwjDeveloperUnassignedFromProject,
+        parent_key: :developer_id,
+        key: :project_id
+      )
+      |> removed_with_join(DecRwjProjectCancelled)
+      |> removed_with_join(DecRwjProjectCompleted)
+    end)
   end
 end
 ```

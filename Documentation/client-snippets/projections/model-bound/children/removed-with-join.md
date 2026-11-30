@@ -28,14 +28,17 @@ defmodule MyApp.ReadModels.MbChildrenGroupWithJoinRemoval do
     field :members, {:list, MyApp.ReadModels.MbChildrenGroupMember}
   end
 
-  children :members, identified_by: :member_id do
-    from MyApp.Events.MbChildrenGroupMemberAdded,
-      key: :member_id,
-      set: [member_id: :member_id, member_name: :member_name]
-
-    # removed_with_join matches by a property on an event from a different stream, rather than
-    # by the child's own key — the event never has to come from the group's own event source.
-    removed_with_join MyApp.Events.MbChildrenMemberDeletedElsewhere, key: :member_id
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:members, [identified_by: :member_id], fn members ->
+      members
+      |> from(MyApp.Events.MbChildrenGroupMemberAdded,
+        key: :member_id,
+        set: [member_id: :member_id, member_name: :member_name]
+      )
+      |> removed_with_join(MyApp.Events.MbChildrenMemberDeletedElsewhere, key: :member_id)
+    end)
   end
 end
 ```

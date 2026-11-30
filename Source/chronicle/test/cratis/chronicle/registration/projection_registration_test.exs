@@ -24,7 +24,11 @@ defmodule Cratis.Chronicle.Registration.ProjectionRegistrationTest do
       field :name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule Interceptor do

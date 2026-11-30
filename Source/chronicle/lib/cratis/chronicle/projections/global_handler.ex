@@ -3,11 +3,11 @@
 
 defmodule Cratis.Chronicle.Projections.GlobalHandler do
   @moduledoc """
-  Macro for defining a mapping shared across every read model variant of a given identity,
-  without repeating it on each variant module.
+  Defines a mapping shared across every read model variant of a given identity, without
+  repeating it on each variant module.
 
-  A global handler is never registered as a projection on its own. Its `from/2` mappings are
-  merged into every read model or declarative projection whose `variant_of/2` names the same
+  A global handler is never registered as a projection on its own. Its `from/3` mappings are
+  merged into every read model or declarative projection whose `variant_of/3` names the same
   identity, before that variant's own non-entering events are reclassified into update-only
   joins - so a shared mapping for a non-entering event is turned into an update-only join
   exactly like a mapping declared directly on the variant.
@@ -17,8 +17,10 @@ defmodule Cratis.Chronicle.Projections.GlobalHandler do
       defmodule MyApp.Projections.WorkItemTitleHandler do
         use Cratis.Chronicle.Projections.GlobalHandler, identity: MyApp.ReadModels.WorkItem
 
-        from MyApp.Events.TitleChanged,
-          set: [title: :title]
+        @impl true
+        def define(handler) do
+          handler |> from(MyApp.Events.TitleChanged, set: [title: :title])
+        end
       end
 
   A mapping that targets a member some variant lacks is a declaration error
@@ -35,29 +37,27 @@ defmodule Cratis.Chronicle.Projections.GlobalHandler do
   discovered automatically.
   """
 
+  alias Cratis.Chronicle.Projections.Definition
+
+  @doc "The mappings shared by every variant of the identity. Only `from/3` is used."
+  @callback define(Definition.t()) :: Definition.t()
+
   @doc false
   defmacro __using__(opts) do
     quote bind_quoted: [opts: opts] do
-      Module.register_attribute(__MODULE__, :chronicle_projection_from, accumulate: true)
+      @behaviour Cratis.Chronicle.Projections.GlobalHandler
 
       @chronicle_global_handler_identity Keyword.fetch!(opts, :identity)
 
-      import Cratis.Chronicle.Projections.GlobalHandler, only: [from: 1, from: 2]
+      import Cratis.Chronicle.Projections.Definition, only: [from: 2, from: 3]
 
       @before_compile Cratis.Chronicle.Projections.GlobalHandler
+      @after_compile Cratis.Chronicle.Projections.GlobalHandler
     end
   end
 
-  @doc """
-  Declares how an event maps onto every variant of this handler's identity.
-
-  See `Cratis.Chronicle.ReadModels.ReadModel` for full options documentation.
-  """
-  defmacro from(event_module, opts \\ []) do
-    quote do
-      @chronicle_projection_from {unquote(event_module), unquote(opts)}
-    end
-  end
+  @doc false
+  def __after_compile__(env, _bytecode), do: Definition.check!(env, nil)
 
   defmacro __before_compile__(_env) do
     quote do
@@ -65,7 +65,7 @@ defmodule Cratis.Chronicle.Projections.GlobalHandler do
       def __chronicle_global_handler__(:identity), do: @chronicle_global_handler_identity
 
       def __chronicle_global_handler__(:from),
-        do: @chronicle_projection_from |> Enum.reverse()
+        do: Cratis.Chronicle.Projections.Definition.of(__MODULE__, nil).from
     end
   end
 end

@@ -24,11 +24,14 @@ defmodule MyApp.ReadModels.CountersEventMetrics do
     field :cancelled_orders, :integer
   end
 
-  from CountersOrderPlaced,
-    set: [id: :event_source_id],
-    count: :total_orders
-
-  from CountersOrderCancelled,
-    count: :cancelled_orders
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersOrderPlaced,
+      set: [id: :event_source_id],
+      count: :total_orders
+    )
+    |> from(CountersOrderCancelled, count: :cancelled_orders)
+  end
 end
 ```

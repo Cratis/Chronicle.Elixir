@@ -30,7 +30,11 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
       field :value, :string, default: nil
     end
 
-    from(SomeEvent, set: [value: :value])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [value: :value])
+    end
   end
 
   defmodule DefaultedReactor do
@@ -50,7 +54,11 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
   defmodule DeclarativeProjection do
     use Cratis.Chronicle.Projections.Projection, model: SomeReadModel
 
-    from(SomeEvent, set: [value: :value])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [value: :value])
+    end
   end
 
   defmodule StandaloneConstraint do

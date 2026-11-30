@@ -22,7 +22,10 @@ defmodule MyApp.Projections.DecNotRewindablePerformanceMetricProjection do
     model: MyApp.ReadModels.DecNotRewindablePerformanceMetric,
     not_rewindable: true
 
-  from MyApp.Events.DecNotRewindableApiRequestCompleted,
-    set: [timestamp: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecNotRewindableApiRequestCompleted, set: [timestamp: :occurred])
+  end
 end
 ```

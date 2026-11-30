@@ -31,7 +31,11 @@ defmodule Cratis.Chronicle.Integration.DecisionReadsTest do
       field :booked_by, :string
     end
 
-    from(SeatBooked, set: [id: :event_source_id, booked_by: :by])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SeatBooked, set: [id: :event_source_id, booked_by: :by])
+    end
   end
 
   # Refused: `join/2` means a match can come from outside the guarded event source.
@@ -51,8 +55,12 @@ defmodule Cratis.Chronicle.Integration.DecisionReadsTest do
       field :matching_id, :string
     end
 
-    from(SeatBooked, set: [id: :event_source_id])
-    join(JoinSource, on: "matchingId", set: [matching_id: :matching_id])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SeatBooked, set: [id: :event_source_id])
+      |> join(JoinSource, on: "matchingId", set: [matching_id: :matching_id])
+    end
   end
 
   defmodule WithdrawalsSeat do

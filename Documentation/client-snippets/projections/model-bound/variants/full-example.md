@@ -48,11 +48,13 @@ defmodule MyApp.ReadModels.MbVariantFullBacklogItem do
     field :title, :string
   end
 
-  variant_of MbVariantFullWorkItem, key: :id
-  enters_on MbVariantFullIssueCreated
-
-  from MbVariantFullIssueCreated,
-    set: [id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantFullWorkItem, key: :id)
+    |> enters_on(MbVariantFullIssueCreated)
+    |> from(MbVariantFullIssueCreated, set: [id: :event_source_id])
+  end
 end
 
 # The variant an entity enters once a pull request is created for it. build_status is mapped
@@ -71,14 +73,16 @@ defmodule MyApp.ReadModels.MbVariantFullPullRequestItem do
     field :build_status, :string
   end
 
-  variant_of MbVariantFullWorkItem, key: :id
-  enters_on MbVariantFullPullRequestCreated
-
-  from MbVariantFullPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
-
-  from MbVariantFullBuildCompleted,
-    set: [build_status: :build_status]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantFullWorkItem, key: :id)
+    |> enters_on(MbVariantFullPullRequestCreated)
+    |> from(MbVariantFullPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+    |> from(MbVariantFullBuildCompleted, set: [build_status: :build_status])
+  end
 end
 
 # Declares a mapping every variant of MbVariantFullWorkItem shares.
@@ -87,7 +91,10 @@ defmodule MyApp.Projections.MbVariantFullSharedHandlers do
 
   alias MyApp.Events.MbVariantFullTitleChanged
 
-  from MbVariantFullTitleChanged,
-    set: [title: :title]
+  @impl true
+  def define(handler) do
+    handler
+    |> from(MbVariantFullTitleChanged, set: [title: :title])
+  end
 end
 ```

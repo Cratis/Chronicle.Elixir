@@ -15,7 +15,11 @@ defmodule MyApp.ReadModels.TestingReadModelScenarioCountingReadModel do
     field :count, :integer
   end
 
-  from TestingReadModelScenarioItemAdded, count: :count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestingReadModelScenarioItemAdded, count: :count)
+  end
 end
 
 defmodule MyApp.TestingReadModelScenarioInitialStateTest do

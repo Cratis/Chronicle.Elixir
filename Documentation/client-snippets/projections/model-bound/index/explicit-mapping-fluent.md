@@ -22,7 +22,10 @@ defmodule MyApp.Projections.IndexExplicitAccountProjection do
 
   alias MyApp.Events.IndexExplicitAccountOpened
 
-  from IndexExplicitAccountOpened,
-    set: [name: :name, balance: :initial_balance]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexExplicitAccountOpened, set: [name: :name, balance: :initial_balance])
+  end
 end
 ```

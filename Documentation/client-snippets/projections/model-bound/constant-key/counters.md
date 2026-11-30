@@ -43,20 +43,25 @@ defmodule MyApp.ReadModels.SystemMetrics do
     field :total_errors, :integer
   end
 
-  from ConstantKeyOrderPlacedForMetrics,
-    key: "$value(metrics)",
-    count: :total_orders
-
-  from ConstantKeyUserLoggedIn,
-    key: "$value(metrics)",
-    add: [active_sessions: 1]
-
-  from ConstantKeyUserLoggedOut,
-    key: "$value(metrics)",
-    subtract: [active_sessions: 1]
-
-  from ConstantKeyErrorOccurred,
-    key: "$value(metrics)",
-    count: :total_errors
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConstantKeyOrderPlacedForMetrics,
+      key: "$value(metrics)",
+      count: :total_orders
+    )
+    |> from(ConstantKeyUserLoggedIn,
+      key: "$value(metrics)",
+      add: [active_sessions: 1]
+    )
+    |> from(ConstantKeyUserLoggedOut,
+      key: "$value(metrics)",
+      subtract: [active_sessions: 1]
+    )
+    |> from(ConstantKeyErrorOccurred,
+      key: "$value(metrics)",
+      count: :total_errors
+    )
+  end
 end
 ```

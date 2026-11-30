@@ -15,8 +15,13 @@ defmodule MyApp.ReadModels.ArchitectureModelBoundSummary do
     field :count, :integer
   end
 
-  from MyApp.Events.ArchitectureModelBoundItemAdded,
-    key: :category,
-    count: :count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ArchitectureModelBoundItemAdded,
+      key: :category,
+      count: :count
+    )
+  end
 end
 ```

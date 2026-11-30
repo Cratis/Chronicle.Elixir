@@ -34,13 +34,18 @@ defmodule MyApp.Projections.GroupWithContextParentKeyProjection do
 
   alias MyApp.Events.{GroupCreatedWithContextParentKey, UserAddedWithContextParentKey}
 
-  from GroupCreatedWithContextParentKey
-
-  children :members, identified_by: :user_id do
-    from UserAddedWithContextParentKey,
-      parent_key: :event_source_id,
-      key: :user_id,
-      set: [user_id: :user_id, role: :role]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedWithContextParentKey)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(UserAddedWithContextParentKey,
+        parent_key: :event_source_id,
+        key: :user_id,
+        set: [user_id: :user_id, role: :role]
+      )
+    end)
   end
 end
 ```

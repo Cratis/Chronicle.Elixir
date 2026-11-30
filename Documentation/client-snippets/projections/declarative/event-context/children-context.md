@@ -27,16 +27,23 @@ defmodule MyApp.ReadModels.DecEventContextUserWithActivityLog do
 end
 
 defmodule MyApp.Projections.DecEventContextUserActivityLogProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecEventContextUserWithActivityLog
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecEventContextUserWithActivityLog
 
-  children :activity_log, identified_by: :activity_id do
-    from MyApp.Events.DecEventContextActivityPerformed,
-      key: :activity_id,
-      set: [
-        activity_id: :activity_id,
-        timestamp: :occurred,
-        sequence_number: "$eventContext(SequenceNumber)"
-      ]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:activity_log, [identified_by: :activity_id], fn activity_log ->
+      activity_log
+      |> from(MyApp.Events.DecEventContextActivityPerformed,
+        key: :activity_id,
+        set: [
+          activity_id: :activity_id,
+          timestamp: :occurred,
+          sequence_number: "$eventContext(SequenceNumber)"
+        ]
+      )
+    end)
   end
 end
 ```

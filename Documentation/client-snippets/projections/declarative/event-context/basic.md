@@ -4,16 +4,21 @@ defmodule MyApp.Projections.DecEventContextUserActivityProjection do
 
   alias MyApp.Events.{DecEventContextUserLoggedIn, DecEventContextUserPerformedAction}
 
-  from DecEventContextUserLoggedIn,
-    set: [
-      user_id: :event_source_id,
-      last_login: :occurred
-    ]
-
-  from DecEventContextUserPerformedAction,
-    set: [
-      user_id: :event_source_id,
-      last_activity: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecEventContextUserLoggedIn,
+      set: [
+        user_id: :event_source_id,
+        last_login: :occurred
+      ]
+    )
+    |> from(DecEventContextUserPerformedAction,
+      set: [
+        user_id: :event_source_id,
+        last_activity: :occurred
+      ]
+    )
+  end
 end
 ```

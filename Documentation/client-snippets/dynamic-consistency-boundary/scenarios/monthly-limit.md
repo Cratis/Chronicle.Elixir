@@ -11,7 +11,7 @@ end
 defmodule MyApp.MonthlyLimitBankAccountEventSource do
   use Cratis.Chronicle.EventSources.EventSource, name: "BankAccount"
 
-  stream "Transactions", description: "Deposits and withdrawals, one stream per month"
+  stream("Transactions", description: "Deposits and withdrawals, one stream per month")
 end
 
 # The decision model: what this account has withdrawn in the stream the read is scoped to.
@@ -23,7 +23,14 @@ defmodule MyApp.ReadModels.MonthlyLimitWithdrawnThisMonth do
     field :total, :integer
   end
 
-  from MyApp.Events.MonthlyLimitMoneyWithdrawn, set: [id: :event_source_id], add: [total: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MonthlyLimitMoneyWithdrawn,
+      set: [id: :event_source_id],
+      add: [total: :amount]
+    )
+  end
 end
 
 defmodule MyApp.MonthlyLimitWithdraw do

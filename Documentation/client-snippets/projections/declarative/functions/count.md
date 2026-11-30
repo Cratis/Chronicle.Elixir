@@ -31,10 +31,11 @@ defmodule MyApp.Projections.DecFunctionsUserActivityProjection do
 
   alias MyApp.Events.{DecFunctionsUserLoggedIn, DecFunctionsUserPerformedAction}
 
-  from DecFunctionsUserLoggedIn,
-    count: :login_count
-
-  from DecFunctionsUserPerformedAction,
-    count: :action_count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecFunctionsUserLoggedIn, count: :login_count)
+    |> from(DecFunctionsUserPerformedAction, count: :action_count)
+  end
 end
 ```

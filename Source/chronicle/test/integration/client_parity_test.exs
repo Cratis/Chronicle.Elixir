@@ -72,14 +72,18 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
       field :items, {:list, BasketItem}
     end
 
-    from(BasketCreated, set: [basket_id: :event_source_id])
-
-    children :items, identified_by: :item_id do
-      from(ItemAdded,
-        key: :item_id,
-        parent_key: :event_source_id,
-        set: [item_id: :item_id, name: :name]
-      )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(BasketCreated, set: [basket_id: :event_source_id])
+      |> children(:items, [identified_by: :item_id], fn items ->
+        items
+        |> from(ItemAdded,
+          key: :item_id,
+          parent_key: :event_source_id,
+          set: [item_id: :item_id, name: :name]
+        )
+      end)
     end
   end
 
@@ -143,24 +147,27 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
       field :item_count, :integer
     end
 
-    from(LedgerCreated, set: [ledger_id: :event_source_id])
-    from(LedgerEntryAdded, set: [promo_code: :name], increment: [item_count: 1])
-    from(LedgerEntryRemoved, decrement: [item_count: 1])
-
-    children :entries, identified_by: :entry_id do
-      from(LedgerEntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
-      removed_with(LedgerEntryRemoved, key: :entry_id)
-
-      children :notes, identified_by: :note_id do
-        from(LedgerNoteAdded,
-          key: :note_id,
-          parent_key: :entry_id,
-          set: [note_id: :note_id, text: :text]
-        )
-      end
+    @impl true
+    def define(projection) do
+      projection
+      |> from(LedgerCreated, set: [ledger_id: :event_source_id])
+      |> from(LedgerEntryAdded, set: [promo_code: :name], increment: [item_count: 1])
+      |> from(LedgerEntryRemoved, decrement: [item_count: 1])
+      |> children(:entries, [identified_by: :entry_id], fn entries ->
+        entries
+        |> from(LedgerEntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
+        |> removed_with(LedgerEntryRemoved, key: :entry_id)
+        |> children(:notes, [identified_by: :note_id], fn notes ->
+          notes
+          |> from(LedgerNoteAdded,
+            key: :note_id,
+            parent_key: :entry_id,
+            set: [note_id: :note_id, text: :text]
+          )
+        end)
+      end)
+      |> clear_with(LedgerDiscountRemoved, [:promo_code])
     end
-
-    clear_with(LedgerDiscountRemoved, [:promo_code])
   end
 
   defmodule EntryAddedOneLine do
@@ -185,14 +192,17 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
       field :entries, {:list, OneLineEntry}
     end
 
-    from(LedgerCreated, set: [ledger_id: :event_source_id])
-
-    children(:entries,
-      from: EntryAddedOneLine,
-      identified_by: :entry_id,
-      key: :entry_id,
-      set: [entry_id: :entry_id, name: :name]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(LedgerCreated, set: [ledger_id: :event_source_id])
+      |> children(:entries,
+        from: EntryAddedOneLine,
+        identified_by: :entry_id,
+        key: :entry_id,
+        set: [entry_id: :entry_id, name: :name]
+      )
+    end
   end
 
   defmodule SeededNote do
@@ -229,7 +239,7 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
   defmodule Spy do
     use Cratis.Chronicle.Reactors.Reactor
 
-    def handle(event, context) do
+    def handle(%Registered{} = event, context) do
       send(:parity_it, {:handled, event, context})
       :ok
     end

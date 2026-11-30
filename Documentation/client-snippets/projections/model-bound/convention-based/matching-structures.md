@@ -34,7 +34,11 @@ defmodule MyApp.ReadModels.ConventionCustomer do
     field :shipping_address, :string
   end
 
-  from ConventionCustomerRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionCustomerRegistered)
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionOrder do
@@ -48,6 +52,10 @@ defmodule MyApp.ReadModels.ConventionOrder do
     field :tags, :string
   end
 
-  from ConventionOrderCreated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionOrderCreated)
+  end
 end
 ```

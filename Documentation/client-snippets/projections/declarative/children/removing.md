@@ -42,11 +42,15 @@ defmodule MyApp.Projections.GroupWithRemovalProjection do
 
   alias MyApp.Events.{GroupCreatedWithRemoval, UserAddedWithRemoval, UserRemovedWithRemoval}
 
-  from GroupCreatedWithRemoval
-
-  children :members, identified_by: :user_id do
-    from UserAddedWithRemoval, key: :user_id, set: [user_id: :user_id, role: :role]
-    removed_with UserRemovedWithRemoval, key: :user_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedWithRemoval)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(UserAddedWithRemoval, key: :user_id, set: [user_id: :user_id, role: :role])
+      |> removed_with(UserRemovedWithRemoval, key: :user_id)
+    end)
   end
 end
 ```

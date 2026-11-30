@@ -25,13 +25,16 @@ defmodule MyApp.ReadModels.RenameableAccount do
     field :name, :string
   end
 
-  from AccountOpenedForRename,
-    set: [
-      id: :event_source_id,
-      name: :account_name
-    ]
-
-  from AccountRenamedForRename,
-    set: [name: :new_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AccountOpenedForRename,
+      set: [
+        id: :event_source_id,
+        name: :account_name
+      ]
+    )
+    |> from(AccountRenamedForRename, set: [name: :new_name])
+  end
 end
 ```

@@ -22,10 +22,14 @@ defmodule MyApp.ReadModels.MbClearingSetValueNullProject do
     field :note, :string
   end
 
-  from MyApp.Events.MbClearingSetValueNullNoted, set: [note: :note]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbClearingSetValueNullNoted, set: [note: :note])
+    |> from(MyApp.Events.MbClearingSetValueNullCleared, clear: [:note])
+  end
 
   # clear: [...] builds the same "$null" mapping as clear_with/2 — reach for whichever reads
   # better alongside the rest of a from/2 call's options.
-  from MyApp.Events.MbClearingSetValueNullCleared, clear: [:note]
 end
 ```

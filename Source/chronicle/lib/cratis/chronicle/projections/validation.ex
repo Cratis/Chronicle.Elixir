@@ -169,6 +169,9 @@ defmodule Cratis.Chronicle.Projections.Validation do
   end
 
   @doc false
+  # Without an env the check runs while a projection definition is built, not inside a macro.
+  def compile_error!(nil, description), do: raise(ArgumentError, description)
+
   def compile_error!(env, description) do
     raise CompileError, file: env.file, line: env.line, description: description
   end

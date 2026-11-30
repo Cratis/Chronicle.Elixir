@@ -46,9 +46,13 @@ defmodule Cratis.Chronicle.Testing.ProjectionsTest do
       field :deposit_count, :integer
     end
 
-    from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
-    from(FundsDeposited, add: [balance: :amount], count: :deposit_count)
-    removed_with(AccountClosed, [])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
+      |> from(FundsDeposited, add: [balance: :amount], count: :deposit_count)
+      |> removed_with(AccountClosed, [])
+    end
   end
 
   defmodule Joined do
@@ -58,8 +62,12 @@ defmodule Cratis.Chronicle.Testing.ProjectionsTest do
       field :value, :string, default: nil
     end
 
-    from(AccountOpened, set: [value: :owner_name])
-    join(FundsDeposited, on: "accountId", set: [value: :amount])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(AccountOpened, set: [value: :owner_name])
+      |> join(FundsDeposited, on: "accountId", set: [value: :amount])
+    end
   end
 
   test "from/2 :set and :add/:count accumulate across events" do

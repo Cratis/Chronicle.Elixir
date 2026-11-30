@@ -16,8 +16,13 @@ defmodule MyApp.ReadModels.CountersUserStatistics do
     field :login_count, :integer
   end
 
-  from CountersUserLoggedIn,
-    set: [user_id: :event_source_id],
-    add: [login_count: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersUserLoggedIn,
+      set: [user_id: :event_source_id],
+      add: [login_count: 1]
+    )
+  end
 end
 ```

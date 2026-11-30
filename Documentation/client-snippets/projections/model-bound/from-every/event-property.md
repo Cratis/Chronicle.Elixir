@@ -25,11 +25,12 @@ defmodule MyApp.ReadModels.OrderStatusFromEvery do
     field :current_status, :string
   end
 
-  from OrderConfirmedForEvery,
-    set: [id: :event_source_id]
-
-  from OrderShippedForEvery
-
-  from_every set: [current_status: :status]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderConfirmedForEvery, set: [id: :event_source_id])
+    |> from(OrderShippedForEvery)
+    |> from_every(set: [current_status: :status])
+  end
 end
 ```

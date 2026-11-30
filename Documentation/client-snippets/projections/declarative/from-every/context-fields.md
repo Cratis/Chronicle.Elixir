@@ -18,16 +18,22 @@ defmodule MyApp.ReadModels.AccountAuditDeclarativeEvery do
 end
 
 defmodule MyApp.Projections.AccountAuditDeclarativeEveryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.AccountAuditDeclarativeEvery
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.AccountAuditDeclarativeEvery
 
   alias MyApp.Events.AccountTouchedDeclarativeEvery
 
-  from AccountTouchedDeclarativeEvery
-
-  from_every set: [
-    last_updated: :occurred,
-    last_event_sequence: "$context.sequenceNumber",
-    last_correlation_id: "$context.correlationId"
-  ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AccountTouchedDeclarativeEvery)
+    |> from_every(
+      set: [
+        last_updated: :occurred,
+        last_event_sequence: "$context.sequenceNumber",
+        last_correlation_id: "$context.correlationId"
+      ]
+    )
+  end
 end
 ```

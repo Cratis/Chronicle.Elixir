@@ -37,7 +37,7 @@ defmodule Cratis.Chronicle.Integration.EventSourcesTest do
   defmodule Seen do
     use Cratis.Chronicle.Reactors.Reactor
 
-    def handle(_event, context) do
+    def handle(%AccountOpened{}, context) do
       send(:event_source_it, {:seen, context.event_source})
       :ok
     end

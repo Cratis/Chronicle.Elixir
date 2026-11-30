@@ -37,10 +37,14 @@ defmodule MyApp.ReadModels.ProductPriceDecision do
     field :changed_at, :string
   end
 
-  from MyApp.Events.ProductPriceProductDefined, set: [id: :event_source_id, current: :price]
-
-  from MyApp.Events.ProductPriceChanged,
-    set: [current: :new_price, previous: :old_price, changed_at: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ProductPriceProductDefined, set: [id: :event_source_id, current: :price])
+    |> from(MyApp.Events.ProductPriceChanged,
+      set: [current: :new_price, previous: :old_price, changed_at: :occurred]
+    )
+  end
 end
 
 defmodule MyApp.ProductPriceOrderProducts do

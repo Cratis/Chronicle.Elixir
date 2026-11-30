@@ -45,9 +45,13 @@ defmodule Cratis.Chronicle.Integration.ReadModelWatchersTest do
       field :balance, :integer
     end
 
-    from(AccountOpened, set: [id: :event_source_id, balance: :balance])
-    from(BalanceChanged, add: [balance: :amount])
-    removed_with(AccountClosed, [])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(AccountOpened, set: [id: :event_source_id, balance: :balance])
+      |> from(BalanceChanged, add: [balance: :amount])
+      |> removed_with(AccountClosed, [])
+    end
   end
 
   defmodule NotifierReactor do

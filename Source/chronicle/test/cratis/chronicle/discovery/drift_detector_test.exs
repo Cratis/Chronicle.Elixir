@@ -50,14 +50,18 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
     use Cratis.Chronicle.Projections.Projection, id: "drift-basket", model: __MODULE__
     defstruct basket_id: "", items: []
 
-    from(BasketCreated, set: [basket_id: :event_source_id])
-
-    children :items, identified_by: :item_id do
-      from(ItemAdded, key: :item_id, parent_key: :event_source_id, set: [item_id: :item_id])
-
-      children :notes, identified_by: :note_id do
-        from(NoteAdded, key: :item_id, set: [text: :text])
-      end
+    @impl true
+    def define(projection) do
+      projection
+      |> from(BasketCreated, set: [basket_id: :event_source_id])
+      |> children(:items, [identified_by: :item_id], fn items ->
+        items
+        |> from(ItemAdded, key: :item_id, parent_key: :event_source_id, set: [item_id: :item_id])
+        |> children(:notes, [identified_by: :note_id], fn notes ->
+          notes
+          |> from(NoteAdded, key: :item_id, set: [text: :text])
+        end)
+      end)
     end
   end
 

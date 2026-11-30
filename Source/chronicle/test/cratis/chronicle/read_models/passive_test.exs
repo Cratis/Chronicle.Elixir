@@ -20,7 +20,11 @@ defmodule Cratis.Chronicle.ReadModels.PassiveTest do
       field :name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule PassiveReadModel do
@@ -31,7 +35,11 @@ defmodule Cratis.Chronicle.ReadModels.PassiveTest do
       field :name, :string, default: nil
     end
 
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   describe "passive read models" do

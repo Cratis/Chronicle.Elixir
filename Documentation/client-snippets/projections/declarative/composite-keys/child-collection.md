@@ -42,14 +42,20 @@ defmodule MyApp.Projections.CompositeOrderItemsProjection do
 
   alias MyApp.Events.{CompositeItemAddedToOrder, CompositeOrderCreatedForItems}
 
-  from CompositeOrderCreatedForItems,
-    key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
-
-  children :order_items, identified_by: :id do
-    from CompositeItemAddedToOrder,
-      parent_key: {:composite, [customer_id: :customer_id, order_number: :order_number]},
-      key: {:composite, [product_id: :product_id, variant: :variant]},
-      set: [product_id: :product_id, variant: :variant, quantity: :quantity]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CompositeOrderCreatedForItems,
+      key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
+    )
+    |> children(:order_items, [identified_by: :id], fn order_items ->
+      order_items
+      |> from(CompositeItemAddedToOrder,
+        parent_key: {:composite, [customer_id: :customer_id, order_number: :order_number]},
+        key: {:composite, [product_id: :product_id, variant: :variant]},
+        set: [product_id: :product_id, variant: :variant, quantity: :quantity]
+      )
+    end)
   end
 end
 ```

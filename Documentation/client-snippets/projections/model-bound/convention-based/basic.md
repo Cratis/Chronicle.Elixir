@@ -21,6 +21,10 @@ defmodule MyApp.ReadModels.ConventionUser do
   end
 
   # No `set:` list — matching field names are mapped automatically.
-  from ConventionUserRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionUserRegistered)
+  end
 end
 ```

@@ -33,12 +33,17 @@ defmodule MyApp.Projections.InitialValuesInventoryProjection do
 
   alias MyApp.Events.{InitialValuesStockReceived, InitialValuesStockReserved}
 
-  from InitialValuesStockReceived,
-    add: [current_stock: :quantity],
-    set: [last_updated: :occurred]
-
-  from InitialValuesStockReserved,
-    add: [reserved_stock: :quantity],
-    set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InitialValuesStockReceived,
+      add: [current_stock: :quantity],
+      set: [last_updated: :occurred]
+    )
+    |> from(InitialValuesStockReserved,
+      add: [reserved_stock: :quantity],
+      set: [last_updated: :occurred]
+    )
+  end
 end
 ```

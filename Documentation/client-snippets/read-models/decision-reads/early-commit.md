@@ -14,7 +14,14 @@ defmodule MyApp.ReadModels.DecisionReadsEarlyOrderEligibility do
     field :placed, :integer
   end
 
-  from MyApp.Events.DecisionReadsEarlyOrderPlaced, set: [id: :event_source_id], add: [placed: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecisionReadsEarlyOrderPlaced,
+      set: [id: :event_source_id],
+      add: [placed: 1]
+    )
+  end
 end
 
 defmodule MyApp.DecisionReadsEarlyCommit do

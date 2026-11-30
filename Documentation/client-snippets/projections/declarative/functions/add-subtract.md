@@ -35,15 +35,18 @@ end
 defmodule MyApp.Projections.DecFunctionsAccountProjection do
   use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecFunctionsAccount
 
-  alias MyApp.Events.{DecFunctionsAccountOpened, DecFunctionsMoneyDeposited, DecFunctionsMoneyWithdrawn}
+  alias MyApp.Events.{
+    DecFunctionsAccountOpened,
+    DecFunctionsMoneyDeposited,
+    DecFunctionsMoneyWithdrawn
+  }
 
-  from DecFunctionsAccountOpened,
-    set: [balance: 0]
-
-  from DecFunctionsMoneyDeposited,
-    add: [balance: :amount]
-
-  from DecFunctionsMoneyWithdrawn,
-    subtract: [balance: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecFunctionsAccountOpened, set: [balance: 0])
+    |> from(DecFunctionsMoneyDeposited, add: [balance: :amount])
+    |> from(DecFunctionsMoneyWithdrawn, subtract: [balance: :amount])
+  end
 end
 ```

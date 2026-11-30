@@ -17,12 +17,16 @@ defmodule MyApp.ReadModels.AccountSummaryDeclarativeAll do
 end
 
 defmodule MyApp.Projections.AccountSummaryDeclarativeAllProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.AccountSummaryDeclarativeAll
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.AccountSummaryDeclarativeAll
 
   alias MyApp.Events.AccountOpenedDeclarativeAll
 
-  from AccountOpenedDeclarativeAll
-
-  from_every set: [account_id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AccountOpenedDeclarativeAll)
+    |> from_every(set: [account_id: :event_source_id])
+  end
 end
 ```

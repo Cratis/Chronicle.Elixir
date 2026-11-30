@@ -31,15 +31,17 @@ defmodule MyApp.Projections.UserProfileDeclarativeEveryProjection do
 
   alias MyApp.Events.{UserCreatedDeclarativeEvery, UserEmailChangedDeclarativeEvery}
 
-  from UserCreatedDeclarativeEvery,
-    set: [
-      name: :name,
-      email: :email
-    ]
-
-  from UserEmailChangedDeclarativeEvery,
-    set: [email: :email]
-
-  from_every set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserCreatedDeclarativeEvery,
+      set: [
+        name: :name,
+        email: :email
+      ]
+    )
+    |> from(UserEmailChangedDeclarativeEvery, set: [email: :email])
+    |> from_every(set: [last_updated: :occurred])
+  end
 end
 ```

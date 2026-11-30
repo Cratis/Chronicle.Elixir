@@ -9,10 +9,15 @@ defmodule MyApp.ReadModels.TestProjection do
     field :message, :string
   end
 
-  from TestEvent,
-    set: [
-      id: :event_source_id,
-      message: :message
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestEvent,
+      set: [
+        id: :event_source_id,
+        message: :message
+      ]
+    )
+  end
 end
 ```

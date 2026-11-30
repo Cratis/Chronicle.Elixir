@@ -34,13 +34,12 @@ defmodule MyApp.ReadModels.SetValueSubscription do
     field :state, :string
   end
 
-  from SetValueSubscriptionStarted,
-    set: [id: :event_source_id, state: "$value(active)"]
-
-  from SetValueSubscriptionPaused,
-    set: [state: "$value(paused)"]
-
-  from SetValueSubscriptionCanceled,
-    set: [state: "$value(canceled)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(SetValueSubscriptionStarted, set: [id: :event_source_id, state: "$value(active)"])
+    |> from(SetValueSubscriptionPaused, set: [state: "$value(paused)"])
+    |> from(SetValueSubscriptionCanceled, set: [state: "$value(canceled)"])
+  end
 end
 ```

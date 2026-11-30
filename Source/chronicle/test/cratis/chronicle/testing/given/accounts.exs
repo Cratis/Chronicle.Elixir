@@ -43,8 +43,12 @@ defmodule Cratis.Chronicle.Testing.Given.Accounts do
       field :balance, :integer
     end
 
-    from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
-    from(FundsDeposited, add: [balance: :amount])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
+      |> from(FundsDeposited, add: [balance: :amount])
+    end
   end
 
   defmodule Balance do

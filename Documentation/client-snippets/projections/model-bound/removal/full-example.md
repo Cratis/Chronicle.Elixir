@@ -63,20 +63,24 @@ defmodule MyApp.ReadModels.MbRemovalFullShoppingCart do
     field :items, {:list, MyApp.ReadModels.MbRemovalFullCartItem}
   end
 
-  from MbRemovalFullShoppingCartCreated,
-    set: [id: :event_source_id, customer: :customer_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MbRemovalFullShoppingCartCreated,
+      set: [id: :event_source_id, customer: :customer_name]
+    )
+    |> removed_with(MbRemovalFullCartCheckedOut, [])
+    |> removed_with(MbRemovalFullCartAbandoned, [])
+    |> children(:items, [identified_by: :id], fn items ->
+      items
+      |> from(MbRemovalFullItemAddedToCart,
+        key: :item_id,
+        set: [id: :item_id, product: :product_name, price: :price]
+      )
+      |> removed_with(MbRemovalFullItemRemovedFromCart, key: :item_id, parent_key: :cart_id)
+    end)
+  end
 
   # Either event removes the whole cart.
-  removed_with MbRemovalFullCartCheckedOut, []
-  removed_with MbRemovalFullCartAbandoned, []
-
-  children :items, identified_by: :id do
-    from MbRemovalFullItemAddedToCart,
-      key: :item_id,
-      set: [id: :item_id, product: :product_name, price: :price]
-
-    # Removes one item; `key` identifies the item and `parent_key` the cart it belongs to.
-    removed_with MbRemovalFullItemRemovedFromCart, key: :item_id, parent_key: :cart_id
-  end
 end
 ```

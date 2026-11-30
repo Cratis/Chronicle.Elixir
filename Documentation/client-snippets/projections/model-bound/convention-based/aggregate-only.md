@@ -26,11 +26,15 @@ defmodule MyApp.ReadModels.AggOnlyAssignmentSummary do
     field :candidate_count, :integer
   end
 
-  from AggOnlyArrangementSet
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AggOnlyArrangementSet)
+    |> from(AggOnlyCandidateSubmitted, count: :candidate_count)
+  end
 
   # AggOnlyCandidateSubmitted is subscribed only to be counted, so its own
   # `location` field is never mapped over the value set from
   # AggOnlyArrangementSet.
-  from AggOnlyCandidateSubmitted, count: :candidate_count
 end
 ```

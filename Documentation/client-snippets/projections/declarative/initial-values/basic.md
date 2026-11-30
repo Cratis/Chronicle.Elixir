@@ -29,10 +29,15 @@ defmodule MyApp.Projections.DecInitialValuesUserProfileProjection do
 
   alias MyApp.Events.DecInitialValuesUserCreated
 
-  from DecInitialValuesUserCreated,
-    set: [
-      status: "$value(Active)",
-      created_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecInitialValuesUserCreated,
+      set: [
+        status: "$value(Active)",
+        created_at: :occurred
+      ]
+    )
+  end
 end
 ```

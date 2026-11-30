@@ -26,18 +26,25 @@ defmodule MyApp.ReadModels.InventoryStatusDeclarativeFromEvery do
 end
 
 defmodule MyApp.Projections.InventoryStatusDeclarativeProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.InventoryStatusDeclarativeFromEvery
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.InventoryStatusDeclarativeFromEvery
 
-  alias MyApp.Events.{InventoryAdjustedDeclarativeForEvery, InventoryRegisteredDeclarativeForEvery}
+  alias MyApp.Events.{
+    InventoryAdjustedDeclarativeForEvery,
+    InventoryRegisteredDeclarativeForEvery
+  }
 
-  from InventoryRegisteredDeclarativeForEvery,
-    set: [
-      id: :event_source_id,
-      product_name: :product_name
-    ]
-
-  from InventoryAdjustedDeclarativeForEvery
-
-  from_every set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InventoryRegisteredDeclarativeForEvery,
+      set: [
+        id: :event_source_id,
+        product_name: :product_name
+      ]
+    )
+    |> from(InventoryAdjustedDeclarativeForEvery)
+    |> from_every(set: [last_updated: :occurred])
+  end
 end
 ```

@@ -87,6 +87,57 @@ defmodule Cratis.Chronicle.Upgrade.V5Test do
     assert rewrite(source, pin_ids: false) == source
   end
 
+  test "keeps an @handles no clause matches, with a notice" do
+    source = """
+    defmodule MyApp.Notifier do
+      use Cratis.Chronicle.Reactors.Reactor, id: "notifier"
+
+      @handles MyApp.BookReturned
+
+      def handle(_event, _context), do: :ok
+    end
+    """
+
+    assert {output, [notice]} = V5.rewrite(source)
+    assert output =~ "@handles MyApp.BookReturned"
+    assert notice =~ "no handle/2 or reduce/3 clause matches"
+  end
+
+  test "turns projection macros into a define/1 pipeline" do
+    source = """
+    defmodule MyApp.Projections.Basket do
+      use Cratis.Chronicle.Projections.Projection, model: MyApp.Basket, id: "basket"
+
+      from MyApp.BasketCreated, set: [basket_id: :event_source_id]
+
+      children :items, identified_by: :item_id do
+        from MyApp.ItemAdded, key: :item_id
+      end
+
+      removed_with MyApp.BasketDiscarded
+    end
+    """
+
+    # Removed statements can leave blank lines behind, which mix format collapses.
+    assert source |> rewrite() |> String.replace(~r/\n{3,}/, "\n\n") == """
+           defmodule MyApp.Projections.Basket do
+             use Cratis.Chronicle.Projections.Projection, model: MyApp.Basket, id: "basket"
+
+             @impl true
+             def define(projection) do
+               projection
+               |> from(MyApp.BasketCreated, set: [basket_id: :event_source_id])
+               |> children(:items, [identified_by: :item_id], fn items ->
+                 items
+                 |> from(MyApp.ItemAdded, key: :item_id)
+               end)
+               |> removed_with(MyApp.BasketDiscarded)
+             end
+
+           end
+           """
+  end
+
   test "reports a field whose type it cannot read" do
     source = """
     defmodule MyApp.Events.Tagged do

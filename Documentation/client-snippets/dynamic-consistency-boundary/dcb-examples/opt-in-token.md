@@ -28,10 +28,14 @@ defmodule MyApp.ReadModels.OptInPendingSignUp do
     field :confirmations, :integer
   end
 
-  from MyApp.Events.OptInSignUpInitiated,
-    set: [id: :event_source_id, token_hash: :token_hash, expires_at: :expires_at]
-
-  from MyApp.Events.OptInSignUpConfirmed, count: :confirmations
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.OptInSignUpInitiated,
+      set: [id: :event_source_id, token_hash: :token_hash, expires_at: :expires_at]
+    )
+    |> from(MyApp.Events.OptInSignUpConfirmed, count: :confirmations)
+  end
 end
 
 defmodule MyApp.OptInConfirmSignUp do

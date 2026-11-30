@@ -4,12 +4,17 @@ defmodule MyApp.Projections.AuditEntryProjectionWithCompositeKey do
 
   alias MyApp.Events.CompositeUserAction
 
-  from CompositeUserAction,
-    key:
-      {:composite,
-       [
-         user_id: :user_id,
-         timestamp: {:event_context, "Occurred"}
-       ]}
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CompositeUserAction,
+      key:
+        {:composite,
+         [
+           user_id: :user_id,
+           timestamp: {:event_context, "Occurred"}
+         ]}
+    )
+  end
 end
 ```

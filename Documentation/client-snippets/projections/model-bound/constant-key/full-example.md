@@ -41,18 +41,23 @@ defmodule MyApp.ReadModels.StoreMetrics do
     field :total_page_views, :integer
   end
 
-  from ConstantKeyProductPurchased,
-    key: "$value(store)",
-    count: :total_purchases,
-    add: [net_transactions: 1]
-
-  from ConstantKeyProductReturned,
-    key: "$value(store)",
-    count: :total_returns,
-    subtract: [net_transactions: 1]
-
-  from ConstantKeyPageViewed,
-    key: "$value(store)",
-    count: :total_page_views
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConstantKeyProductPurchased,
+      key: "$value(store)",
+      count: :total_purchases,
+      add: [net_transactions: 1]
+    )
+    |> from(ConstantKeyProductReturned,
+      key: "$value(store)",
+      count: :total_returns,
+      subtract: [net_transactions: 1]
+    )
+    |> from(ConstantKeyPageViewed,
+      key: "$value(store)",
+      count: :total_page_views
+    )
+  end
 end
 ```

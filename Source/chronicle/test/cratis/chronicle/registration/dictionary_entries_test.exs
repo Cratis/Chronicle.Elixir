@@ -44,22 +44,24 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
       field :nested, :map
     end
 
-    from(PriceSet,
-      set: [prices: {:entry, {:event_content, :product_sku}, :price}],
-      set_once: [first_prices: {:entry, {:event_content, :product_sku}, :price}],
-      increment: [editors: {:caused_by, :user_name}]
-    )
-
-    from(PriceWithdrawn,
-      remove: [prices: {:event_content, :product_sku}],
-      decrement: [editors: {:caused_by, :subject}]
-    )
-
-    from(ItemSold,
-      add: [sold: {:entry, {:event_content, :product_sku}, :quantity}],
-      count: [sales: {:event_content, :product_sku}],
-      subtract: [nested: {:entry, {:event_content, "product.sku"}, :quantity}]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(PriceSet,
+        set: [prices: {:entry, {:event_content, :product_sku}, :price}],
+        set_once: [first_prices: {:entry, {:event_content, :product_sku}, :price}],
+        increment: [editors: {:caused_by, :user_name}]
+      )
+      |> from(PriceWithdrawn,
+        remove: [prices: {:event_content, :product_sku}],
+        decrement: [editors: {:caused_by, :subject}]
+      )
+      |> from(ItemSold,
+        add: [sold: {:entry, {:event_content, :product_sku}, :quantity}],
+        count: [sales: {:event_content, :product_sku}],
+        subtract: [nested: {:entry, {:event_content, "product.sku"}, :quantity}]
+      )
+    end
   end
 
   defp properties(event) do
@@ -152,10 +154,12 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
           field :prices, :map
         end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet,
-          set: [prices: {:entry, {:event_content, :product_sku}, :price}],
-          remove: [prices: {:event_content, :product_sku}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet, set: [prices: {:entry, {:event_content, :product_sku}, :price}],
+                    remove: [prices: {:event_content, :product_sku}])
+        end
       end
       """)
     end
@@ -170,10 +174,12 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
           field :counts, :map
         end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet,
-          increment: [counts: {:event_content, :product_sku}],
-          set: [counts: {:entry, {:caused_by, :subject}, :price}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet, increment: [counts: {:event_content, :product_sku}],
+                    set: [counts: {:entry, {:caused_by, :subject}, :price}])
+        end
       end
       """)
 
@@ -189,9 +195,11 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
           field :prices, :map
         end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceWithdrawn,
-          remove: [missing: {:event_content, :product_sku}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceWithdrawn, remove: [missing: {:event_content, :product_sku}])
+        end
       end
       """)
     end

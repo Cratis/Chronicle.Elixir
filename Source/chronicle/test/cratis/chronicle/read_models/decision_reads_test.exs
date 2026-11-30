@@ -29,7 +29,11 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :booked, :boolean
     end
 
-    from(Booked, set: [id: :event_source_id, booked: true])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id, booked: true])
+    end
   end
 
   defmodule JoinedSeat do
@@ -40,8 +44,12 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :joined, :boolean
     end
 
-    from(Booked, set: [id: :event_source_id])
-    join(Joiner, on: "matchingId", set: [joined: true])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> join(Joiner, on: "matchingId", set: [joined: true])
+    end
   end
 
   defmodule RemovedWithJoinSeat do
@@ -51,8 +59,12 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :id, :string
     end
 
-    from(Booked, set: [id: :event_source_id])
-    removed_with_join(Joiner, key: :matching_id)
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> removed_with_join(Joiner, key: :matching_id)
+    end
   end
 
   defmodule ChildSeat do
@@ -63,9 +75,12 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :items, {:list, :string}
     end
 
-    from(Booked, set: [id: :event_source_id])
-
-    children(:items, from: Joiner, identified_by: :matching_id)
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> children(:items, from: Joiner, identified_by: :matching_id)
+    end
   end
 
   defmodule OpenEndedSeat do
@@ -76,8 +91,12 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :last_activity, :string, default: nil
     end
 
-    from(Booked, set: [id: :event_source_id])
-    from_every(set: [last_activity: :occurred])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> from_every(set: [last_activity: :occurred])
+    end
   end
 
   defmodule CompositeKeySeat do
@@ -88,10 +107,14 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
       field :booked, :boolean
     end
 
-    from(Booked,
-      key: {:composite, [{"Id", :event_source_id}]},
-      set: [booked: true]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked,
+        key: {:composite, [{"Id", :event_source_id}]},
+        set: [booked: true]
+      )
+    end
   end
 
   defmodule ActiveReducerSeat do

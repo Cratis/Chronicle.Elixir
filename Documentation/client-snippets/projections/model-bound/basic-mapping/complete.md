@@ -43,20 +43,19 @@ defmodule MyApp.ReadModels.BankAccount do
     field :balance, :integer
   end
 
-  from BankAccountOpened,
-    set: [
-      id: :event_source_id,
-      name: :account_name,
-      balance: :initial_balance
-    ]
-
-  from BankAccountRenamed,
-    set: [name: :new_name]
-
-  from FundsDeposited,
-    add: [balance: :amount]
-
-  from FundsWithdrawn,
-    subtract: [balance: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(BankAccountOpened,
+      set: [
+        id: :event_source_id,
+        name: :account_name,
+        balance: :initial_balance
+      ]
+    )
+    |> from(BankAccountRenamed, set: [name: :new_name])
+    |> from(FundsDeposited, add: [balance: :amount])
+    |> from(FundsWithdrawn, subtract: [balance: :amount])
+  end
 end
 ```

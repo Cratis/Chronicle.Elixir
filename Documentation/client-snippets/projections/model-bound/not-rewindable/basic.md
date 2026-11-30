@@ -17,7 +17,12 @@ defmodule MyApp.ReadModels.MbNotRewindableAuditLog do
     field :timestamp, :string
   end
 
-  from MyApp.Events.MbNotRewindableAuditEvent,
-    set: [id: :event_source_id, message: :message, timestamp: :occurred_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbNotRewindableAuditEvent,
+      set: [id: :event_source_id, message: :message, timestamp: :occurred_at]
+    )
+  end
 end
 ```

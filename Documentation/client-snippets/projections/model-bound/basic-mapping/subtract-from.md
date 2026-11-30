@@ -33,16 +33,17 @@ defmodule MyApp.ReadModels.BalanceAccount do
     field :balance, :integer
   end
 
-  from BalanceAccountOpened,
-    set: [
-      id: :event_source_id,
-      balance: :initial_balance
-    ]
-
-  from BalanceDepositMade,
-    add: [balance: :amount]
-
-  from BalanceWithdrawalMade,
-    subtract: [balance: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(BalanceAccountOpened,
+      set: [
+        id: :event_source_id,
+        balance: :initial_balance
+      ]
+    )
+    |> from(BalanceDepositMade, add: [balance: :amount])
+    |> from(BalanceWithdrawalMade, subtract: [balance: :amount])
+  end
 end
 ```

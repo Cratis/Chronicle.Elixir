@@ -36,16 +36,21 @@ defmodule MyApp.ReadModels.MbOrderingBoard do
     field :tasks, {:list, MyApp.ReadModels.MbOrderingTask}
   end
 
-  children :comments,
-    from: MbOrderingCommentPosted,
-    identified_by: :comment_id,
-    key: :comment_id,
-    prepend: true
-
-  children :tasks,
-    from: MbOrderingTaskAdded,
-    identified_by: :task_id,
-    key: :task_id,
-    order_by: [desc: :priority]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:comments,
+      from: MbOrderingCommentPosted,
+      identified_by: :comment_id,
+      key: :comment_id,
+      prepend: true
+    )
+    |> children(:tasks,
+      from: MbOrderingTaskAdded,
+      identified_by: :task_id,
+      key: :task_id,
+      order_by: [desc: :priority]
+    )
+  end
 end
 ```

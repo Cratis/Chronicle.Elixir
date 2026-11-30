@@ -7,9 +7,13 @@ defmodule MyApp.ReadModels.GetStartedBorrowedBook do
     field :member_name, :string
   end
 
-  from MyApp.Events.GetStartedBookBorrowed,
-    set: [id: :event_source_id, member_name: :member_name]
-
-  removed_with MyApp.Events.GetStartedBookReturned, []
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.GetStartedBookBorrowed,
+      set: [id: :event_source_id, member_name: :member_name]
+    )
+    |> removed_with(MyApp.Events.GetStartedBookReturned, [])
+  end
 end
 ```

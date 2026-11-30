@@ -30,7 +30,11 @@ defmodule MyApp.Projections.AutoMapUserProjection do
 
   alias MyApp.Events.{AutoMapUserCreated, AutoMapUserRenamed}
 
-  from AutoMapUserCreated
-  from AutoMapUserRenamed
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AutoMapUserCreated)
+    |> from(AutoMapUserRenamed)
+  end
 end
 ```

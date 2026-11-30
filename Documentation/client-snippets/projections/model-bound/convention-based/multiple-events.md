@@ -29,7 +29,11 @@ defmodule MyApp.ReadModels.ConventionUserProfile do
     field :phone, :string
   end
 
-  from ConventionUserProfileCreated
-  from ConventionUserProfileUpdated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionUserProfileCreated)
+    |> from(ConventionUserProfileUpdated)
+  end
 end
 ```

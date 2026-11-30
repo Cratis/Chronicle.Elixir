@@ -43,7 +43,7 @@ defmodule Cratis.Chronicle.MiddlewareTest do
   defmodule WithMiddleware do
     use Cratis.Chronicle.Reactors.Reactor, middleware: [Tag]
     @impl true
-    def handle(_e, _c), do: :ok
+    def handle(%Evt{}, _c), do: :ok
   end
 
   setup do

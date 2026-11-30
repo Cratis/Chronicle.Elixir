@@ -47,19 +47,24 @@ defmodule MyApp.ReadModels.MbChildrenFullOrder do
     field :lines, {:list, MyApp.ReadModels.MbChildrenOrderLine}
   end
 
-  from MyApp.Events.MbChildrenOrderCreated,
-    set: [order_id: :event_source_id, customer_name: :customer_name]
-
-  children :lines, identified_by: :order_line_id do
-    from MyApp.Events.MbChildrenLineItemAddedFullExample,
-      key: :order_line_id,
-      set: [order_line_id: :order_line_id, product_name: :product_name, quantity: :quantity]
-
-    from MyApp.Events.MbChildrenQuantityAdjusted,
-      key: :order_line_id,
-      set: [quantity: :quantity]
-
-    removed_with MyApp.Events.MbChildrenLineItemRemovedFullExample, key: :order_line_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbChildrenOrderCreated,
+      set: [order_id: :event_source_id, customer_name: :customer_name]
+    )
+    |> children(:lines, [identified_by: :order_line_id], fn lines ->
+      lines
+      |> from(MyApp.Events.MbChildrenLineItemAddedFullExample,
+        key: :order_line_id,
+        set: [order_line_id: :order_line_id, product_name: :product_name, quantity: :quantity]
+      )
+      |> from(MyApp.Events.MbChildrenQuantityAdjusted,
+        key: :order_line_id,
+        set: [quantity: :quantity]
+      )
+      |> removed_with(MyApp.Events.MbChildrenLineItemRemovedFullExample, key: :order_line_id)
+    end)
   end
 end
 ```

@@ -25,10 +25,13 @@ defmodule MyApp.ReadModels.FilteringOrderSummary do
     field :shipped_at, :string
   end
 
-  from MyApp.Events.FilteringOrderPlaced,
-    set: [customer_id: :customer_id, total_amount: :total_amount]
-
-  from MyApp.Events.FilteringOrderShipped,
-    set: [shipped_at: :shipped_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.FilteringOrderPlaced,
+      set: [customer_id: :customer_id, total_amount: :total_amount]
+    )
+    |> from(MyApp.Events.FilteringOrderShipped, set: [shipped_at: :shipped_at])
+  end
 end
 ```

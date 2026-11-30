@@ -28,20 +28,24 @@ defmodule MyApp.ReadModels.Basket do
     field :items, {:list, MyApp.ReadModels.BasketItem}
   end
 
-  from MyApp.Events.BasketCreated, set: [basket_id: :event_source_id]
-
-  children :items, identified_by: :item_id do
-    from MyApp.Events.ItemAdded,
-      key: :item_id,
-      parent_key: :event_source_id,
-      set: [item_id: :item_id, name: :name, quantity: :quantity]
-
-    from MyApp.Events.QuantityIncreased,
-      key: :item_id,
-      parent_key: :event_source_id,
-      add: [quantity: :amount]
-
-    removed_with MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.BasketCreated, set: [basket_id: :event_source_id])
+    |> children(:items, [identified_by: :item_id], fn items ->
+      items
+      |> from(MyApp.Events.ItemAdded,
+        key: :item_id,
+        parent_key: :event_source_id,
+        set: [item_id: :item_id, name: :name, quantity: :quantity]
+      )
+      |> from(MyApp.Events.QuantityIncreased,
+        key: :item_id,
+        parent_key: :event_source_id,
+        add: [quantity: :amount]
+      )
+      |> removed_with(MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id)
+    end)
   end
 end
 ```

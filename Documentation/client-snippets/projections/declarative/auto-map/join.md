@@ -31,8 +31,11 @@ defmodule MyApp.Projections.AutoMapEmployeeProjection do
 
   alias MyApp.Events.{AutoMapEmployeeHired, AutoMapDepartmentRenamed}
 
-  from AutoMapEmployeeHired
-
-  join AutoMapDepartmentRenamed, on: :department_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AutoMapEmployeeHired)
+    |> join(AutoMapDepartmentRenamed, on: :department_id)
+  end
 end
 ```

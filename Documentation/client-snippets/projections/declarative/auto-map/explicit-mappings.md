@@ -34,13 +34,18 @@ defmodule MyApp.Projections.AutoMapAccountProjection do
 
   # `name` and `email` are mapped automatically by AutoMap; only the
   # exceptions below need an explicit set:.
-  from AutoMapAccountOpened,
-    set: [
-      status: "$value(Active)",
-      created_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AutoMapAccountOpened,
+      set: [
+        status: "$value(Active)",
+        created_at: :occurred
+      ]
+    )
+    |> from(AutoMapAccountEmailChanged)
+  end
 
   # Uses AutoMap for `email` — no set: list needed.
-  from AutoMapAccountEmailChanged
 end
 ```

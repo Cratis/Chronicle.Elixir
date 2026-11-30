@@ -20,7 +20,10 @@ defmodule MyApp.Projections.MbEventSeqFluentOrderProjection do
     model: MyApp.ReadModels.MbEventSeqFluentOrderSummary,
     event_sequence: "custom-sequence"
 
-  from MyApp.Events.MbEventSeqFluentOrderPlaced,
-    set: [total_amount: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbEventSeqFluentOrderPlaced, set: [total_amount: :amount])
+  end
 end
 ```

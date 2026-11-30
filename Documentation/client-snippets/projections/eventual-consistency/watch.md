@@ -19,8 +19,11 @@ defmodule MyApp.ReadModels.EcWatchBookInventory do
     field :author, :string
   end
 
-  from EcWatchBookCreated,
-    set: [id: :event_source_id, title: :title, author: :author]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(EcWatchBookCreated, set: [id: :event_source_id, title: :title, author: :author])
+  end
 end
 
 defmodule MyApp.EcWatchBookService do

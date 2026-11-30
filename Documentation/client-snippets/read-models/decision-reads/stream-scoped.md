@@ -15,7 +15,11 @@ defmodule MyApp.ReadModels.StreamOrderEligibility do
     field :status, :string
   end
 
-  from MyApp.Events.StreamOrderPlaced, set: [id: :event_source_id, status: :status]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.StreamOrderPlaced, set: [id: :event_source_id, status: :status])
+  end
 end
 
 defmodule MyApp.StreamDecisionExample do

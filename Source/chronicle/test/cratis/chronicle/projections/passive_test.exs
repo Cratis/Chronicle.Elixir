@@ -23,12 +23,20 @@ defmodule Cratis.Chronicle.Projections.PassiveTest do
 
   defmodule ActiveProjection do
     use Cratis.Chronicle.Projections.Projection, model: SomeReadModel
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule PassiveProjection do
     use Cratis.Chronicle.Projections.Projection, model: SomeReadModel, passive: true
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   describe "passive declarative projections" do

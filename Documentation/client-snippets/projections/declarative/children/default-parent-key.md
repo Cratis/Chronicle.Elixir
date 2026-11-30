@@ -34,14 +34,20 @@ defmodule MyApp.Projections.GroupWithDefaultParentKeyProjection do
 
   alias MyApp.Events.{GroupCreatedWithDefaultParentKey, UserAddedWithDefaultParentKey}
 
-  from GroupCreatedWithDefaultParentKey
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedWithDefaultParentKey)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(UserAddedWithDefaultParentKey,
+        key: :user_id,
+        set: [user_id: :user_id, role: :role]
+      )
+    end)
+  end
 
   # parent_key is not given, so the event source id of UserAddedWithDefaultParentKey
   # identifies the group the member belongs to.
-  children :members, identified_by: :user_id do
-    from UserAddedWithDefaultParentKey,
-      key: :user_id,
-      set: [user_id: :user_id, role: :role]
-  end
 end
 ```

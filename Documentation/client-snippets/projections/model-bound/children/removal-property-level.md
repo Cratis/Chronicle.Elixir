@@ -28,12 +28,17 @@ defmodule MyApp.ReadModels.MbChildrenOrderWithRemoval do
     field :lines, {:list, MyApp.ReadModels.MbChildrenRemovableLine}
   end
 
-  children :lines, identified_by: :line_item_id do
-    from MyApp.Events.MbChildrenLineItemAddedForRemoval,
-      key: :line_item_id,
-      set: [line_item_id: :line_item_id, product_name: :product_name]
-
-    removed_with MyApp.Events.MbChildrenLineItemRemoved, key: :line_item_id
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:lines, [identified_by: :line_item_id], fn lines ->
+      lines
+      |> from(MyApp.Events.MbChildrenLineItemAddedForRemoval,
+        key: :line_item_id,
+        set: [line_item_id: :line_item_id, product_name: :product_name]
+      )
+      |> removed_with(MyApp.Events.MbChildrenLineItemRemoved, key: :line_item_id)
+    end)
   end
 end
 ```

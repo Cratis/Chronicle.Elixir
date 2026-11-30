@@ -16,7 +16,11 @@ defmodule MyApp.ReadModels.SeeTheGuardMonthlyWithdrawals do
     field :count, :integer
   end
 
-  from MyApp.Events.SeeTheGuardMoneyWithdrawn, set: [id: :event_source_id], count: :count
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.SeeTheGuardMoneyWithdrawn, set: [id: :event_source_id], count: :count)
+  end
 end
 
 defmodule MyApp.SeeTheGuardShowTheGuard do

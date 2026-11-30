@@ -17,7 +17,11 @@ defmodule MyApp.ReadModels.TestingIndexAuthor do
     field :name, :string
   end
 
-  from TestingIndexAuthorRegistered, set: [id: :event_source_id, name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestingIndexAuthorRegistered, set: [id: :event_source_id, name: :name])
+  end
 end
 
 defmodule MyApp.TestingIndexExampleSpecTest do

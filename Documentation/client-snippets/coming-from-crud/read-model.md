@@ -11,11 +11,16 @@ defmodule MyApp.ReadModels.CrudComparisonCustomerCard do
     field :times_relocated, :integer
   end
 
-  from CrudComparisonCustomerRegistered,
-    set: [id: :event_source_id, name: :name, address: :address]
-
-  from CrudComparisonAddressChanged,
-    set: [address: :address],
-    count: :times_relocated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CrudComparisonCustomerRegistered,
+      set: [id: :event_source_id, name: :name, address: :address]
+    )
+    |> from(CrudComparisonAddressChanged,
+      set: [address: :address],
+      count: :times_relocated
+    )
+  end
 end
 ```

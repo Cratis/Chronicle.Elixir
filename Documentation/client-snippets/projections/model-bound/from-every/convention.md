@@ -27,11 +27,12 @@ defmodule MyApp.ReadModels.ProductVersionFromEveryConvention do
     field :version, :integer
   end
 
-  from MyApp.Events.ProductRenamedForEveryConvention,
-    set: [id: :event_source_id]
-
-  from MyApp.Events.ProductPriceChangedForEveryConvention
-
-  from_every set: [version: :version]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ProductRenamedForEveryConvention, set: [id: :event_source_id])
+    |> from(MyApp.Events.ProductPriceChangedForEveryConvention)
+    |> from_every(set: [version: :version])
+  end
 end
 ```

@@ -36,15 +36,21 @@ end
 defmodule MyApp.Projections.DecJoinsChildProjectBoardProjection do
   use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecJoinsChildProjectBoard
 
-  children :members, identified_by: :member_id do
-    from MyApp.Events.DecJoinsChildMemberAssignedToProject,
-      parent_key: :project_id,
-      key: :member_id,
-      set: [member_id: :member_id]
-
-    join MyApp.Events.DecJoinsChildMemberRegistered,
-      on: :member_id,
-      set: [name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:members, [identified_by: :member_id], fn members ->
+      members
+      |> from(MyApp.Events.DecJoinsChildMemberAssignedToProject,
+        parent_key: :project_id,
+        key: :member_id,
+        set: [member_id: :member_id]
+      )
+      |> join(MyApp.Events.DecJoinsChildMemberRegistered,
+        on: :member_id,
+        set: [name: :name]
+      )
+    end)
   end
 end
 ```

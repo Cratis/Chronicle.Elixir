@@ -22,6 +22,10 @@ defmodule MyApp.Projections.InitialValuesCustomerRecordProjection do
 
   alias MyApp.Events.InitialValuesCustomerRegistered
 
-  from InitialValuesCustomerRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InitialValuesCustomerRegistered)
+  end
 end
 ```

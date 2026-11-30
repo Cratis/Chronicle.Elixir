@@ -70,20 +70,21 @@ defmodule MyApp.Projections.DecRwjGroupMembershipProjection do
     DecRwjUserRegistered
   }
 
-  from DecRwjUserRegistered, set: [user_id: :event_source_id, registered_at: :occurred]
-
-  children :memberships, identified_by: :group_id do
-    from DecRwjUserJoinedGroup,
-      parent_key: :user_id,
-      key: :group_id,
-      set: [group_id: :group_id, role: :role, joined_at: :occurred]
-
-    join DecRwjGroupCreated, set: [group_name: :group_name, group_type: :group_type]
-
-    removed_with DecRwjUserLeftGroup, parent_key: :user_id, key: :group_id
-
-    # The group's own event source id identifies every membership entry to remove.
-    removed_with_join DecRwjGroupDisbanded
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecRwjUserRegistered, set: [user_id: :event_source_id, registered_at: :occurred])
+    |> children(:memberships, [identified_by: :group_id], fn memberships ->
+      memberships
+      |> from(DecRwjUserJoinedGroup,
+        parent_key: :user_id,
+        key: :group_id,
+        set: [group_id: :group_id, role: :role, joined_at: :occurred]
+      )
+      |> join(DecRwjGroupCreated, set: [group_name: :group_name, group_type: :group_type])
+      |> removed_with(DecRwjUserLeftGroup, parent_key: :user_id, key: :group_id)
+      |> removed_with_join(DecRwjGroupDisbanded)
+    end)
   end
 end
 ```

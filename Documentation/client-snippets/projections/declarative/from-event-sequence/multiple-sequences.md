@@ -40,8 +40,11 @@ defmodule MyApp.Projections.DecFromEventSequenceMultiOrderProjection do
     model: MyApp.ReadModels.DecFromEventSequenceOrder,
     event_sequence: "order-management"
 
-  from MyApp.Events.DecFromEventSequenceOrderCreated,
-    set: [status: "$value(Created)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecFromEventSequenceOrderCreated, set: [status: "$value(Created)"])
+  end
 end
 
 defmodule MyApp.Projections.DecFromEventSequenceShippingProjection do
@@ -49,8 +52,12 @@ defmodule MyApp.Projections.DecFromEventSequenceShippingProjection do
     model: MyApp.ReadModels.DecFromEventSequenceShipping,
     event_sequence: "shipping-management"
 
-  from MyApp.Events.DecFromEventSequencePackageCreated
-  from MyApp.Events.DecFromEventSequencePackageShipped
-  from MyApp.Events.DecFromEventSequencePackageDelivered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecFromEventSequencePackageCreated)
+    |> from(MyApp.Events.DecFromEventSequencePackageShipped)
+    |> from(MyApp.Events.DecFromEventSequencePackageDelivered)
+  end
 end
 ```

@@ -28,11 +28,16 @@ defmodule MyApp.ReadModels.JoinsOrderSummary do
     field :customer_name, :string
   end
 
-  from JoinsOrderPlaced,
-    set: [order_id: :event_source_id, amount: :amount, customer_id: :customer_id]
-
-  join JoinsCustomerCreated,
-    on: "customer_id",
-    set: [customer_name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(JoinsOrderPlaced,
+      set: [order_id: :event_source_id, amount: :amount, customer_id: :customer_id]
+    )
+    |> join(JoinsCustomerCreated,
+      on: "customer_id",
+      set: [customer_name: :name]
+    )
+  end
 end
 ```

@@ -31,11 +31,13 @@ defmodule MyApp.ReadModels.MbVariantBacklogItem do
     field :title, :string
   end
 
-  variant_of MbVariantWorkItem, key: :id
-  enters_on MbVariantIssueCreated
-
-  from MbVariantIssueCreated,
-    set: [id: :event_source_id, title: :title]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantWorkItem, key: :id)
+    |> enters_on(MbVariantIssueCreated)
+    |> from(MbVariantIssueCreated, set: [id: :event_source_id, title: :title])
+  end
 end
 
 defmodule MyApp.ReadModels.MbVariantPullRequestItem do
@@ -49,10 +51,14 @@ defmodule MyApp.ReadModels.MbVariantPullRequestItem do
     field :pull_request_url, :string
   end
 
-  variant_of MbVariantWorkItem, key: :id
-  enters_on MbVariantPullRequestCreated
-
-  from MbVariantPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantWorkItem, key: :id)
+    |> enters_on(MbVariantPullRequestCreated)
+    |> from(MbVariantPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+  end
 end
 ```

@@ -23,16 +23,22 @@ defmodule MyApp.ReadModels.DecEventContextEventLogEntry do
 end
 
 defmodule MyApp.Projections.DecEventContextEventLogProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecEventContextEventLogEntry
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecEventContextEventLogEntry
 
   alias MyApp.Events.DecEventContextUserActionForKey
 
-  from DecEventContextUserActionForKey,
-    key:
-      {:composite,
-       [
-         date: {:event_context, "Occurred"},
-         sequence_number: {:event_context, "SequenceNumber"}
-       ]}
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecEventContextUserActionForKey,
+      key:
+        {:composite,
+         [
+           date: {:event_context, "Occurred"},
+           sequence_number: {:event_context, "SequenceNumber"}
+         ]}
+    )
+  end
 end
 ```

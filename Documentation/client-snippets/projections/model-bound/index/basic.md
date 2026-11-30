@@ -19,7 +19,12 @@ defmodule MyApp.ReadModels.IndexAccountInfo do
     field :balance, :integer
   end
 
-  from IndexAccountOpened,
-    set: [id: :event_source_id, name: :name, balance: :initial_balance]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexAccountOpened,
+      set: [id: :event_source_id, name: :name, balance: :initial_balance]
+    )
+  end
 end
 ```

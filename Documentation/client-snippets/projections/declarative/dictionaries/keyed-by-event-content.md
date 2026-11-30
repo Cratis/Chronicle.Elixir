@@ -29,10 +29,13 @@ defmodule MyApp.Projections.DecDictionaryScheduleProjection do
 
   alias MyApp.Events.{DecDictionarySeriesAssigned, DecDictionarySlotCleared}
 
-  from DecDictionarySeriesAssigned,
-    set: [series_by_slot: {:entry, {:event_content, :slot}, :series_id}]
-
-  from DecDictionarySlotCleared,
-    remove: [series_by_slot: {:event_content, :slot}]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecDictionarySeriesAssigned,
+      set: [series_by_slot: {:entry, {:event_content, :slot}, :series_id}]
+    )
+    |> from(DecDictionarySlotCleared, remove: [series_by_slot: {:event_content, :slot}])
+  end
 end
 ```

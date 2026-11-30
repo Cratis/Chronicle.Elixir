@@ -17,7 +17,7 @@ defmodule Cratis.Chronicle.ObserversRecoveryTest do
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "some-reactor-id"
     @impl true
-    def handle(_e, _c), do: :ok
+    def handle(%Evt{}, _c), do: :ok
   end
 
   test "retry outcomes decode from atoms and numbers" do

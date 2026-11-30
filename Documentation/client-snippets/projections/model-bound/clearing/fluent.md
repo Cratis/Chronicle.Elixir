@@ -28,8 +28,11 @@ defmodule MyApp.Projections.MbClearingFluentProjectProjection do
 
   # Elixir has one projection language, not a separate attribute vs. fluent-builder split —
   # `clear_with/2` is available on a model-bound read model and on a declarative projection alike.
-  from MyApp.Events.MbClearingFluentNoted, set: [note: :note]
-
-  clear_with MyApp.Events.MbClearingFluentCleared, [:note]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbClearingFluentNoted, set: [note: :note])
+    |> clear_with(MyApp.Events.MbClearingFluentCleared, [:note])
+  end
 end
 ```

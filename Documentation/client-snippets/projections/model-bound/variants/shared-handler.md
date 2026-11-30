@@ -37,11 +37,13 @@ defmodule MyApp.ReadModels.MbVariantSharedBacklogItem do
     field :title, :string
   end
 
-  variant_of MbVariantSharedWorkItem, key: :id
-  enters_on MbVariantSharedIssueCreated
-
-  from MbVariantSharedIssueCreated,
-    set: [id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantSharedWorkItem, key: :id)
+    |> enters_on(MbVariantSharedIssueCreated)
+    |> from(MbVariantSharedIssueCreated, set: [id: :event_source_id])
+  end
 end
 
 defmodule MyApp.ReadModels.MbVariantSharedPullRequestItem do
@@ -56,22 +58,30 @@ defmodule MyApp.ReadModels.MbVariantSharedPullRequestItem do
     field :pull_request_url, :string
   end
 
-  variant_of MbVariantSharedWorkItem, key: :id
-  enters_on MbVariantSharedPullRequestCreated
-
-  from MbVariantSharedPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantSharedWorkItem, key: :id)
+    |> enters_on(MbVariantSharedPullRequestCreated)
+    |> from(MbVariantSharedPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+  end
 end
 
 # Declares a mapping every variant of MbVariantSharedWorkItem shares. Every variant must have a
 # title member - one that does not is a declaration error, not a silently skipped mapping. Never
 # registered as a projection on its own.
 defmodule MyApp.Projections.MbVariantSharedHandlers do
-  use Cratis.Chronicle.Projections.GlobalHandler, identity: MyApp.ReadModels.MbVariantSharedWorkItem
+  use Cratis.Chronicle.Projections.GlobalHandler,
+    identity: MyApp.ReadModels.MbVariantSharedWorkItem
 
   alias MyApp.Events.MbVariantSharedTitleChanged
 
-  from MbVariantSharedTitleChanged,
-    set: [title: :title]
+  @impl true
+  def define(handler) do
+    handler
+    |> from(MbVariantSharedTitleChanged, set: [title: :title])
+  end
 end
 ```

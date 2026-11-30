@@ -33,14 +33,19 @@ defmodule MyApp.Projections.DecDictionarySalesProjection do
 
   alias MyApp.Events.{DecDictionaryItemReturned, DecDictionaryItemSold}
 
-  from DecDictionaryItemSold,
-    add: [units_by_category: {:entry, {:event_content, :category}, :quantity}],
-    increment: [sales_by_category: {:event_content, :category}],
-    count: [sales_by_user: {:caused_by, :subject}],
-    set_once: [first_sale_by_category: {:entry, {:event_content, :category}, :occurred}]
-
-  from DecDictionaryItemReturned,
-    subtract: [units_by_category: {:entry, {:event_content, :category}, :quantity}],
-    decrement: [sales_by_category: {:event_content, :category}]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecDictionaryItemSold,
+      add: [units_by_category: {:entry, {:event_content, :category}, :quantity}],
+      increment: [sales_by_category: {:event_content, :category}],
+      count: [sales_by_user: {:caused_by, :subject}],
+      set_once: [first_sale_by_category: {:entry, {:event_content, :category}, :occurred}]
+    )
+    |> from(DecDictionaryItemReturned,
+      subtract: [units_by_category: {:entry, {:event_content, :category}, :quantity}],
+      decrement: [sales_by_category: {:event_content, :category}]
+    )
+  end
 end
 ```
