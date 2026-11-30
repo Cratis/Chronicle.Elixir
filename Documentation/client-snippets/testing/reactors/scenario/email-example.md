@@ -14,8 +14,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioOrderNotificationReactor do
 
   alias MyApp.Events.TestingReactorScenarioEmailOrderShipped
 
-  @handles TestingReactorScenarioEmailOrderShipped
-
   @impl true
   def handle(%TestingReactorScenarioEmailOrderShipped{} = event, _context) do
     email_service = Application.fetch_env!(:my_app, :testing_reactor_scenario_email_service)

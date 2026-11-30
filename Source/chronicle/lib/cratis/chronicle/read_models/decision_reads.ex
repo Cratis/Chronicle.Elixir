@@ -46,6 +46,7 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReads do
   alias Cratis.Chronicle.EventSequences.EventLog
   alias Cratis.Chronicle.ReadModels
   alias Cratis.Chronicle.ReadModels.{DecisionRead, DecisionReadRefused}
+  alias Cratis.Chronicle.Reducers.Reducer
   alias Cratis.Chronicle.Transactions.UnitOfWork
 
   @unavailable_sequence_number 18_446_744_073_709_551_615
@@ -423,7 +424,7 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReads do
         |> Enum.reduce(nil, fn appended_event, model ->
           case appended_event.event do
             nil -> model
-            event -> reducer.reduce(event, model, appended_event.context)
+            event -> Reducer.apply_event(reducer, event, model, appended_event.context)
           end
         end)
 

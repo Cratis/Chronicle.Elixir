@@ -21,8 +21,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioDestinationReactor do
     TestingReactorScenarioDestinationPaymentRecorded
   }
 
-  @handles TestingReactorScenarioDestinationPaymentReceived
-
   @impl true
   def handle(%TestingReactorScenarioDestinationPaymentReceived{amount: amount}, _context) do
     {:ok,

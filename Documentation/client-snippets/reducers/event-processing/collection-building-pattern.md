@@ -19,8 +19,6 @@ defmodule EventProcessingCustomerActivityLogReducer do
   alias EventProcessingCustomerAction
   alias EventProcessingActivity
 
-  @handles EventProcessingCustomerAction
-
   @impl true
   def reduce(%EventProcessingCustomerAction{} = event, current, context) do
     activities = if current, do: current.activities, else: []

@@ -14,8 +14,6 @@ defmodule EventProcessingBasicSyncPatternReducer do
 
   alias EventProcessingBasicSyncPatternMetricRecorded
 
-  @handles EventProcessingBasicSyncPatternMetricRecorded
-
   # The simplest pattern: the event and the current state. Elixir's reduce/3
   # always receives a third context argument too — ignore it with `_` when
   # you don't need it.

@@ -11,8 +11,6 @@ defmodule MyApp.Reactors.SendWelcomeEmail do
 
   alias MyApp.Events.ExplicitIdOrderPlaced
 
-  @handles ExplicitIdOrderPlaced
-
   # Keep the existing event handlers unchanged.
   @impl true
   def handle(%ExplicitIdOrderPlaced{}, _context), do: :ok

@@ -22,12 +22,6 @@ defmodule ConsoleSample.Reactors.HrNotificationReactor do
     EmployeeWelcomeEmailQueued
   }
 
-  @handles EmployeeHired
-  @handles EmployeeAddressSet
-  @handles EmployeeEmailSet
-  @handles EmployeePromoted
-  @handles EmployeeMoved
-
   @impl true
   def handle(%EmployeeHired{} = event, _context) do
     IO.puts(

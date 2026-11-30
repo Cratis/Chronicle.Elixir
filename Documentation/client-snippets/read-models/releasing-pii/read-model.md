@@ -19,8 +19,6 @@ defmodule MyApp.Reducers.ReleasingPiiSupportTicketReducer do
 
   alias MyApp.Events.ReleasingPiiSupportTicketOpened
 
-  @handles ReleasingPiiSupportTicketOpened
-
   @impl true
   def reduce(%ReleasingPiiSupportTicketOpened{} = event, _model, context) do
     %MyApp.ReadModels.ReleasingPiiSupportTicket{

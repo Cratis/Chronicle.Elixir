@@ -11,7 +11,6 @@ Reducers are shared Chronicle read-model behavior. Use the shared reducer docs f
 - [Reducer event processing](/chronicle/reducers/event-processing/)
 - [Elixir client setup](./get-started.md)
 
-
 ## Reducing in batches
 
 Chronicle delivers a page of read models (event sources) at a time, on every path. A reducer with
@@ -62,8 +61,6 @@ defmodule MyApp.Reducers.AccountReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: MyApp.ReadModels.AccountInfo, active: false
 
   alias MyApp.Events.OrderPlaced
-
-  @handles OrderPlaced
 
   @impl true
   def reduce(%OrderPlaced{}, model, _context), do: model

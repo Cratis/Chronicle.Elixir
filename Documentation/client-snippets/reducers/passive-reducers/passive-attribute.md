@@ -16,8 +16,6 @@ end
 defmodule PassiveReducersAdHocReportReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducersAdHocReport, active: false
 
-  @handles PassiveReducersTransactionCompleted
-
   @impl true
   def reduce(%PassiveReducersTransactionCompleted{} = event, model, context) do
     revenue = if model, do: model.total_revenue, else: 0

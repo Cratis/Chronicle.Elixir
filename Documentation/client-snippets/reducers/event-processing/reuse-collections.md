@@ -19,8 +19,6 @@ defmodule EventProcessingItemListReducer do
   alias EventProcessingReuseItemAdded
   alias EventProcessingItem
 
-  @handles EventProcessingReuseItemAdded
-
   # Elixir lists are immutable, so `++` always returns a new list rather than
   # mutating a shared one — there is no in-place mutation hazard here.
   @impl true

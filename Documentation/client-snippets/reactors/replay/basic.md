@@ -8,8 +8,6 @@ end
 defmodule ReplayAwareOrderReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
-  @handles ReplayAwareOrderPlaced
-
   # Runs as the event happens.
   @impl true
   def handle(%ReplayAwareOrderPlaced{}, _context), do: :ok

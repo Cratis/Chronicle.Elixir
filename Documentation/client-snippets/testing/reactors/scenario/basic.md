@@ -22,8 +22,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioMyReactor do
 
   alias MyApp.Events.TestingReactorScenarioSomeEvent
 
-  @handles TestingReactorScenarioSomeEvent
-
   @impl true
   def handle(%TestingReactorScenarioSomeEvent{value: value}, _context) do
     service = Application.fetch_env!(:my_app, :testing_reactor_scenario_service)

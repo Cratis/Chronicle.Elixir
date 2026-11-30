@@ -12,8 +12,6 @@ defmodule MyApp.Reactors.ScenariosReactWaitlistNotifierWithTitle do
   alias MyApp.ReadModels.ScenariosReactBook
   alias MyApp.ScenariosReactNotificationService
 
-  @handles ScenariosReactBookReturned
-
   @impl true
   def handle(%ScenariosReactBookReturned{}, %{event_source_id: book_id}) do
     # Strongly consistent — rebuilt from the event log, includes this event

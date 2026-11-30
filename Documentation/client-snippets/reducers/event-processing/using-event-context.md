@@ -14,8 +14,6 @@ defmodule EventProcessingOrderSummaryWithContextReducer do
 
   alias EventProcessingContextOrderPlaced
 
-  @handles EventProcessingContextOrderPlaced
-
   @impl true
   def reduce(%EventProcessingContextOrderPlaced{} = event, _current, context) do
     %EventProcessingOrderSummaryWithContext{

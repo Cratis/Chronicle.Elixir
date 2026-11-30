@@ -21,9 +21,6 @@ defmodule EventProcessingOrderSummaryReducer do
   alias EventProcessingOrderCreated
   alias EventProcessingItemAdded
 
-  @handles EventProcessingOrderCreated
-  @handles EventProcessingItemAdded
-
   # Dispatch matches on the event struct's type, not a method name —
   # Chronicle picks the reduce/3 clause whose first-argument pattern matches
   # the incoming event.

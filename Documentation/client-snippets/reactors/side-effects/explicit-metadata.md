@@ -18,8 +18,6 @@ defmodule ReactorSideEffectsExplicitMetadataReactor do
   alias ReactorSideEffectsExplicitBookReserved
   alias ReactorSideEffectsExplicitMemberActivityRecorded
 
-  @handles ReactorSideEffectsExplicitBookReserved
-
   # An EventForEventSourceId is self-describing: alongside the target event
   # source id it carries the stream type, subject, and every other append
   # option. Set only the fields you need — the rest fall back to defaults.

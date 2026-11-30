@@ -673,7 +673,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
 
   @doc """
   Returns the tail sequence number scoped to only the event types that the
-  given reactor or reducer module subscribes to (its `@handles` declarations).
+  given reactor or reducer module subscribes to (the event types of its `handle/2` or `reduce/3` clauses and batch functions).
 
   Mirrors the Chronicle C# client's `GetTailSequenceNumberForObserver()`.
 
@@ -1794,7 +1794,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   end
 
   # Returns the event type modules a reactor or reducer module subscribes to,
-  # via its `@handles` declarations. Public (but @doc false) so it can be
+  # via its handled event types. Public (but @doc false) so it can be
   # exercised directly in tests without a live connection.
   @doc false
   @spec observer_event_types(module()) :: [module()]

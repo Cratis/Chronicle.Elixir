@@ -15,8 +15,6 @@ defmodule MyApp.Reducers.TestingReadModelScenarioPaymentRouteReducer do
   alias MyApp.Events.TestingReadModelScenarioPaymentReceived
   alias MyApp.ReadModels.TestingReadModelScenarioPaymentRoute
 
-  @handles TestingReadModelScenarioPaymentReceived
-
   @impl true
   def reduce(%TestingReadModelScenarioPaymentReceived{amount: amount}, _model, context) do
     %TestingReadModelScenarioPaymentRoute{

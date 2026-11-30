@@ -27,9 +27,6 @@ defmodule MyApp.Reducers.TestingReadModelScenarioReducerOrderSummaryReducer do
 
   alias MyApp.ReadModels.TestingReadModelScenarioReducerOrderSummary
 
-  @handles TestingReadModelScenarioReducerOrderCreated
-  @handles TestingReadModelScenarioReducerItemAdded
-
   @impl true
   def reduce(%TestingReadModelScenarioReducerOrderCreated{order_id: order_id}, _model, _context),
     do: %TestingReadModelScenarioReducerOrderSummary{order_id: order_id, total_in_cents: 0}

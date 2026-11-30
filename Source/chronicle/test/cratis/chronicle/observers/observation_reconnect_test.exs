@@ -25,16 +25,12 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
 
   defmodule SomeReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: SomeReadModel
-
-    @handles SomeEvent
 
     @impl true
     def reduce(%SomeEvent{} = event, _model, _context), do: %SomeReadModel{total: event.amount}

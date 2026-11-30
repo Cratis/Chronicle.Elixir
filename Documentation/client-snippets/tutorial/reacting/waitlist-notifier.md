@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.WaitlistNotifier do
   alias MyApp.Events.BookReturned
   alias MyApp.NotificationService
 
-  @handles BookReturned
-
   @impl true
   def handle(%BookReturned{}, %{event_source_id: book_id}) do
     # book_id is the id this happened to

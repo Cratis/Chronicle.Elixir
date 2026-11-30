@@ -19,16 +19,12 @@ defmodule Cratis.Chronicle.ArtifactsTest do
   defmodule DiscoveredReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles DiscoveredEvent
-
     @impl true
     def handle(%DiscoveredEvent{}, _context), do: :ok
   end
 
   defmodule DiscoveredReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: DiscoveredReadModel
-
-    @handles DiscoveredEvent
 
     @impl true
     def reduce(%DiscoveredEvent{} = event, _model, _context),

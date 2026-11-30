@@ -20,8 +20,6 @@ defmodule WelcomeMailer do
   # so the delivery receipt guards the side effect as well.
   use Cratis.Chronicle.Reactors.Reactor, once_only: [CustomerWelcomed]
 
-  @handles CustomerWelcomed
-
   @impl true
   def handle(%CustomerWelcomed{} = event, %{delivery_id: delivery_id}) do
     if WelcomeMailerReceipts.completed?(delivery_id) do

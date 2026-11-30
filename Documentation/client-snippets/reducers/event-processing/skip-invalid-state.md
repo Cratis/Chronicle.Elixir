@@ -14,8 +14,6 @@ defmodule EventProcessingSkipOrderSummaryReducer do
 
   alias EventProcessingSkipItemAdded
 
-  @handles EventProcessingSkipItemAdded
-
   # Can't add items if the order doesn't exist yet — returning nil when
   # current is already nil is a no-op.
   @impl true

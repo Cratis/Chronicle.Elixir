@@ -16,10 +16,6 @@ defmodule MyApp.Reducers.ChoosingStyleBookStatusReducer do
     ChoosingStyleBookReturned
   }
 
-  @handles ChoosingStyleBookRegistered
-  @handles ChoosingStyleBookBorrowed
-  @handles ChoosingStyleBookReturned
-
   @impl true
   def reduce(%ChoosingStyleBookRegistered{} = event, _model, context) do
     %MyApp.ReadModels.ChoosingStyleBookStatusReducerModel{

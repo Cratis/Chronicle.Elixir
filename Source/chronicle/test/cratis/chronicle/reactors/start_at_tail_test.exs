@@ -13,21 +13,18 @@ defmodule Cratis.Chronicle.Reactors.StartAtTailTest do
 
   defmodule FromTheBeginning do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
   end
 
   defmodule FromTheTail do
     use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
   end
 
   defmodule FromTheTailAndOnceOnly do
     use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true, once_only: true
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
   end

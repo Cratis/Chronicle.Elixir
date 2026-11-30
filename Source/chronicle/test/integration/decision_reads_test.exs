@@ -52,8 +52,6 @@ defmodule Cratis.Chronicle.Integration.DecisionReadsTest do
   defmodule PassiveSeatReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: WithdrawalsSeat, active: false
 
-    @handles SeatBooked
-
     @impl true
     def reduce(%SeatBooked{by: by}, _model, context) do
       %WithdrawalsSeat{id: context.event_source_id, booked_by: by}

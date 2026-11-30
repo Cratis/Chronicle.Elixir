@@ -25,8 +25,6 @@ defmodule ReactorSideEffectsMixedReservationReactor do
   alias ReactorSideEffectsMixedActivityLogged
   alias ReactorSideEffectsMixedMemberActivityRecorded
 
-  @handles ReactorSideEffectsMixedBookReserved
-
   # A bare event uses the triggering event's own event source id; an
   # EventForEventSourceId keeps its own explicit target. Mixing both in one
   # list still appends them together as a single transaction.

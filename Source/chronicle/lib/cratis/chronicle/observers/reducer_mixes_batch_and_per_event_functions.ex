@@ -4,7 +4,7 @@
 defmodule Cratis.Chronicle.Observers.ReducerMixesBatchAndPerEventFunctions do
   @moduledoc """
   Raised when a reducer declares a batch function and also per-event event types with
-  `@handles`. A reducer either folds with `reduce/3` or with one batch function, never both.
+  `reduce/3` clauses. A reducer either folds with `reduce/3` or with one batch function, never both.
   """
 
   defexception [:message, :observer]
@@ -16,7 +16,7 @@ defmodule Cratis.Chronicle.Observers.ReducerMixesBatchAndPerEventFunctions do
     %__MODULE__{
       observer: observer,
       message:
-        "#{inspect(observer)} has both a batch function and @handles for reduce/3; a reducer uses one or the other."
+        "#{inspect(observer)} has both a batch function and reduce/3 clauses; a reducer uses one or the other."
     }
   end
 end

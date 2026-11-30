@@ -47,8 +47,6 @@ defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
   defmodule PerEventAccountReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: Account
 
-    @handles Deposited
-
     @impl true
     def reduce(%Deposited{amount: amount}, nil, _context), do: %Account{balance: amount}
 

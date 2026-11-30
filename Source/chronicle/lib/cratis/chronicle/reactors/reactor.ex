@@ -11,15 +11,13 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
 
   ## Defining a reactor
 
-  Use `Cratis.Chronicle.Reactors.Reactor` in a module and implement the `handle/2` callback.
-  Declare which event types the reactor handles using the `@handles` module
-  attribute.
+  Use `Cratis.Chronicle.Reactors.Reactor` in a module and implement the `handle/2` callback with
+  one clause per event type. The event types the reactor observes are read from the `%Event{}`
+  pattern of each clause's first argument; a catch-all clause (`_event`) observes nothing of its
+  own.
 
       defmodule MyApp.Reactors.NotificationReactor do
         use Cratis.Chronicle.Reactors.Reactor
-
-        @handles MyApp.Events.AccountOpened
-        @handles MyApp.Events.FundsDeposited
 
         @impl true
         def handle(%MyApp.Events.AccountOpened{} = event, _context) do
@@ -187,7 +185,7 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
   @doc """
   Handles an event dispatched by Chronicle.
 
-  Required when the reactor declares event types with `@handles`. Called once per event for each
+  Required unless the reactor only has batch functions. Called once per event for each
   partition. Must return `:ok`, `{:error, reason}`,
   or `{:ok, event_or_events}` to append a side effect (see moduledoc).
   """
@@ -225,7 +223,8 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
     quote bind_quoted: [opts: opts] do
       @behaviour Cratis.Chronicle.Reactors.Reactor
 
-      Module.register_attribute(__MODULE__, :handles, accumulate: true)
+      Module.register_attribute(__MODULE__, :chronicle_per_event, accumulate: true)
+      @chronicle_observer_kind :reactor
       Module.register_attribute(__MODULE__, :observes, accumulate: true)
       Module.register_attribute(__MODULE__, :chronicle_batch_functions, accumulate: true)
       @on_definition Cratis.Chronicle.Observers.BatchFunctions
@@ -246,7 +245,9 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
     end
   end
 
-  defmacro __before_compile__(_env) do
+  defmacro __before_compile__(env) do
+    Cratis.Chronicle.Observers.BatchFunctions.reject_handles!(env)
+
     quote do
       @doc false
       def __chronicle_reactor__(:id), do: @chronicle_reactor_id
@@ -259,7 +260,8 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
         Enum.uniq(observed ++ __chronicle_reactor__(:per_event))
       end
 
-      def __chronicle_reactor__(:per_event), do: @handles |> Enum.reverse()
+      def __chronicle_reactor__(:per_event),
+        do: Cratis.Chronicle.Observers.BatchFunctions.per_event(@chronicle_per_event)
 
       def __chronicle_reactor__(:batch_functions),
         do:

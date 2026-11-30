@@ -25,8 +25,6 @@ defmodule ReactorSideEffectsFanOutReservationReactor do
   alias ReactorSideEffectsFanOutMemberActivityRecorded
   alias ReactorSideEffectsFanOutStockDecreased
 
-  @handles ReactorSideEffectsFanOutBookReserved
-
   # A reservation ripples to two different event sources — the member gains
   # activity, and the book loses stock. Returning a list of
   # EventForEventSourceId appends them together as one atomic transaction.

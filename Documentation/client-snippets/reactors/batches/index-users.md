@@ -39,7 +39,6 @@ defmodule BatchUsersReactor do
   end
 
   # A per-event handler for a type no batch function observes.
-  @handles BatchUserEmailChanged
 
   @impl true
   def handle(%BatchUserEmailChanged{}, _context), do: :ok

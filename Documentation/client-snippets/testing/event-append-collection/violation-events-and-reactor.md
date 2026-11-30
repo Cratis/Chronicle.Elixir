@@ -18,8 +18,6 @@ defmodule MyApp.Reactors.TestingCollectionUniqueValueReactor do
 
   alias MyApp.Events.{TestingCollectionUniqueValueFollowUp, TestingCollectionUniqueValueRecorded}
 
-  @handles TestingCollectionUniqueValueRecorded
-
   @impl true
   def handle(%TestingCollectionUniqueValueRecorded{} = event, _context),
     do: {:ok, %TestingCollectionUniqueValueFollowUp{unique_value: event.unique_value}}

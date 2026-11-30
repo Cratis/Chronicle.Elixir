@@ -14,8 +14,6 @@ defmodule EventProcessingStatisticsReducer do
 
   alias EventProcessingMetricRecorded
 
-  @handles EventProcessingMetricRecorded
-
   @impl true
   def reduce(%EventProcessingMetricRecorded{} = event, current, _context) do
     sum = (if current, do: current.sum, else: 0) + event.value

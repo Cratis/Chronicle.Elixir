@@ -18,8 +18,6 @@ defmodule PassiveReducersExperimentalMetricsReducer do
 
   alias PassiveReducersExperimentalMetricRecorded
 
-  @handles PassiveReducersExperimentalMetricRecorded
-
   @impl true
   def reduce(%PassiveReducersExperimentalMetricRecorded{}, current, _context) do
     count = if current, do: current.sample_count, else: 0

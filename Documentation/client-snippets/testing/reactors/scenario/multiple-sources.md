@@ -14,8 +14,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioTenantSyncReactor do
 
   alias MyApp.Events.TestingReactorScenarioTenantActivated
 
-  @handles TestingReactorScenarioTenantActivated
-
   @impl true
   def handle(%TestingReactorScenarioTenantActivated{tenant_id: tenant_id}, _context) do
     Application.fetch_env!(:my_app, :testing_reactor_scenario_sync_service).sync_tenant(tenant_id)

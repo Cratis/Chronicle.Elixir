@@ -19,16 +19,12 @@ defmodule Cratis.Chronicle.EventSequences.EventLogTest do
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
 
   defmodule SomeReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: SomeReadModel
-
-    @handles SomeEvent
 
     @impl true
     def reduce(%SomeEvent{}, model, _context), do: model
@@ -39,11 +35,11 @@ defmodule Cratis.Chronicle.EventSequences.EventLogTest do
   end
 
   describe "observer_event_types/1" do
-    test "returns a reactor module's @handles event types" do
+    test "returns a reactor module's handled event types" do
       assert EventLog.observer_event_types(SomeReactor) == [SomeEvent]
     end
 
-    test "returns a reducer module's @handles event types" do
+    test "returns a reducer module's handled event types" do
       assert EventLog.observer_event_types(SomeReducer) == [SomeEvent]
     end
 

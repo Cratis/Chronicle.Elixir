@@ -16,12 +16,6 @@ defmodule ConsoleSample.Reducers.EmployeeStateReducer do
 
   alias ConsoleSample.ReadModels.EmployeeState
 
-  @handles EmployeeHired
-  @handles EmployeeAddressSet
-  @handles EmployeeEmailSet
-  @handles EmployeePromoted
-  @handles EmployeeMoved
-
   @impl true
   def reduce(%EmployeeHired{} = event, _model, context) do
     %EmployeeState{

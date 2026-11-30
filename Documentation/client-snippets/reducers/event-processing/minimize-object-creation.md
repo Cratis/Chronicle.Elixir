@@ -14,8 +14,6 @@ defmodule EventProcessingMinimalStatsReducer do
 
   alias EventProcessingMinimalMetricRecorded
 
-  @handles EventProcessingMinimalMetricRecorded
-
   @impl true
   def reduce(%EventProcessingMinimalMetricRecorded{} = event, nil, _context) do
     %EventProcessingMinimalStats{count: 1, sum: event.value}

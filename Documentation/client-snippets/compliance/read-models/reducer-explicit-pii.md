@@ -23,8 +23,6 @@ end
 defmodule MyApp.Compliance.ReadModels.PatientSummaryReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: MyApp.Compliance.ReadModels.PatientSummary
 
-  @handles MyApp.Compliance.ReadModels.PatientAdmitted
-
   @impl true
   def reduce(%MyApp.Compliance.ReadModels.PatientAdmitted{} = event, _model, context) do
     %MyApp.Compliance.ReadModels.PatientSummary{

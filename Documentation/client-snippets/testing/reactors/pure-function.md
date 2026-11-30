@@ -19,8 +19,6 @@ defmodule MyApp.Reactors.TestingPureCancellationReactor do
 
   alias MyApp.Events.{TestingPureCreateNotification, TestingPureVibeCancelled}
 
-  @handles TestingPureVibeCancelled
-
   @impl true
   def handle(%TestingPureVibeCancelled{host: host}, _context),
     do: {:ok, %TestingPureCreateNotification{host: host}}

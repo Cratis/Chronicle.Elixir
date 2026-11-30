@@ -18,29 +18,24 @@ defmodule Cratis.Chronicle.Reactors.ReplayTest do
 
   defmodule Plain do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
   end
 
   defmodule OnceOnlyReactor do
     use Cratis.Chronicle.Reactors.Reactor, once_only: true
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
   end
 
   defmodule SelectiveReactor do
     use Cratis.Chronicle.Reactors.Reactor, once_only: [Shipped]
-    @handles Charged
-    @handles Shipped
     @impl true
     def handle(_event, _context), do: :ok
   end
 
   defmodule ReplayAware do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
     def handle(_event, _context), do: :ok
     @impl true

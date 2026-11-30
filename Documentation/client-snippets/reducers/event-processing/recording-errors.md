@@ -14,8 +14,6 @@ defmodule EventProcessingValidationResultReducer do
 
   alias EventProcessingInvalidDataDetected
 
-  @handles EventProcessingInvalidDataDetected
-
   @impl true
   def reduce(%EventProcessingInvalidDataDetected{} = event, current, _context) do
     errors = if current, do: current.errors, else: []

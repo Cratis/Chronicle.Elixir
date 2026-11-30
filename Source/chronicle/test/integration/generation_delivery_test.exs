@@ -44,8 +44,6 @@ defmodule Cratis.Chronicle.Integration.GenerationDeliveryTest do
   defmodule PinnedSpy do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
 
-    @handles AccountOpenedV1
-
     def handle(event, context) do
       send(:generation_delivery_it, {:handled, event, context})
       :ok

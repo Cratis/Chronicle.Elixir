@@ -19,8 +19,6 @@ defmodule ReactorSideEffectsConcurrencyReservationReactor do
   alias ReactorSideEffectsConcurrencyBookReserved
   alias ReactorSideEffectsConcurrencyReservationConfirmed
 
-  @handles ReactorSideEffectsConcurrencyBookReserved
-
   # Only append if no later event for the triggering source has appeared
   # since this one was read — set concurrency_scope on the
   # EventForEventSourceId to the sequence number the reactor observed.

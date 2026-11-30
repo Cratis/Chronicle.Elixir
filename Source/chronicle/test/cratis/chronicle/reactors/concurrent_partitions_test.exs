@@ -15,8 +15,6 @@ defmodule Cratis.Chronicle.Reactors.ConcurrentPartitionsTest do
   defmodule BlockingReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles Started
-
     @impl true
     def handle(%Started{value: value}, context) do
       test = :persistent_term.get({__MODULE__, :test})

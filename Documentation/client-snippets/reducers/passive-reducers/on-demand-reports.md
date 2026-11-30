@@ -14,8 +14,6 @@ defmodule PassiveReducersMonthlyRevenueReportReducer do
 
   alias PassiveReducersPaymentReceived
 
-  @handles PassiveReducersPaymentReceived
-
   @impl true
   def reduce(%PassiveReducersPaymentReceived{} = event, current, context) do
     revenue = if current, do: current.total_revenue, else: 0

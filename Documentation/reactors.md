@@ -33,8 +33,6 @@ defmodule MyApp.Reactors.OrderNotifier do
 
   alias MyApp.Events.{OrderPlaced, OrderConfirmationQueued}
 
-  @handles OrderPlaced
-
   @impl true
   def handle(%OrderPlaced{} = event, _context) do
     {:ok, %OrderConfirmationQueued{customer_id: event.customer_id}}
@@ -147,8 +145,6 @@ defmodule MyApp.Reactors.ReplayAwareNotifier do
 
   alias MyApp.Events.OrderPlaced
 
-  @handles OrderPlaced
-
   @impl true
   def handle(%OrderPlaced{}, _context), do: :ok
 
@@ -229,7 +225,6 @@ defmodule MyApp.Reactors.Users do
   end
 
   # A per-event handler in the same reactor, for a type no batch function observes.
-  @handles MyApp.Events.UserEmailChanged
 
   @impl true
   def handle(%MyApp.Events.UserEmailChanged{} = event, _context), do: MyApp.Mailer.confirm(event)

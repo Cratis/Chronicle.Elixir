@@ -26,10 +26,6 @@ defmodule MyApp.Reducers.ReducersGettingStartedOrderSummaryReducer do
     ReducersGettingStartedOrderCreated
   }
 
-  @handles ReducersGettingStartedOrderCreated
-  @handles ReducersGettingStartedItemAddedToOrder
-  @handles ReducersGettingStartedItemRemovedFromOrder
-
   @impl true
   def reduce(%ReducersGettingStartedOrderCreated{} = event, _model, context) do
     %MyApp.ReadModels.ReducersGettingStartedOrderSummary{

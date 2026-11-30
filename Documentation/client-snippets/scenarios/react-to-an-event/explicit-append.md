@@ -25,8 +25,6 @@ defmodule MyApp.Reactors.ScenariosReactStockKeepingExplicit do
   alias MyApp.Events.{ScenariosReactBookReserved, ScenariosReactStockDecreased}
   alias MyApp.ScenariosReactStockCouldNotBeDecreased
 
-  @handles ScenariosReactBookReserved
-
   @impl true
   def handle(%ScenariosReactBookReserved{isbn: isbn}, %{event_source_id: event_source_id}) do
     case Cratis.Chronicle.append(event_source_id, %ScenariosReactStockDecreased{isbn: isbn, quantity: 1}) do

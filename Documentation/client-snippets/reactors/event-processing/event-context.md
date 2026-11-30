@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.AuditReactor do
 
   alias MyApp.Events.ReactorAccountClosed
 
-  @handles ReactorAccountClosed
-
   @impl true
   def handle(%ReactorAccountClosed{} = event, context) do
     write_audit(event.account_id, Map.get(context, :occurred), Map.get(context, :event_source_id))

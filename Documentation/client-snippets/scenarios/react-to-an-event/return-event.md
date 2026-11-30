@@ -18,8 +18,6 @@ defmodule MyApp.Reactors.ScenariosReactReturnStockKeeping do
 
   alias MyApp.Events.{ScenariosReactReturnBookReserved, ScenariosReactReturnStockDecreased}
 
-  @handles ScenariosReactReturnBookReserved
-
   # The returned event is appended to the same event source as a side effect.
   @impl true
   def handle(%ScenariosReactReturnBookReserved{isbn: isbn}, _context) do

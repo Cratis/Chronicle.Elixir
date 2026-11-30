@@ -33,7 +33,7 @@ defmodule Cratis.Chronicle.Integration.EventSourcesTest do
 
   defmodule Seen do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles AccountOpened
+
     def handle(_event, context) do
       send(:event_source_it, {:seen, context.event_source})
       :ok

@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.ReactorsIndexEmailNotificationsReactor do
 
   alias MyApp.Events.ReactorsIndexEmailConfirmed
 
-  @handles ReactorsIndexEmailConfirmed
-
   @impl true
   def handle(%ReactorsIndexEmailConfirmed{} = event, context) do
     send_confirmation(event.email, Map.get(context, :occurred))

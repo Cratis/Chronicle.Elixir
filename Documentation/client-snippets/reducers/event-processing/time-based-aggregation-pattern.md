@@ -14,8 +14,6 @@ defmodule EventProcessingHourlyMetricsReducer do
 
   alias EventProcessingHourlyMetricRecorded
 
-  @handles EventProcessingHourlyMetricRecorded
-
   @impl true
   def reduce(%EventProcessingHourlyMetricRecorded{} = event, current, context) do
     metrics_by_hour = if current, do: current.metrics_by_hour, else: %{}

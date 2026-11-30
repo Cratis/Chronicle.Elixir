@@ -45,9 +45,6 @@ defmodule Cratis.Chronicle.Testing.Given.Accounts do
   defmodule BalanceReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: Balance
 
-    @handles AccountOpened
-    @handles FundsDeposited
-
     @impl true
     def reduce(%AccountOpened{initial_balance: balance}, nil, _context),
       do: %Balance{balance: balance}
@@ -59,16 +56,12 @@ defmodule Cratis.Chronicle.Testing.Given.Accounts do
   defmodule WelcomeReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles AccountOpened
-
     @impl true
     def handle(%AccountOpened{}, _context), do: {:ok, %WelcomeSent{}}
   end
 
   defmodule FailingReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles FundsDeposited
 
     @impl true
     def handle(%FundsDeposited{}, _context), do: {:error, :the_ledger_is_closed}

@@ -146,8 +146,6 @@ outside the kernel knows when an actively-observed reducer reached a consistent 
 defmodule MyApp.Reducers.SeatReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: MyApp.ReadModels.Seat, active: false
 
-  @handles MyApp.Events.SeatBooked
-
   @impl true
   def reduce(%MyApp.Events.SeatBooked{by: by}, _model, _context), do: %MyApp.ReadModels.Seat{booked_by: by}
 end

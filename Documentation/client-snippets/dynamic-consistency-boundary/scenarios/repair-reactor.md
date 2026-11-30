@@ -32,8 +32,6 @@ defmodule MyApp.Reactors.RepairReactorOverbookingRepair do
   alias MyApp.Events.{RepairReactorConcertOverbooked, RepairReactorSeatReserved}
   alias MyApp.ReadModels.RepairReactorConcertSeats
 
-  @handles RepairReactorSeatReserved
-
   # A passive read model is folded when it is read, so it includes the reservation that triggered this call.
   @impl true
   def handle(%RepairReactorSeatReserved{}, context) do

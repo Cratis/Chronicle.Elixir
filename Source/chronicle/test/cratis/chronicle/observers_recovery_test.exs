@@ -13,7 +13,6 @@ defmodule Cratis.Chronicle.ObserversRecoveryTest do
 
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "some-reactor-id"
-    @handles Evt
     @impl true
     def handle(_e, _c), do: :ok
   end

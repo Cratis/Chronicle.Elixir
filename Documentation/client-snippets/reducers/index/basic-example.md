@@ -21,9 +21,6 @@ defmodule MyApp.Reducers.ReducersIndexAccountBalanceReducer do
   alias MyApp.Events.{ReducersIndexDepositMade, ReducersIndexWithdrawalMade}
   alias MyApp.ReadModels.ReducersIndexAccountBalance
 
-  @handles ReducersIndexDepositMade
-  @handles ReducersIndexWithdrawalMade
-
   @impl true
   def reduce(%ReducersIndexDepositMade{} = event, current, context) do
     current_balance = if current, do: current.balance, else: 0

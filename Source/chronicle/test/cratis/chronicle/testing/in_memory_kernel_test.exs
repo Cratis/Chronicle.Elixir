@@ -54,9 +54,6 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelTest do
   defmodule AccountReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: AccountReadModel
 
-    @handles AccountOpened
-    @handles FundsDeposited
-
     @impl true
     def reduce(%AccountOpened{} = event, nil, _context) do
       %AccountReadModel{owner_name: event.owner_name, balance: event.initial_balance}
@@ -74,8 +71,6 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelTest do
 
   defmodule WelcomeReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles AccountOpened
 
     @impl true
     def handle(%AccountOpened{}, _context), do: {:ok, %WelcomeSentEvent{}}

@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.GettingStateObserverProgressReactor do
 
   alias MyApp.Events.GettingStateObserverProgressSomethingHappened
 
-  @handles GettingStateObserverProgressSomethingHappened
-
   @impl true
   def handle(%GettingStateObserverProgressSomethingHappened{}, _context), do: :ok
 end

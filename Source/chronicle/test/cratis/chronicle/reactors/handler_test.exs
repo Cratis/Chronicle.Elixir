@@ -31,16 +31,12 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule PinnedReactor do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
 
   defmodule DefaultDeliveryReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles SomeEvent
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
@@ -49,17 +45,13 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule AmbiguousPinReactor do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
 
-    @handles SomeEvent
-    @handles SomeEventV2
-
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%SomeEvent{}, _context), do: :ok
+    def handle(%SomeEventV2{}, _context), do: :ok
   end
 
   defmodule TestReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles SomeEvent
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
@@ -68,7 +60,6 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule ReplayAwareReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
     @receiver_name :reactor_handler_replay_test_receiver
 
     @impl true

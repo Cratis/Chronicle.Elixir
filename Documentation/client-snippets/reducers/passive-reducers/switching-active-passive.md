@@ -15,8 +15,6 @@ defmodule PassiveReducersSwitchableReducer do
 
   alias PassiveReducersSwitchableValueChanged
 
-  @handles PassiveReducersSwitchableValueChanged
-
   @impl true
   def reduce(%PassiveReducersSwitchableValueChanged{} = event, _current, _context) do
     %PassiveReducersSwitchableReadModel{value: event.value}

@@ -24,8 +24,6 @@ defmodule ReactorSideEffectsMultipleInventoryReactor do
   alias ReactorSideEffectsMultipleStockDecreased
   alias ReactorSideEffectsMultipleStockLow
 
-  @handles ReactorSideEffectsMultipleBookReserved
-
   # Returning a list of bare event structs appends all of them, atomically,
   # to the triggering event's own event source id.
   @impl true

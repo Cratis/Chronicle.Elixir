@@ -16,8 +16,6 @@ defmodule MyApp.Reactors.TestingCollectionShipmentReactor do
 
   alias MyApp.Events.{TestingCollectionOrderPlaced, TestingCollectionShipmentScheduled}
 
-  @handles TestingCollectionOrderPlaced
-
   # A bare event in the returned side effect uses the triggering event's own
   # event source id.
   @impl true

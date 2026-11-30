@@ -21,8 +21,6 @@ defmodule MyApp.Reducers.TestingReadModelScenarioOrderSummaryReducer do
   alias MyApp.Events.TestingReadModelScenarioOrderCreated
   alias MyApp.ReadModels.TestingReadModelScenarioOrderSummary
 
-  @handles TestingReadModelScenarioOrderCreated
-
   @impl true
   def reduce(%TestingReadModelScenarioOrderCreated{order_id: order_id}, _model, _context) do
     pricing = Application.fetch_env!(:my_app, :testing_read_model_scenario_pricing)

@@ -14,8 +14,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioOrderReactor do
 
   alias MyApp.Events.TestingReactorScenarioOrderShipped
 
-  @handles TestingReactorScenarioOrderShipped
-
   # The dependency is looked up when the event is handled, not compiled in.
   @impl true
   def handle(%TestingReactorScenarioOrderShipped{order_id: order_id}, _context) do

@@ -14,8 +14,6 @@ defmodule EventProcessingAnalyticsReducer do
 
   alias EventProcessingDataRecorded
 
-  @handles EventProcessingDataRecorded
-
   @impl true
   def reduce(%EventProcessingDataRecorded{} = event, nil, context) do
     occurred = Map.get(context, :occurred)

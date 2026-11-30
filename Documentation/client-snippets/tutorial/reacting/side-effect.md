@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.WaitlistNotifierSideEffect do
   alias MyApp.Events.WaitlistNotificationSent
   alias MyApp.WaitlistSideEffectNotificationService, as: NotificationService
 
-  @handles BookReturned
-
   @impl true
   def handle(_event, %{event_source_id: book_id}) do
     NotificationService.notify_next_in_line(book_id)

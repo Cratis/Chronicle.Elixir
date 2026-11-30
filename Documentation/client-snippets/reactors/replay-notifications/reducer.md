@@ -15,8 +15,6 @@ defmodule MyApp.Reducers.ReplayNotifiedOrderTotalsReducer do
   alias MyApp.Events.ReplayNotifiedItemAdded
   alias MyApp.ReadModels.ReplayNotifiedOrderTotals
 
-  @handles ReplayNotifiedItemAdded
-
   @impl true
   def reduce(%ReplayNotifiedItemAdded{}, current, _context) do
     %ReplayNotifiedOrderTotals{items: (if current, do: current.items, else: 0) + 1}

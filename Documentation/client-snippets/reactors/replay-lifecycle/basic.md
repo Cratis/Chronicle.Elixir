@@ -12,8 +12,6 @@ defmodule MyApp.Reactors.ReplayAwareNotifier do
 
   alias MyApp.Events.ReplayLifecycleOrderPlaced
 
-  @handles ReplayLifecycleOrderPlaced
-
   @impl true
   def handle(%ReplayLifecycleOrderPlaced{}, _context), do: :ok
 

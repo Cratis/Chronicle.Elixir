@@ -14,8 +14,6 @@ defmodule ReducersSyncSignaturesReducer do
 
   alias ReducersSyncSignaturesMetricRecorded
 
-  @handles ReducersSyncSignaturesMetricRecorded
-
   # Every reducer has this one shape: the event, the current state, then the
   # context map — there is no family of overloads to choose between.
   @impl true

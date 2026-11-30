@@ -29,8 +29,6 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
   defmodule TrackedReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "disco-tracked-reactor"
 
-    @handles TrackedEvent
-
     @impl true
     def handle(%TrackedEvent{}, _context), do: :ok
   end

@@ -72,8 +72,6 @@ defmodule Cratis.Chronicle do
       defmodule MyApp.Reactors.NotificationReactor do
         use Cratis.Chronicle.Reactors.Reactor
 
-        @handles MyApp.Events.AccountOpened
-
         @impl true
         def handle(%MyApp.Events.AccountOpened{} = event, _context) do
           MyApp.Mailer.welcome(event.owner_name)
@@ -85,8 +83,6 @@ defmodule Cratis.Chronicle do
 
       defmodule MyApp.Reducers.AccountReducer do
         use Cratis.Chronicle.Reducers.Reducer, model: MyApp.ReadModels.Account
-
-        @handles MyApp.Events.AccountOpened
 
         @impl true
         def reduce(%MyApp.Events.AccountOpened{} = event, _model, _context) do

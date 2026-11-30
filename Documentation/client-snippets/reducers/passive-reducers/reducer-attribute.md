@@ -14,8 +14,6 @@ defmodule PassiveReducersTemporaryAnalyticsReducer do
 
   alias PassiveReducersDataRecorded
 
-  @handles PassiveReducersDataRecorded
-
   @impl true
   def reduce(%PassiveReducersDataRecorded{} = event, current, context) do
     count = if current, do: current.record_count, else: 0

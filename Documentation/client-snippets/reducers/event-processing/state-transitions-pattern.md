@@ -42,12 +42,6 @@ defmodule EventProcessingOrderStatusReducer do
   alias EventProcessingOrderDelivered
   alias EventProcessingOrderCancelled
 
-  @handles EventProcessingOrderCreatedForStatus
-  @handles EventProcessingOrderPaid
-  @handles EventProcessingOrderShipped
-  @handles EventProcessingOrderDelivered
-  @handles EventProcessingOrderCancelled
-
   @impl true
   def reduce(%EventProcessingOrderCreatedForStatus{}, _current, context),
     do: %EventProcessingOrderStatus{state: "created", last_updated: Map.get(context, :occurred)}

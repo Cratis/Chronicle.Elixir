@@ -10,8 +10,6 @@ defmodule OnceOnlyOrderReactor do
   # and is skipped during replay.
   use Cratis.Chronicle.Reactors.Reactor, once_only: [OnceOnlyOrderPlaced]
 
-  @handles OnceOnlyOrderPlaced
-
   @impl true
   def handle(%OnceOnlyOrderPlaced{}, _context) do
     # Send the notification.

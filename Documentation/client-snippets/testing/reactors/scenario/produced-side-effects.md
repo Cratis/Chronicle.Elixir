@@ -16,8 +16,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioReminderReactor do
 
   alias MyApp.Events.{TestingReactorScenarioReminderVibeStarted, TestingReactorScenarioSendReminder}
 
-  @handles TestingReactorScenarioReminderVibeStarted
-
   @impl true
   def handle(%TestingReactorScenarioReminderVibeStarted{host: host}, _context),
     do: {:ok, %TestingReactorScenarioSendReminder{host: host}}

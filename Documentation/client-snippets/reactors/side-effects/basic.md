@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.OrderNotifier do
 
   alias MyApp.Events.{OrderConfirmationQueued, OrderPlaced}
 
-  @handles OrderPlaced
-
   @impl true
   def handle(%OrderPlaced{} = event, _context) do
     {:ok, %OrderConfirmationQueued{customer_id: event.customer_id}}

@@ -181,7 +181,6 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule Spy do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Registered
 
     def handle(event, context) do
       send(:parity_it, {:handled, event, context})

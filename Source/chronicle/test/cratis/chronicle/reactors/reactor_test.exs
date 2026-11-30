@@ -17,9 +17,6 @@ defmodule Cratis.Chronicle.ReactorTest do
   defmodule TestReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
-    @handles AnotherEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
     def handle(%AnotherEvent{}, _context), do: :ok
@@ -28,8 +25,6 @@ defmodule Cratis.Chronicle.ReactorTest do
   defmodule NamedReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "my-custom-reactor-id"
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
@@ -37,14 +32,12 @@ defmodule Cratis.Chronicle.ReactorTest do
   defmodule PinnedReactor do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
 
   describe "use Cratis.Chronicle.Reactors.Reactor" do
-    test "accumulates @handles event types" do
+    test "infers the handled event types from the handle/2 clauses" do
       handles = TestReactor.__chronicle_reactor__(:handles)
       assert SomeEvent in handles
       assert AnotherEvent in handles

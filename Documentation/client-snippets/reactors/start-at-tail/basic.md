@@ -10,8 +10,6 @@ defmodule SendWelcomeEmails do
   # registered, so it never acts on history that predates it.
   use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true
 
-  @handles WelcomeEmailRequested
-
   @impl true
   def handle(%WelcomeEmailRequested{}, _context) do
     # Send the email.

@@ -28,10 +28,6 @@ defmodule EventProcessingAccountReducer do
   alias EventProcessingDepositMade
   alias EventProcessingAccountClosed
 
-  @handles EventProcessingAccountOpened
-  @handles EventProcessingDepositMade
-  @handles EventProcessingAccountClosed
-
   @impl true
   def reduce(%EventProcessingAccountOpened{} = event, _current, _context) do
     %EventProcessingAccount{account_id: event.account_id, balance: 0, is_active: true}

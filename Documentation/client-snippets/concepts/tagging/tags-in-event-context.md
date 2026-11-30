@@ -11,8 +11,6 @@ defmodule MyApp.Reducers.TaggingUserAnalyticsReducer do
   alias MyApp.Events.TaggingUserLoggedIn
   alias MyApp.ReadModels.TaggingUserAnalytics
 
-  @handles TaggingUserLoggedIn
-
   @impl true
   def reduce(%TaggingUserLoggedIn{}, model, context) do
     analytics = model || %TaggingUserAnalytics{id: context.event_source_id}

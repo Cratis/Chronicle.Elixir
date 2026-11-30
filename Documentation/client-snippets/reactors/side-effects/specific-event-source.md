@@ -18,8 +18,6 @@ defmodule ReactorSideEffectsSpecificReservationReactor do
   alias ReactorSideEffectsSpecificBookReserved
   alias ReactorSideEffectsSpecificMemberActivityRecorded
 
-  @handles ReactorSideEffectsSpecificBookReserved
-
   # MemberActivityRecorded is a fact about the member, not the book that
   # triggered the reactor — pick the target event source id explicitly by
   # returning an EventForEventSourceId instead of a bare event.

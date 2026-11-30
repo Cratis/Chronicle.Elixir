@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.WaitlistNotifierOnceOnly do
   alias MyApp.Events.BookReturned
   alias MyApp.OnceOnlyNotificationService
 
-  @handles BookReturned
-
   @impl true
   def handle(%BookReturned{}, %{event_source_id: book_id}) do
     OnceOnlyNotificationService.notify_next_in_line(book_id)

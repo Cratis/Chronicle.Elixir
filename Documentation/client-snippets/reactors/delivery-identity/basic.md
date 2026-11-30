@@ -18,8 +18,6 @@ end
 defmodule IdempotentBilling do
   use Cratis.Chronicle.Reactors.Reactor
 
-  @handles IdempotentPaymentDue
-
   @impl true
   def handle(%IdempotentPaymentDue{} = event, %{delivery_id: delivery_id}) do
     if IdempotentDeliveryReceipts.completed?(delivery_id) do

@@ -16,8 +16,6 @@ defmodule MyApp.Reactors.ScenariosReactWaitlistNotifier do
   alias MyApp.Events.ScenariosReactBookReturned
   alias MyApp.ScenariosReactNotificationService
 
-  @handles ScenariosReactBookReturned
-
   @impl true
   def handle(%ScenariosReactBookReturned{}, context) do
     # context.event_source_id is the source the event happened to (the book)

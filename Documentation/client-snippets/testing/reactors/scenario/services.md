@@ -14,8 +14,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioServicesCancellationReactor do
 
   alias MyApp.Events.TestingReactorScenarioServicesBookingCancelled
 
-  @handles TestingReactorScenarioServicesBookingCancelled
-
   @impl true
   def handle(%TestingReactorScenarioServicesBookingCancelled{booking_id: booking_id}, _context) do
     notifications = Application.fetch_env!(:my_app, :testing_reactor_scenario_notifications)

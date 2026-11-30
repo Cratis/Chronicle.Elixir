@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.PartitionNotifiedOrderReactor do
 
   alias MyApp.Events.PartitionNotifiedOrderPlaced
 
-  @handles PartitionNotifiedOrderPlaced
-
   @impl true
   def handle(%PartitionNotifiedOrderPlaced{}, _context), do: :ok
 

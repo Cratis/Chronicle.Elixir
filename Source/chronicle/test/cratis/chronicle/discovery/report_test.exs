@@ -26,16 +26,12 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
   defmodule DefaultedReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
 
   defmodule NamedReducer do
     use Cratis.Chronicle.Reducers.Reducer, id: "named-reducer", model: SomeReadModel
-
-    @handles SomeEvent
 
     @impl true
     def reduce(%SomeEvent{} = event, _model, _context), do: %SomeReadModel{value: event.value}

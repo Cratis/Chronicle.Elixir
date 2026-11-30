@@ -15,8 +15,6 @@ defmodule MyApp.Reactors.WaitlistNotifierExplicitAppend do
   alias MyApp.NotificationService
   alias MyApp.NotificationWasNotRecorded
 
-  @handles BookReturned
-
   @impl true
   def handle(%BookReturned{}, %{event_source_id: book_id}) do
     NotificationService.notify_next_in_line(book_id)

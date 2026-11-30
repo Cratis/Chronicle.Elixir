@@ -14,8 +14,6 @@ defmodule EventProcessingPatternWithContextReducer do
 
   alias EventProcessingPatternWithContextMetricRecorded
 
-  @handles EventProcessingPatternWithContextMetricRecorded
-
   # Access occurred time, sequence number, and other metadata through the
   # third `context` argument.
   @impl true

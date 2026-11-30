@@ -15,8 +15,6 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
   defmodule TrackedReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "tracked-reactor"
 
-    @handles TrackedEvent
-
     @impl true
     def handle(%TrackedEvent{}, _context), do: :ok
   end

@@ -70,8 +70,6 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
   defmodule ActiveReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: ActiveReducerSeat
 
-    @handles Booked
-
     @impl true
     def reduce(%Booked{}, model, _context), do: model
   end
@@ -83,8 +81,6 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule PassiveReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducerSeat, active: false
-
-    @handles Booked
 
     @impl true
     def reduce(%Booked{}, model, _context), do: model

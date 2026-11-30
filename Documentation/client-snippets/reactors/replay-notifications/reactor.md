@@ -23,8 +23,6 @@ defmodule MyApp.Reactors.ReplayNotifiedOrderReactor do
   alias MyApp.Events.ReplayNotifiedOrderPlaced
   alias MyApp.ReplayNotificationGate
 
-  @handles ReplayNotifiedOrderPlaced
-
   # Handles the event both live and during the replay.
   @impl true
   def handle(%ReplayNotifiedOrderPlaced{}, _context), do: :ok

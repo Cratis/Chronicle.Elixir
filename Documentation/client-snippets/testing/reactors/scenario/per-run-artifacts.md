@@ -10,8 +10,6 @@ defmodule MyApp.Reactors.TestingPerRunReactor do
 
   alias MyApp.Events.TestingPerRunReactorEvent
 
-  @handles TestingPerRunReactorEvent
-
   @impl true
   def handle(%TestingPerRunReactorEvent{}, _context), do: :ok
 end
