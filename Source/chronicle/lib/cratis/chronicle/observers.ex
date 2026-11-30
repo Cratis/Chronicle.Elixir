@@ -45,7 +45,10 @@ defmodule Cratis.Chronicle.Observers do
               last_handled_event_sequence_number: 0,
               next_event_sequence_number: 0,
               handled_event_count: 0,
+              tail_event_sequence_number: 0,
               event_types: []
+
+    @unavailable 18_446_744_073_709_551_615
 
     @type observer_type :: :unknown | :reactor | :projection | :reducer | :external
     @type observer_owner :: :unknown | :none | :client | :kernel
@@ -69,8 +72,26 @@ defmodule Cratis.Chronicle.Observers do
             last_handled_event_sequence_number: non_neg_integer(),
             next_event_sequence_number: non_neg_integer(),
             handled_event_count: non_neg_integer(),
+            tail_event_sequence_number: non_neg_integer(),
             event_types: [event_type()]
           }
+
+    @doc """
+    Whether the observer is active and has handled everything up to the tail of its event
+    sequence.
+
+    A deployment that moves an observer to a new id waits for this on the new observer before it
+    removes the old one with `Cratis.Chronicle.Observers.remove/2`.
+    """
+    @spec caught_up?(t()) :: boolean()
+    # The kernel reports an empty sequence's tail as the largest sequence number.
+    def caught_up?(%__MODULE__{running_state: :active, tail_event_sequence_number: @unavailable}),
+      do: true
+
+    def caught_up?(%__MODULE__{running_state: :active} = observer),
+      do: observer.next_event_sequence_number > observer.tail_event_sequence_number
+
+    def caught_up?(%__MODULE__{}), do: false
   end
 
   defmodule RemovalResult do
@@ -136,6 +157,19 @@ defmodule Cratis.Chronicle.Observers do
         {:error, reason} ->
           {:error, reason}
       end
+    end
+  end
+
+  @doc """
+  Gets one observer by id from the event store's current namespace.
+
+  Returns `{:ok, nil}` when the event store has no observer with that id. Takes the same options
+  as `get_all/1`.
+  """
+  @spec get(String.t(), keyword()) :: {:ok, ObserverInformation.t() | nil} | {:error, term()}
+  def get(observer_id, opts \\ []) when is_binary(observer_id) do
+    with {:ok, observers} <- get_all(opts) do
+      {:ok, Enum.find(observers, &(&1.id == observer_id))}
     end
   end
 
@@ -379,6 +413,7 @@ defmodule Cratis.Chronicle.Observers do
       last_handled_event_sequence_number: Map.get(observer, :LastHandledEventSequenceNumber, 0),
       next_event_sequence_number: Map.get(observer, :NextEventSequenceNumber, 0),
       handled_event_count: Map.get(observer, :HandledEventCount, 0),
+      tail_event_sequence_number: Map.get(observer, :TailEventSequenceNumber, 0),
       event_types: Map.get(observer, :EventTypes, [])
     }
   end

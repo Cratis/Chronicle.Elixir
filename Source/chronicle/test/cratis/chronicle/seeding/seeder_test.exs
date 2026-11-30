@@ -53,8 +53,8 @@ defmodule Cratis.Chronicle.SeederTest do
       assert function_exported?(TestSeeder, :__chronicle_seeder__, 1)
     end
 
-    test "defaults id to module name" do
-      assert TestSeeder.__chronicle_seeder__(:id) == to_string(TestSeeder)
+    test "derives a kebab-case id from the full module name" do
+      assert TestSeeder.__chronicle_seeder__(:id) == "cratis-chronicle-seeder-test-test-seeder"
     end
 
     test "supports explicit id" do

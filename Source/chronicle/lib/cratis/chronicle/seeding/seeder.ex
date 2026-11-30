@@ -50,9 +50,9 @@ defmodule Cratis.Chronicle.Seeding.Seeder do
 
   ## Options for `use Cratis.Chronicle.Seeding.Seeder`
 
-    * `:id` — a stable string identifier for this seeder. Defaults to the
-      module's full name. Changing this value does not affect seeding behavior,
-      as seeders are executed once per startup, not tracked by the server.
+    * `:id` — a stable string identifier for this seeder. Derived from the full module name when
+      omitted (`MyApp.Seeders.Accounts` becomes `"my-app-seeders-accounts"`); see `Cratis.Chronicle.Ids`.
+      Seeders are run once per startup, not tracked by the server, so the id can change freely.
 
   ## Registering with Cratis.Chronicle.Client
 
@@ -103,7 +103,9 @@ defmodule Cratis.Chronicle.Seeding.Seeder do
     quote bind_quoted: [opts: opts] do
       @behaviour Cratis.Chronicle.Seeding.Seeder
 
-      @chronicle_seeder_id Keyword.get(opts, :id, __MODULE__ |> to_string())
+      @chronicle_seeder_id Keyword.get_lazy(opts, :id, fn ->
+                             Cratis.Chronicle.Ids.derive(__MODULE__, :seeder)
+                           end)
 
       @before_compile Cratis.Chronicle.Seeding.Seeder
     end

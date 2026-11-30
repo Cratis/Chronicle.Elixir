@@ -50,8 +50,9 @@ defmodule Cratis.Chronicle.ReactorTest do
       assert AnotherEvent in handles
     end
 
-    test "defaults id to module name" do
-      assert TestReactor.__chronicle_reactor__(:id) == to_string(TestReactor)
+    test "derives a kebab-case id from the full module name" do
+      assert TestReactor.__chronicle_reactor__(:id) ==
+               "cratis-chronicle-reactor-test-test-reactor"
     end
 
     test "supports explicit id" do

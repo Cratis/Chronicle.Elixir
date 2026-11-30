@@ -36,11 +36,10 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
 
   ## Options for `use Cratis.Chronicle.Reactors.Reactor`
 
-    * `:id` — a stable string identifier for this reactor. Defaults to the
-      module's full name. Changing this value causes Chronicle to treat this as
-      a different reactor and will reset its observation position. A defaulted id
-      (pin it explicitly to silence this) emits a one-time warning when discovered —
-      see `Cratis.Chronicle.Discovery.DefaultedIdWarning`.
+    * `:id` — a stable string identifier. Derived from the full module name when omitted
+      (`MyApp.Reactors.Notifier` becomes `"my-app-reactors-notifier"`); see `Cratis.Chronicle.Ids`.
+      Changing it makes Chronicle treat this as a different reactor and resets its observation
+      position, so pin it when you rename or move the module.
     * `:middleware` — modules implementing `Cratis.Chronicle.Middleware` that wrap every `handle/2`
       call of this reactor (in addition to application-wide `config :cratis_chronicle, middleware:`)
     * `:once_only` — controls replay (mirrors .NET's `[OnceOnly]`). Reactors are replayable by
@@ -232,10 +231,12 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
       @on_definition Cratis.Chronicle.Observers.BatchFunctions
 
       @chronicle_reactor_batch_size Keyword.get(opts, :batch_size, [])
-      @chronicle_reactor_id Keyword.get(opts, :id, __MODULE__ |> to_string())
+      @chronicle_reactor_id Keyword.get_lazy(opts, :id, fn ->
+                              Cratis.Chronicle.Ids.derive(__MODULE__, :reactor)
+                            end)
       @chronicle_reactor_id_source if Keyword.has_key?(opts, :id),
                                      do: :explicit,
-                                     else: :module_name
+                                     else: :derived
       @chronicle_reactor_once_only Keyword.get(opts, :once_only, false)
       @chronicle_reactor_start_at_tail Keyword.get(opts, :start_at_tail, false) == true
       @chronicle_reactor_middleware Keyword.get(opts, :middleware, [])

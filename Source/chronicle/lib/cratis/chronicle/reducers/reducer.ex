@@ -42,9 +42,9 @@ defmodule Cratis.Chronicle.Reducers.Reducer do
   ## Options for `use Cratis.Chronicle.Reducers.Reducer`
 
     * `:model` — **(required)** the read model module this reducer produces.
-    * `:id` — a stable string identifier. Defaults to the module's full name. A defaulted
-      id (pin it explicitly to silence this) emits a one-time warning when discovered —
-      see `Cratis.Chronicle.Discovery.DefaultedIdWarning`.
+    * `:id` — a stable string identifier. Derived from the full module name when omitted
+      (`MyApp.Reducers.Account` becomes `"my-app-reducers-account"`); see `Cratis.Chronicle.Ids`.
+      The id keys the reducer's position, so pin it when you rename or move the module.
     * `:active` — whether Chronicle actively keeps this reducer's read model up
       to date as events are appended. Defaults to `true`. Set to `false` for a
       **passive** reducer: its read model is only computed on demand (e.g. via
@@ -175,10 +175,12 @@ defmodule Cratis.Chronicle.Reducers.Reducer do
 
       @chronicle_reducer_batch_size Keyword.get(opts, :batch_size, [])
       @chronicle_reducer_model model
-      @chronicle_reducer_id Keyword.get(opts, :id, __MODULE__ |> to_string())
+      @chronicle_reducer_id Keyword.get_lazy(opts, :id, fn ->
+                              Cratis.Chronicle.Ids.derive(__MODULE__, :reducer)
+                            end)
       @chronicle_reducer_id_source if Keyword.has_key?(opts, :id),
                                      do: :explicit,
-                                     else: :module_name
+                                     else: :derived
       @chronicle_reducer_active Keyword.get(opts, :active, true)
       @chronicle_reducer_middleware Keyword.get(opts, :middleware, [])
       @chronicle_reducer_generation_delivery Keyword.get(opts, :generation_delivery)

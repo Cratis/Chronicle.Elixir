@@ -254,7 +254,12 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       Module.register_attribute(__MODULE__, :chronicle_variant_key, [])
 
       @chronicle_field_types Keyword.get(opts, :types, [])
-      @chronicle_read_model_id Keyword.get(opts, :id, __MODULE__ |> Module.split() |> List.last())
+      @chronicle_read_model_id_source if Keyword.has_key?(opts, :id),
+                                        do: :explicit,
+                                        else: :derived
+      @chronicle_read_model_id Keyword.get_lazy(opts, :id, fn ->
+                                 Cratis.Chronicle.Ids.derive(__MODULE__, :read_model)
+                               end)
       @chronicle_read_model_passive Keyword.get(opts, :passive, false)
       @chronicle_read_model_rewindable not Keyword.get(opts, :not_rewindable, false)
       @chronicle_read_model_event_sequence Keyword.get(opts, :event_sequence, "event-log")
@@ -472,6 +477,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
     quote do
       @doc false
       def __chronicle_read_model__(:id), do: @chronicle_read_model_id
+      def __chronicle_read_model__(:id_source), do: @chronicle_read_model_id_source
 
       def __chronicle_read_model__(:from),
         do: @chronicle_projection_from |> Enum.reverse()

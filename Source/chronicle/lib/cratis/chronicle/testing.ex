@@ -128,7 +128,6 @@ defmodule Cratis.Chronicle.Testing do
              # The in-memory kernel answers no discovery queries, and there is nothing
              # registered before the spec to drift from.
              drift_policy: :ignore,
-             warn_defaulted_ids: false,
              connect_fun: connect_fun,
              disconnect_fun: disconnect_fun
            ),

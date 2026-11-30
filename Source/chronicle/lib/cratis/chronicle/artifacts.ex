@@ -216,14 +216,12 @@ defmodule Cratis.Chronicle.Artifacts do
   Builds a `Cratis.Chronicle.Discovery.Report` from the artifacts discovered in an OTP application.
 
   Additive alongside `discover/1`, which keeps returning its plain map unchanged so existing
-  callers are unaffected. `opts` accepts `:warn_defaulted_ids` (default `true`); see
-  `Cratis.Chronicle.Discovery.Report.build/1`.
+  callers are unaffected.
   """
-  @spec report(atom(), keyword()) :: Cratis.Chronicle.Discovery.Report.t()
-  def report(otp_app, opts \\ []) when is_atom(otp_app) do
+  @spec report(atom()) :: Cratis.Chronicle.Discovery.Report.t()
+  def report(otp_app) when is_atom(otp_app) do
     otp_app
     |> discover()
-    |> Map.put(:warn_defaulted_ids, Keyword.get(opts, :warn_defaulted_ids, true))
     |> Cratis.Chronicle.Discovery.Report.build()
   end
 

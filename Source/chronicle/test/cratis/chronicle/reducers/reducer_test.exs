@@ -56,8 +56,9 @@ defmodule Cratis.Chronicle.ReducerTest do
       assert MyEvent in TestReducer.__chronicle_reducer__(:handles)
     end
 
-    test "defaults id to module name" do
-      assert TestReducer.__chronicle_reducer__(:id) == to_string(TestReducer)
+    test "derives a kebab-case id from the full module name" do
+      assert TestReducer.__chronicle_reducer__(:id) ==
+               "cratis-chronicle-reducer-test-test-reducer"
     end
 
     test "defaults active to true" do

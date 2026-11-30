@@ -12,7 +12,7 @@ defmodule Cratis.Chronicle.Discovery.Report do
   `Cratis.Chronicle.Artifacts.report/1`, and by `mix chronicle.discover`.
   """
 
-  alias Cratis.Chronicle.Discovery.{Artifact, DefaultedIdWarning}
+  alias Cratis.Chronicle.Discovery.Artifact
 
   @enforce_keys [:has_run, :artifacts]
   defstruct has_run: false, artifacts: []
@@ -33,15 +33,10 @@ defmodule Cratis.Chronicle.Discovery.Report do
   `:reducers`, `:projections`, `:read_models`, `:constraints`, `:webhooks`,
   `:event_store_subscriptions`, `:seeders`, `:migrations`, `:global_handlers`, `:captures`.
   Every key is optional and defaults to `[]`.
-
-  `:warn_defaulted_ids` (default `true`) controls whether a reactor, reducer or projection
-  whose id defaults to its module name emits the one-time warning described on
-  `Cratis.Chronicle.Discovery.DefaultedIdWarning`.
   """
   @spec build(map() | keyword()) :: t()
   def build(artifacts \\ %{}) do
     artifacts = Map.new(artifacts)
-    warn? = Map.get(artifacts, :warn_defaulted_ids, true)
 
     built =
       event_type_artifacts(get(artifacts, :event_types)) ++
@@ -51,13 +46,12 @@ defmodule Cratis.Chronicle.Discovery.Report do
           :__chronicle_event_source__,
           :name
         ) ++
-        observer_artifacts(:reactor, get(artifacts, :reactors), :__chronicle_reactor__, warn?) ++
-        observer_artifacts(:reducer, get(artifacts, :reducers), :__chronicle_reducer__, warn?) ++
+        observer_artifacts(:reactor, get(artifacts, :reactors), :__chronicle_reactor__) ++
+        observer_artifacts(:reducer, get(artifacts, :reducers), :__chronicle_reducer__) ++
         observer_artifacts(
           :projection,
           get(artifacts, :projections),
-          :__chronicle_projection__,
-          warn?
+          :__chronicle_projection__
         ) ++
         simple_artifacts(
           :read_model,
@@ -175,33 +169,20 @@ defmodule Cratis.Chronicle.Discovery.Report do
         module: module,
         id: module.__chronicle_event_type__(:id),
         generation: module.__chronicle_event_type__(:generation),
-        id_source: :explicit
+        id_source: module.__chronicle_event_type__(:id_source)
       }
     end)
   end
 
-  defp observer_artifacts(kind, modules, introspection_fun, warn?) do
+  defp observer_artifacts(kind, modules, introspection_fun) do
     Enum.map(modules, fn module ->
-      id_source = id_source_of(module, introspection_fun)
-
-      if id_source == :module_name do
-        DefaultedIdWarning.warn_once(module, kind, warn?)
-      end
-
       %Artifact{
         kind: kind,
         module: module,
         id: apply(module, introspection_fun, [:id]),
-        id_source: id_source
+        id_source: apply(module, introspection_fun, [:id_source])
       }
     end)
-  end
-
-  # A module compiled against an older client has no `:id_source` clause.
-  defp id_source_of(module, introspection_fun) do
-    apply(module, introspection_fun, [:id_source])
-  rescue
-    FunctionClauseError -> :explicit
   end
 
   defp simple_artifacts(kind, modules, introspection_fun, id_key) do

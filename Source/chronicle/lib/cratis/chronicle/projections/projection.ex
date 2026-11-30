@@ -37,10 +37,10 @@ defmodule Cratis.Chronicle.Projections.Projection do
   ## Options
 
     * `:model` — **(required)** the read model module this projection writes into.
-    * `:id` — identifier string for this projection. Defaults to the last segment
-      of the module name (e.g. `"AccountSummaryProjection"`). A defaulted id (pin it
-      explicitly to silence this) emits a one-time warning when discovered — see
-      `Cratis.Chronicle.Discovery.DefaultedIdWarning`.
+    * `:id` — identifier string for this projection. Derived from the full module name when
+      omitted (`MyApp.Projections.AccountSummary` becomes `"my-app-projections-account-summary"`);
+      see `Cratis.Chronicle.Ids`. The id keys the projection's position, so pin it when you
+      rename or move the module.
     * `:passive` — when `true`, the projection does not actively observe events and
       never writes to a materialized sink; its read model is resolved on demand via
       immediate projection when looked up by id. Defaults to `false`.
@@ -100,10 +100,12 @@ defmodule Cratis.Chronicle.Projections.Projection do
       Module.register_attribute(__MODULE__, :chronicle_variant_key, [])
 
       @chronicle_projection_model Keyword.fetch!(opts, :model)
-      @chronicle_projection_id Keyword.get(opts, :id, __MODULE__ |> Module.split() |> List.last())
+      @chronicle_projection_id Keyword.get_lazy(opts, :id, fn ->
+                                 Cratis.Chronicle.Ids.derive(__MODULE__, :projection)
+                               end)
       @chronicle_projection_id_source if Keyword.has_key?(opts, :id),
                                         do: :explicit,
-                                        else: :module_name
+                                        else: :derived
       @chronicle_projection_passive Keyword.get(opts, :passive, false)
       @chronicle_projection_rewindable not Keyword.get(opts, :not_rewindable, false)
       @chronicle_projection_event_sequence Keyword.get(opts, :event_sequence, "event-log")

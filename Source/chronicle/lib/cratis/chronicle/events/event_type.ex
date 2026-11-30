@@ -54,7 +54,9 @@ defmodule Cratis.Chronicle.Events.EventType do
 
   ## Options
 
-    * `:id` — the stable event type identifier (required, unless `:generation_for` is given)
+    * `:id` — the stable event type identifier. Derived from the last module segment when omitted
+      (`MyApp.Events.AccountOpened` becomes `"account-opened"`); see `Cratis.Chronicle.Ids`. It is
+      stored with every event, so pin it when you rename the module.
     * `:generation` — the generation number (default `1`; required when `:generation_for` is
       given)
     * `:generation_for` — marks this module as a **previous generation** of the event type
@@ -146,6 +148,7 @@ defmodule Cratis.Chronicle.Events.EventType do
               key ::
                 :id
                 | :generation
+                | :id_source
                 | :generation_for
                 | :constraints
                 | :pii
@@ -172,10 +175,12 @@ defmodule Cratis.Chronicle.Events.EventType do
               "(the generation this module represents)"
     end
 
-    unless generation_for || explicit_id do
-      # Preserve the original KeyError shape for the plain, non-generation_for case.
-      Keyword.fetch!(opts, :id)
-    end
+    id_source = if generation_for || explicit_id, do: :explicit, else: :derived
+
+    explicit_id =
+      if generation_for,
+        do: nil,
+        else: explicit_id || Cratis.Chronicle.Ids.derive(__CALLER__.module, :event_type)
 
     generation = Keyword.get(opts, :generation, 1)
     field_types = Keyword.get(opts, :types, [])
@@ -211,6 +216,7 @@ defmodule Cratis.Chronicle.Events.EventType do
       import Cratis.Chronicle.Confidentiality, only: [encrypted: 1, encrypted: 2, encrypted: 3]
 
       @chronicle_event_type_explicit_id unquote(explicit_id)
+      @chronicle_event_type_id_source unquote(id_source)
       @chronicle_event_type_generation_for unquote(generation_for)
       @chronicle_event_type_generation unquote(generation)
       @chronicle_field_types unquote(field_types)
@@ -257,6 +263,7 @@ defmodule Cratis.Chronicle.Events.EventType do
       @impl Cratis.Chronicle.Events.EventType
       def __chronicle_event_type__(:id), do: @chronicle_event_type_id
       def __chronicle_event_type__(:generation), do: @chronicle_event_type_generation
+      def __chronicle_event_type__(:id_source), do: @chronicle_event_type_id_source
       def __chronicle_event_type__(:generation_for), do: @chronicle_event_type_generation_for
 
       def __chronicle_event_type__(:constraints) do

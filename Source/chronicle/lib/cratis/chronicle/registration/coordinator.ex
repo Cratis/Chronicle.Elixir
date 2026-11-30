@@ -379,10 +379,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
         reactors: state.reactors,
         reducers: state.reducers,
         projections: state.projections,
-        read_models: state.read_models,
-        # The drift check itself is not where a defaulted id should be warned about again —
-        # client startup already did that when it built its own discovery report.
-        warn_defaulted_ids: false
+        read_models: state.read_models
       })
 
     state.drift_detect_fun.(channel, report,

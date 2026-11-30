@@ -4,8 +4,6 @@
 defmodule Cratis.Chronicle.Discovery.ReportTest do
   use ExUnit.Case, async: false
 
-  import ExUnit.CaptureLog
-
   alias Cratis.Chronicle.Discovery.Report
 
   defmodule SomeEvent do
@@ -32,12 +30,6 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
-  end
-
-  defmodule LegacyReactor do
-    # Shaped like a module compiled by an older client: no :id_source introspection clause.
-    def __chronicle_reactor__(:id), do: "legacy-reactor"
-    def __chronicle_reactor__(:handles), do: []
   end
 
   defmodule NamedReducer do
@@ -81,37 +73,30 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
     end
 
     test "builds reactor artifacts, tagging id_source" do
-      report = Report.build(%{reactors: [DefaultedReactor], warn_defaulted_ids: false})
+      report = Report.build(%{reactors: [DefaultedReactor]})
       assert [artifact] = Report.of_kind(report, :reactor)
-      assert artifact.id == to_string(DefaultedReactor)
-      assert artifact.id_source == :module_name
-    end
-
-    test "falls back to :explicit for a module compiled without an :id_source clause" do
-      report = Report.build(%{reactors: [LegacyReactor], warn_defaulted_ids: false})
-      assert [artifact] = Report.of_kind(report, :reactor)
-      assert artifact.id == "legacy-reactor"
-      assert artifact.id_source == :explicit
+      assert artifact.id == "cratis-chronicle-discovery-report-test-defaulted-reactor"
+      assert artifact.id_source == :derived
     end
 
     test "builds reducer artifacts, tagging an explicit id_source" do
-      report = Report.build(%{reducers: [NamedReducer], warn_defaulted_ids: false})
+      report = Report.build(%{reducers: [NamedReducer]})
       assert [artifact] = Report.of_kind(report, :reducer)
       assert artifact.id == "named-reducer"
       assert artifact.id_source == :explicit
     end
 
     test "builds declarative projection artifacts" do
-      report = Report.build(%{projections: [DeclarativeProjection], warn_defaulted_ids: false})
+      report = Report.build(%{projections: [DeclarativeProjection]})
       assert [artifact] = Report.of_kind(report, :projection)
-      assert artifact.id == "DeclarativeProjection"
-      assert artifact.id_source == :module_name
+      assert artifact.id == "cratis-chronicle-discovery-report-test-declarative-projection"
+      assert artifact.id_source == :derived
     end
 
     test "builds read model artifacts" do
       report = Report.build(%{read_models: [SomeReadModel]})
       assert [artifact] = Report.of_kind(report, :read_model)
-      assert artifact.id == "SomeReadModel"
+      assert artifact.id == "some-read-model"
     end
 
     test "builds one artifact per constraint definition name" do
@@ -143,54 +128,6 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
       assert report.artifacts == []
       assert Report.format(report) =~ "not run"
       assert Report.summary(report) == "not run"
-    end
-  end
-
-  describe "defaulted id warning" do
-    test "warns once per module even across repeated report builds" do
-      defmodule WarnOnceReactor do
-        use Cratis.Chronicle.Reactors.Reactor
-
-        @handles Cratis.Chronicle.Discovery.ReportTest.SomeEvent
-
-        @impl true
-        def handle(%Cratis.Chronicle.Discovery.ReportTest.SomeEvent{}, _context), do: :ok
-      end
-
-      log =
-        capture_log(fn ->
-          Report.build(%{reactors: [WarnOnceReactor]})
-          Report.build(%{reactors: [WarnOnceReactor]})
-        end)
-
-      assert Regex.scan(~r/has no explicit :id/, log) |> length() == 1
-    end
-
-    test "warn_defaulted_ids: false suppresses the warning" do
-      defmodule SuppressedReactor do
-        use Cratis.Chronicle.Reactors.Reactor
-
-        @handles Cratis.Chronicle.Discovery.ReportTest.SomeEvent
-
-        @impl true
-        def handle(%Cratis.Chronicle.Discovery.ReportTest.SomeEvent{}, _context), do: :ok
-      end
-
-      log =
-        capture_log(fn ->
-          Report.build(%{reactors: [SuppressedReactor], warn_defaulted_ids: false})
-        end)
-
-      refute log =~ "has no explicit :id"
-    end
-
-    test "an explicit id never warns" do
-      log =
-        capture_log(fn ->
-          Report.build(%{reducers: [NamedReducer]})
-        end)
-
-      refute log =~ "has no explicit :id"
     end
   end
 end
