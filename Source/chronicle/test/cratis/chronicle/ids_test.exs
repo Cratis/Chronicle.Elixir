@@ -39,6 +39,33 @@ defmodule Cratis.Chronicle.IdsTest do
     end
   end
 
+  describe "check_unique!/1" do
+    defmodule Billing.Created do
+      use Cratis.Chronicle.Events.EventType
+      schema(do: field(:amount, :integer))
+    end
+
+    defmodule Orders.Created do
+      use Cratis.Chronicle.Events.EventType
+      schema(do: field(:amount, :integer))
+    end
+
+    defmodule PinnedCreated do
+      use Cratis.Chronicle.Events.EventType, id: "created"
+      schema(do: field(:amount, :integer))
+    end
+
+    test "refuses two event types that derive the same id" do
+      assert_raise ArgumentError, ~r/same id "created"/, fn ->
+        Ids.check_unique!(event_types: [Billing.Created, Orders.Created])
+      end
+    end
+
+    test "leaves an id given explicitly to the event type's own generations and owners" do
+      assert :ok = Ids.check_unique!(event_types: [Billing.Created, PinnedCreated])
+    end
+  end
+
   describe "an event type without an id" do
     defmodule AccountOpened do
       use Cratis.Chronicle.Events.EventType

@@ -117,8 +117,10 @@ defmodule Cratis.Chronicle.Projections.Definition do
   the same name: for the whole projection, or for the given `fields` only.
   """
   @spec no_auto_map(t(), [atom()] | :all) :: t()
-  def no_auto_map(%__MODULE__{} = definition, fields \\ :all),
-    do: append(definition, :no_auto_map, fields)
+  def no_auto_map(%__MODULE__{} = definition, fields \\ :all) do
+    root_only!(definition, "no_auto_map")
+    append(definition, :no_auto_map, fields)
+  end
 
   @doc """
   Declares a child collection `name`: a list on the read model that grows, changes and shrinks as
@@ -170,21 +172,49 @@ defmodule Cratis.Chronicle.Projections.Definition do
   variant's own key property.
   """
   @spec variant_of(t(), module(), keyword()) :: t()
-  def variant_of(%__MODULE__{} = definition, identity, opts),
-    do: %{definition | variant_identity: identity, variant_key: Keyword.fetch!(opts, :key)}
+  def variant_of(%__MODULE__{} = definition, identity, opts) do
+    root_only!(definition, "variant_of")
+    %{definition | variant_identity: identity, variant_key: Keyword.fetch!(opts, :key)}
+  end
 
   @doc """
   Names an event that may create or resurrect this variant. Every other event the variant
   projects from becomes an update-only join. `:key` defaults to `:event_source_id`.
   """
   @spec enters_on(t(), module(), keyword()) :: t()
-  def enters_on(%__MODULE__{} = definition, event, opts \\ []),
-    do: append(definition, :enters_on, {event, opts})
+  def enters_on(%__MODULE__{} = definition, event, opts \\ []) do
+    root_only!(definition, "enters_on")
+    append(definition, :enters_on, {event, opts})
+  end
+
+  @doc """
+  Whether `definition` maps anything: a read model whose `define/1` adds nothing registers no
+  projection.
+  """
+  @spec mappings?(t()) :: boolean()
+  def mappings?(%__MODULE__{} = definition),
+    do: %{definition | model: nil, scope: :root} != %__MODULE__{}
 
   @doc false
-  # The definition `module` declares with `define/1` for `model`, or an empty one.
+  # The definition `module` declares with `define/1` for `model`, or an empty one. It is built
+  # once per compiled version of the module: registration reads it many times, and `define/1`
+  # must give the definition that was checked when the module compiled.
   @spec of(module(), module() | nil) :: t()
   def of(module, model) do
+    key = {__MODULE__, module, model, module.module_info(:md5)}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        definition = build(module, model)
+        :persistent_term.put(key, definition)
+        definition
+
+      definition ->
+        definition
+    end
+  end
+
+  defp build(module, model) do
     if function_exported?(module, :define, 1) do
       case module.define(new(model)) do
         %__MODULE__{} = definition ->
@@ -205,7 +235,7 @@ defmodule Cratis.Chronicle.Projections.Definition do
   # every mapped property and child collection against the read model's fields.
   @spec check!(Macro.Env.t(), module() | nil) :: :ok
   def check!(env, model) do
-    definition = of(env.module, model)
+    definition = build(env.module, model)
 
     if model && function_exported?(model, :__struct__, 0) do
       fields = model.__struct__() |> Map.keys() |> List.delete(:__struct__)
@@ -230,6 +260,13 @@ defmodule Cratis.Chronicle.Projections.Definition do
   end
 
   defp append(definition, key, entry), do: Map.update!(definition, key, &(&1 ++ [entry]))
+
+  defp root_only!(%__MODULE__{scope: :root}, _function), do: :ok
+
+  defp root_only!(%__MODULE__{}, function) do
+    raise ArgumentError,
+          "#{function} applies to the whole projection and cannot be used inside children"
+  end
 
   # The declarations of a child collection, in the shape `Cratis.Chronicle.Projections.Children`
   # builds the kernel's children definition from.

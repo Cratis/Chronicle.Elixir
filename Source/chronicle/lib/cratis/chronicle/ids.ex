@@ -100,6 +100,56 @@ defmodule Cratis.Chronicle.Ids do
   def legacy(module, kind) when kind in [:read_model, :projection, :webhook],
     do: module |> Module.split() |> List.last()
 
+  @doc """
+  Raises when two artifacts would register under the same id: two reactors, reducers or
+  projections (they share one observer namespace), two read models (one container each), or two
+  event types whose ids were both derived, such as `MyApp.Billing.Created` and
+  `MyApp.Orders.Created`.
+
+  Takes the artifact modules by kind, as the client holds them.
+  """
+  @spec check_unique!(keyword([module()])) :: :ok
+  def check_unique!(artifacts) do
+    observers =
+      for {kind, introspection} <- [
+            reactors: :__chronicle_reactor__,
+            reducers: :__chronicle_reducer__,
+            projections: :__chronicle_projection__
+          ],
+          module <- Keyword.get(artifacts, kind, []),
+          do: {apply(module, introspection, [:id]), module}
+
+    read_models =
+      for module <- Keyword.get(artifacts, :read_models, []),
+          do: {module.__chronicle_read_model__(:id), module}
+
+    event_types =
+      for module <- Keyword.get(artifacts, :event_types, []),
+          module.__chronicle_event_type__(:id_source) == :derived,
+          do: {module.__chronicle_event_type__(:id), module}
+
+    Enum.each(
+      [{"observers", observers}, {"read models", read_models}, {"event types", event_types}],
+      fn {what, entries} -> reject_duplicates!(what, entries) end
+    )
+  end
+
+  defp reject_duplicates!(what, entries) do
+    entries
+    |> Enum.uniq()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.find(fn {_id, modules} -> length(modules) > 1 end)
+    |> case do
+      nil ->
+        :ok
+
+      {id, modules} ->
+        raise ArgumentError,
+              "#{Enum.map_join(modules, " and ", &inspect/1)} are #{what} with the same id " <>
+                "#{inspect(id)}. Give one of them its own id with `id:`"
+    end
+  end
+
   defp format(segments, :pascal), do: Enum.join(segments, ".")
 
   defp format(segments, :kebab), do: segments |> Enum.map(&words/1) |> Enum.join("-")

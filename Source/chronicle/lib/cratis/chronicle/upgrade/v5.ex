@@ -55,29 +55,71 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
         {Sourceror.patch_string(source, patches), notices}
 
       {:error, _} ->
-        {source, []}
+        notices =
+          if String.contains?(source, "Chronicle"),
+            do: ["could not be parsed, so it was not rewritten; upgrade it by hand"],
+            else: []
+
+        {source, notices}
     end
   end
 
-  # Every defmodule with the statements of its body, innermost modules included.
-  defp modules(ast) do
-    {_, found} =
-      Macro.prewalk(ast, [], fn
-        {:defmodule, _, [{:__aliases__, _, parts}, [{_do, body}]]} = node, acc ->
-          {node, [{parts, statements(body)} | acc]}
+  # Every defmodule with its full name and the statements of its body, nested modules included:
+  # `defmodule Inner` inside `defmodule MyApp.Outer` is `MyApp.Outer.Inner`, as Elixir names it.
+  defp modules(ast, prefix \\ [])
 
-        node, acc ->
-          {node, acc}
-      end)
+  defp modules({:defmodule, _, [{:__aliases__, _, parts}, [{_do, body}]]}, prefix) do
+    name = prefix ++ parts
+    [{name, statements(body)} | modules(body, name)]
+  end
 
-    Enum.reverse(found)
+  defp modules({_form, _meta, args}, prefix) when is_list(args),
+    do: Enum.flat_map(args, &modules(&1, prefix))
+
+  defp modules(list, prefix) when is_list(list), do: Enum.flat_map(list, &modules(&1, prefix))
+  defp modules({left, right}, prefix), do: modules(left, prefix) ++ modules(right, prefix)
+  defp modules(_node, _prefix), do: []
+
+  # The aliases a module declares, as short name => full alias parts.
+  defp aliases(stmts) do
+    Enum.reduce(stmts, %{}, fn
+      {:alias, _, [{:__aliases__, _, parts}]}, acc ->
+        Map.put(acc, List.last(parts), parts)
+
+      {:alias, _, [{:__aliases__, _, parts}, opts]}, acc when is_list(opts) ->
+        case Enum.find(opts, fn {key, _} -> key_name(key) == :as end) do
+          {_, {:__aliases__, _, [as]}} -> Map.put(acc, as, parts)
+          _ -> Map.put(acc, List.last(parts), parts)
+        end
+
+      {:alias, _, [{{:., _, [{:__aliases__, _, base}, :{}]}, _, children}]}, acc ->
+        Enum.reduce(children, acc, fn
+          {:__aliases__, _, parts}, acc -> Map.put(acc, List.last(parts), base ++ parts)
+          _, acc -> acc
+        end)
+
+      _, acc ->
+        acc
+    end)
+  end
+
+  defp resolve([first | rest] = parts, aliases) do
+    case Map.fetch(aliases, first) do
+      {:ok, full} -> full ++ rest
+      :error -> parts
+    end
   end
 
   defp statements({:__block__, _, stmts}) when is_list(stmts), do: stmts
   defp statements(stmt), do: [stmt]
 
   defp module_patches({parts, stmts}, source, opts) do
-    uses = for {:use, _, [{:__aliases__, _, alias} | _]} = node <- stmts, do: {alias, node}
+    aliases = aliases(stmts)
+    opts = Keyword.put(opts, :aliases, aliases)
+
+    uses =
+      for {:use, _, [{:__aliases__, _, alias} | _]} = node <- stmts,
+          do: {resolve(alias, aliases), node}
 
     Enum.reduce(uses, {[], []}, fn {alias, use_node}, {patches, notices} ->
       {p, n} = use_patches(alias, use_node, parts, stmts, source, opts)
@@ -104,7 +146,9 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
   defp use_patches(alias, use_node, parts, stmts, source, opts) do
     case Map.fetch(@observers, alias) do
       {:ok, kind} ->
-        {handles, notices} = handles_patches(kind, stmts, source)
+        {handles, notices} =
+          handles_patches(kind, stmts, source, Keyword.fetch!(opts, :aliases))
+
         {id_patches, id_notices} = id_patches(kind, use_node, parts, opts)
 
         projection =
@@ -280,10 +324,10 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
   # handled events were ever delivered, so it matches what it matched before. Without a
   # catch-all clause to carry them, an unmatched @handles is kept, with a notice, so compilation
   # fails on it.
-  defp handles_patches(kind, stmts, source) when kind in [:reactor, :reducer] do
+  defp handles_patches(kind, stmts, source, aliases) when kind in [:reactor, :reducer] do
     handles = for {:@, _, [{:handles, _, [event]}]} = node <- stmts, do: {event, node}
-    matched = matched_events(stmts)
-    unmatched = for {event, _} <- handles, last_segment(event) not in matched, do: event
+    matched = matched_events(stmts, aliases)
+    unmatched = for {event, _} <- handles, full_alias(event, aliases) not in matched, do: event
     catch_alls = for clause <- stmts, catch_all?(clause), do: clause
     removals = Enum.map(handles, fn {_, node} -> remove_lines(node) end)
 
@@ -306,7 +350,7 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
     end
   end
 
-  defp handles_patches(_kind, _stmts, _source), do: {[], []}
+  defp handles_patches(_kind, _stmts, _source, _aliases), do: {[], []}
 
   @per_event [:handle, :handle_replay, :reduce]
 
@@ -332,13 +376,16 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
 
     {name, _, [{variable, _, _} | rest]} = call
 
+    # A catch-all named `event_type` would otherwise be matched against itself.
+    type = if variable == :event_type, do: "handled_type", else: "event_type"
+
     pattern =
       if String.starts_with?(Atom.to_string(variable), "_"),
-        do: "%event_type{}",
-        else: "%event_type{} = #{variable}"
+        do: "%#{type}{}",
+        else: "%#{type}{} = #{variable}"
 
     args = Enum.join([pattern | Enum.map(rest, &slice(source, &1))], ", ")
-    membership = "event_type in [#{events}]"
+    membership = "#{type} in [#{events}]"
     guard = if guard, do: "(#{guard}) and #{membership}", else: membership
 
     %{range: Sourceror.get_range(head), change: "#{name}(#{args}) when #{guard}"}
@@ -346,43 +393,41 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
 
   # The last alias segment of every struct the first argument of a per-event clause matches,
   # directly or through an `event_type in [...]` guard.
-  defp matched_events(stmts) do
+  defp matched_events(stmts, aliases) do
     for {:def, _, [head | _]} <- stmts,
         {name, _, [first | _]} <- [without_guard(head)],
         name in @per_event,
-        segment <- struct_segments(first) ++ guard_segments(head),
-        do: segment
+        event <- struct_events(first) ++ guard_events(head),
+        do: full_alias(event, aliases)
   end
+
+  defp full_alias({:__aliases__, _, parts}, aliases), do: resolve(parts, aliases)
+  defp full_alias(_node, _aliases), do: nil
 
   defp without_guard({:when, _, [head | _]}), do: head
   defp without_guard(head), do: head
 
-  defp guard_segments({:when, _, [_head, guard]}) do
-    {_, segments} =
+  defp guard_events({:when, _, [_head, guard]}) do
+    {_, events} =
       Macro.prewalk(guard, [], fn
         {:in, _, [_, {:__block__, _, [list]}]} = node, acc when is_list(list) ->
-          {node, acc ++ Enum.map(list, &last_segment/1)}
+          {node, acc ++ list}
 
         {:in, _, [_, list]} = node, acc when is_list(list) ->
-          {node, acc ++ Enum.map(list, &last_segment/1)}
+          {node, acc ++ list}
 
         node, acc ->
           {node, acc}
       end)
 
-    segments
+    events
   end
 
-  defp guard_segments(_head), do: []
+  defp guard_events(_head), do: []
 
-  defp struct_segments({:=, _, [left, right]}),
-    do: struct_segments(left) ++ struct_segments(right)
-
-  defp struct_segments({:%, _, [struct, _]}), do: [last_segment(struct)]
-  defp struct_segments(_), do: []
-
-  defp last_segment({:__aliases__, _, parts}), do: List.last(parts)
-  defp last_segment(_), do: nil
+  defp struct_events({:=, _, [left, right]}), do: struct_events(left) ++ struct_events(right)
+  defp struct_events({:%, _, [struct, _]}), do: [struct]
+  defp struct_events(_), do: []
 
   # --- schema ----------------------------------------------------------------------------
 

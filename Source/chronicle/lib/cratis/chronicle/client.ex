@@ -342,6 +342,17 @@ defmodule Cratis.Chronicle.Client do
     reducers = Enum.uniq(Keyword.get(opts, :reducers, []) ++ discovered.reducers)
     read_models = Enum.uniq(Keyword.get(opts, :read_models, []) ++ discovered.read_models)
     projections = Enum.uniq(Keyword.get(opts, :projections, []) ++ discovered.projections)
+
+    # Two artifacts under one id would share a position, a container or an event type; that is
+    # refused before anything connects.
+    Cratis.Chronicle.Ids.check_unique!(
+      reactors: reactors,
+      reducers: reducers,
+      projections: projections,
+      read_models: read_models,
+      event_types: event_types
+    )
+
     graphs = Enum.uniq(Keyword.get(opts, :graphs, []) ++ discovered.graphs)
 
     global_handlers =

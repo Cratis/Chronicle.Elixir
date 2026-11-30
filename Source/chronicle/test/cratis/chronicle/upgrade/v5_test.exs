@@ -67,6 +67,42 @@ defmodule Cratis.Chronicle.Upgrade.V5Test do
     refute output =~ "@handles"
   end
 
+  test "pins the full name of a nested module, and reads a use through an alias" do
+    source = """
+    defmodule MyApp.Reactors do
+      defmodule Notifier do
+        alias Cratis.Chronicle.Reactors.Reactor
+        use Reactor
+      end
+    end
+    """
+
+    assert rewrite(source) =~ ~s(use Reactor, id: "Elixir.MyApp.Reactors.Notifier")
+  end
+
+  test "matches @handles to clauses by their full alias, not their last segment" do
+    source = """
+    defmodule MyApp.Shipper do
+      use Cratis.Chronicle.Reactors.Reactor, id: "shipper"
+
+      alias MyApp.Shipping.OrderPlaced
+
+      @handles MyApp.Billing.OrderPlaced
+
+      def handle(%OrderPlaced{}, _context), do: :ok
+      def handle(event_type, _context), do: event_type
+    end
+    """
+
+    output = rewrite(source)
+
+    refute output =~ "@handles"
+
+    assert output =~
+             "def handle(%handled_type{} = event_type, _context) when handled_type in " <>
+               "[MyApp.Billing.OrderPlaced]"
+  end
+
   test "drops an explicit id equal to the derived one" do
     source = """
     defmodule MyApp.Spectrum.Forward do

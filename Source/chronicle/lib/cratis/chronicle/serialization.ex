@@ -151,6 +151,10 @@ defmodule Cratis.Chronicle.Serialization do
 
   defp cast(value, :map, _default, _style), do: value
 
+  # Only a name of the declared values becomes an atom; anything else stays the stored string.
+  defp cast(value, {:enum, values}, _default, _style) when is_binary(value),
+    do: Enum.find(values, value, &(Atom.to_string(&1) == value))
+
   defp cast(value, {:map, type}, _default, style) when is_map(value),
     do: Map.new(value, fn {key, item} -> {key, cast(item, type, nil, style)} end)
 

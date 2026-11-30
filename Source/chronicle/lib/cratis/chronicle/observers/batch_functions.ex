@@ -63,10 +63,23 @@ defmodule Cratis.Chronicle.Observers.BatchFunctions do
 
   def event_types_of({:%, _, [{variable, _, context}, _fields]}, guards, env)
       when is_atom(variable) and is_atom(context) do
-    guards
-    |> Enum.flat_map(&memberships(&1, variable))
-    |> Enum.map(&Macro.expand(&1, env))
-    |> Enum.filter(&is_atom/1)
+    events =
+      guards
+      |> Enum.flat_map(&memberships(&1, variable))
+      |> Enum.map(&Macro.expand(&1, env))
+      |> Enum.filter(&is_atom/1)
+
+    if events == [] and Enum.any?(guards, &mentions?(&1, variable)) do
+      raise CompileError,
+        file: env.file,
+        line: env.line,
+        description:
+          "#{inspect(env.module)}: the events of a %#{variable}{} clause are read from a " <>
+            "`#{variable} in [EventA, EventB]` guard with a literal list, joined with `and` if " <>
+            "the guard has more; this guard has none, so the clause would handle no event"
+    end
+
+    events
   end
 
   def event_types_of({:%, _, [struct, _fields]}, _guards, env) do
@@ -86,6 +99,16 @@ defmodule Cratis.Chronicle.Observers.BatchFunctions do
     do: modules
 
   defp memberships(_guard, _variable), do: []
+
+  defp mentions?(guard, variable) do
+    {_, found?} =
+      Macro.prewalk(guard, false, fn
+        {^variable, _, context} = node, _ when is_atom(context) -> {node, true}
+        node, found? -> {node, found?}
+      end)
+
+    found?
+  end
 
   @doc false
   # The event types of the per-event clauses in the order they were defined, each once.

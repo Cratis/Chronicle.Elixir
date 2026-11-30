@@ -231,6 +231,8 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
 
   defp typed_schema(:map, _default, _key_transform), do: %{"type" => "object"}
 
+  defp typed_schema({:enum, _values}, _default, _key_transform), do: %{"type" => "string"}
+
   defp typed_schema({:map, type}, _default, key_transform),
     do: %{"type" => "object", "additionalProperties" => typed_schema(type, nil, key_transform)}
 

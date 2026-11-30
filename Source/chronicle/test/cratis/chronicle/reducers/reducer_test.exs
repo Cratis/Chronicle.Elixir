@@ -128,6 +128,19 @@ defmodule Cratis.Chronicle.ReducerTest do
       assert GuardedReducer.__chronicle_reducer__(:handles) == [MyEvent, OtherEvent]
     end
 
+    test "refuses a %type{} guard it cannot read the events from" do
+      assert_raise CompileError, ~r/literal list/, fn ->
+        defmodule UnreadableGuard do
+          use Cratis.Chronicle.Reducers.Reducer, model: Cratis.Chronicle.ReducerTest.MyReadModel
+
+          @events [Cratis.Chronicle.ReducerTest.MyEvent]
+
+          @impl true
+          def reduce(%type{}, model, _context) when type in @events, do: model
+        end
+      end
+    end
+
     test "refuses @handles, which 5.0 removed" do
       error =
         assert_raise CompileError, fn ->

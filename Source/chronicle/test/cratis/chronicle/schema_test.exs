@@ -67,6 +67,20 @@ defmodule Cratis.Chronicle.SchemaTest do
     assert decoded.placed_at == ~U[2026-01-01 00:00:00Z]
   end
 
+  defmodule Article do
+    use Cratis.Chronicle.Schema
+
+    schema do
+      field :status, {:enum, [:draft, :published]}
+    end
+  end
+
+  test "decodes an enum field back to its atom, and only to one of its values" do
+    assert Serialization.decode(Article, ~s({"status":"published"})).status == :published
+    assert Serialization.decode(Article, ~s({"status":"deleted"})).status == "deleted"
+    assert Serialization.to_json(%Article{status: :draft}) == ~s({"status":"draft"})
+  end
+
   test "refuses an event type without a schema" do
     assert_raise CompileError, ~r/declares its fields with schema do/, fn ->
       defmodule NoSchema do

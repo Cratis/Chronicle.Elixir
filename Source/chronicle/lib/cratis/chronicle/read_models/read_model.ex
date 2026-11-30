@@ -324,7 +324,8 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       def __chronicle_read_model__(:subject), do: @chronicle_subject
 
       def __chronicle_read_model__(:has_projection?),
-        do: function_exported?(__MODULE__, :define, 1)
+        do:
+          Cratis.Chronicle.Projections.Definition.mappings?(__chronicle_read_model__(:definition))
 
       def __chronicle_read_model__(:definition),
         do: Cratis.Chronicle.Projections.Definition.of(__MODULE__, __MODULE__)

@@ -31,6 +31,7 @@ defmodule Cratis.Chronicle.Schema do
   | `:boolean` | `false` | boolean |
   | `:datetime`, `:naive_datetime`, `:date`, `:time` | `nil` | ISO 8601 string |
   | `:map`, `{:map, type}` | `%{}` | object, keys are data |
+  | `{:enum, [:draft, :published]}` | `nil` | the atom's name as a string |
   | `{:list, type}` | `[]` | array |
   | a `Cratis.Chronicle.Concept` | the concept's own default | its wrapped value |
   | another struct module | `nil` | object |
@@ -75,7 +76,7 @@ defmodule Cratis.Chronicle.Schema do
   ]
 
   @typedoc "A field type. See the module documentation."
-  @type type :: atom() | {:list, type()} | {:map, type()}
+  @type type :: atom() | {:list, type()} | {:map, type()} | {:enum, [atom()]}
 
   @doc false
   defmacro __using__(_opts) do
@@ -171,6 +172,7 @@ defmodule Cratis.Chronicle.Schema do
   defp typespec(:date), do: quote(do: Date.t() | nil)
   defp typespec(:time), do: quote(do: Time.t() | nil)
   defp typespec(:map), do: quote(do: map())
+  defp typespec({:enum, _values}), do: quote(do: atom() | nil)
   defp typespec({:map, type}), do: quote(do: %{optional(String.t()) => unquote(typespec(type))})
   defp typespec({:list, type}), do: quote(do: [unquote(typespec(type))])
   defp typespec({:__aliases__, _, _} = module), do: quote(do: unquote(module).t() | nil)
@@ -196,7 +198,7 @@ defmodule Cratis.Chronicle.Schema do
     unless valid_type?(type) do
       raise ArgumentError,
             "#{inspect(module)}.#{name}: #{inspect(type)} is not a schema type. Use one of " <>
-              "#{inspect(@primitives)}, {:list, type}, {:map, type} or a struct module"
+              "#{inspect(@primitives)}, {:list, type}, {:map, type}, {:enum, [atoms]} or a struct module"
     end
 
     unknown = Keyword.keys(opts) -- [:default, :pii, :encrypted]
@@ -242,6 +244,10 @@ defmodule Cratis.Chronicle.Schema do
   def valid_type?(type) when type in @primitives, do: true
   def valid_type?({:list, type}), do: valid_type?(type)
   def valid_type?({:map, type}), do: valid_type?(type)
+
+  def valid_type?({:enum, [_ | _] = values}),
+    do: Enum.all?(values, &(is_atom(&1) and not is_nil(&1) and not is_boolean(&1)))
+
   def valid_type?(module) when is_atom(module), do: struct_module?(module)
   def valid_type?(_type), do: false
 
@@ -261,6 +267,7 @@ defmodule Cratis.Chronicle.Schema do
   defp default(:float), do: 0.0
   defp default(:boolean), do: false
   defp default(type) when type in [:datetime, :naive_datetime, :date, :time], do: nil
+  defp default({:enum, _values}), do: nil
   defp default(:map), do: %{}
   defp default({:map, _type}), do: %{}
   defp default({:list, _type}), do: []
