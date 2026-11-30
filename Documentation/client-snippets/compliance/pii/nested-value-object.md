@@ -4,9 +4,14 @@ defmodule MyApp.Compliance.Pii.DateOfBirth do
   pii()
 end
 
-# The concept sits one level down, inside a plain (non-concept) value object.
+# The concept sits one level down, inside a value object that is not a concept.
 defmodule MyApp.Compliance.Pii.VerifiedDateOfBirth do
-  defstruct date_of_birth: %MyApp.Compliance.Pii.DateOfBirth{}, verified_by: ""
+  use Cratis.Chronicle.Schema
+
+  schema do
+    field :date_of_birth, MyApp.Compliance.Pii.DateOfBirth
+    field :verified_by, :string
+  end
 end
 
 # Chronicle still finds it: dateOfBirth.dateOfBirth is encrypted, verifiedBy is not.

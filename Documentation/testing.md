@@ -193,15 +193,15 @@ event source, decoded into `Cratis.Chronicle.Events.AppendedEvent` structs.
 ## Evaluating a projection read model in memory
 
 `Cratis.Chronicle.Testing.Projections` evaluates the supported subset of a
-`Cratis.Chronicle.ReadModels.ReadModel`'s embedded declarations — `from/2` (`:set`,
+`Cratis.Chronicle.ReadModels.ReadModel`'s `define/1` projection — `from/3` (`:set`,
 `:set_once`, `:add`, `:subtract`, `:count`, `:increment`, `:decrement`, `:remove`,
-`:clear`, auto-map) and `removed_with/2` — against a single event, without a kernel.
+`:clear`, auto-map), `clear_with/4` and `removed_with/3` — against a single event, without a kernel.
 Dictionary entries keyed by `{:event_content, property}` are evaluated; keys and
 values that need the event context (`{:event_context, _}`, `{:caused_by, _}`) raise
 `Cratis.Chronicle.Testing.UnsupportedProjectionOperation`, because `apply_event/4` has no
 event context:
 
-`join/2`, `children/2`, `from_every/1` and `removed_with_join/2` need the
+`join/3`, `children/3,4`, `from_every/2` and `removed_with_join/3` need the
 server-side projection engine and raise
 `Cratis.Chronicle.Testing.UnsupportedProjectionOperation` — use
 `Cratis.Chronicle.Testing.Integration` against a real kernel for those.

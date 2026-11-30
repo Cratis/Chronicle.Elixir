@@ -89,12 +89,12 @@ defmodule Cratis.Chronicle.Ids do
   The id 4.x derived for `module` as an artifact of `kind`, when it declared none.
 
   Upgrades use it to pin the id an existing artifact is stored under. Event types had no
-  derived id in 4.x, so they return `nil`.
+  derived id in 4.x, and a seeder's id is not stored, so they return `nil`.
   """
   @spec legacy(module(), kind()) :: String.t() | nil
-  def legacy(_module, :event_type), do: nil
+  def legacy(_module, kind) when kind in [:event_type, :seeder], do: nil
 
-  def legacy(module, kind) when kind in [:reactor, :reducer, :seeder, :event_store_subscription],
+  def legacy(module, kind) when kind in [:reactor, :reducer, :event_store_subscription],
     do: to_string(module)
 
   def legacy(module, kind) when kind in [:read_model, :projection, :webhook],

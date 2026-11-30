@@ -52,7 +52,12 @@ defmodule Cratis.Chronicle do
 
       defmodule MyApp.Events.AccountOpened do
         use Cratis.Chronicle.Events.EventType, id: "account-opened-v1"
-        defstruct account_id: "", owner_name: "", initial_balance: 0
+
+        schema do
+          field :account_id, :string
+          field :owner_name, :string
+          field :initial_balance, :integer
+        end
       end
 
   ## Appending Events

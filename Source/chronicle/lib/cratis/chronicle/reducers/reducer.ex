@@ -11,10 +11,10 @@ defmodule Cratis.Chronicle.Reducers.Reducer do
 
   ## Defining a reducer
 
-  Use `Cratis.Chronicle.Reducers.Reducer` in a module, declare which events it handles with
-  implement the `reduce/3` callback with one clause per event type. The event types the reducer
-  folds are read from the `%Event{}` pattern of each clause's first argument; a catch-all clause
-  (`_event`) folds nothing of its own. `initial/1`, when defined, is the model the first event of
+  Use `Cratis.Chronicle.Reducers.Reducer` in a module and implement the `reduce/3` callback with
+  one clause per event type. The event types the reducer folds are read from the `%Event{}`
+  pattern of each clause's first argument, or from a `%type{}` pattern guarded by
+  `type in [EventA, EventB]`; a catch-all clause (`_event`) folds nothing of its own. `initial/1`, when defined, is the model the first event of
   an event source is reduced into, instead of `nil`.
 
       defmodule MyApp.Reducers.AccountReducer do

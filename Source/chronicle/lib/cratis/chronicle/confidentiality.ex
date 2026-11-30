@@ -32,9 +32,11 @@ defmodule Cratis.Chronicle.Confidentiality do
 
       defmodule MyApp.Events.PartnerIntegrationConfigured do
         use Cratis.Chronicle.Events.EventType, id: "partner-integration-configured"
-        defstruct [:partner_name, :api_key]
 
-        encrypted :api_key, :subject, "Partner API key"
+        schema do
+          field :partner_name, :string
+          field :api_key, :string, encrypted: {:subject, "Partner API key"}
+        end
       end
 
   Each marked field is exposed through the module's

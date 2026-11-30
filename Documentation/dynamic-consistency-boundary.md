@@ -74,7 +74,7 @@ case Cratis.Chronicle.ReadModels.DecisionReads.admit(MyApp.ReadModels.Seat) do
 end
 ```
 
-A model with a `join/2`, `removed_with_join/2`, `children/2`, or `from_every/1` declaration is
+A model whose `define/1` uses `join/3`, `removed_with_join/3`, `children/3,4` or `from_every/2` is
 refused — see `Cratis.Chronicle.ReadModels.DecisionReadRefused` for every refusal reason. `get/2` and
 `get_detached/2` raise that exception directly rather than returning the refusal as a value,
 since a refused shape is a programming error to fix, not a runtime outcome to branch on.

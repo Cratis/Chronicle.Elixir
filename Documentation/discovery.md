@@ -26,7 +26,7 @@ Chronicle discovery report:
   reactors (1): notification-reactor
   reducers (1): account-reducer
   projections (0)
-  read models (1): AccountSummary
+  read models (1): account-summary
   constraints (0)
   webhooks (0)
   event store subscriptions (0)
@@ -48,23 +48,19 @@ Cratis.Chronicle.Discovery.Report.count_of(report, :reactor)
 `mix chronicle.discover --otp-app my_app` prints the same report from the command line — see
 below.
 
-## Defaulted ids are a rename hazard
+## Ids are persisted
 
-A reactor, reducer or declarative projection with no explicit `:id` defaults it to the module
-name (see [Reactors](./reactors.md#pinning-the-id), [Reducers](./reducers.md#pinning-the-id),
-[Projections](./projections.md#pinning-the-id)). Renaming or moving that module then changes its
-id, and Chronicle treats it as a different artifact — its observation position silently resets.
+An artifact without `id:` gets one derived from its module name: event types, read models and
+webhooks from the last module segment, and reactors, reducers, projections, seeders and event
+store subscriptions from the full module path (see `Cratis.Chronicle.Ids`). Chronicle stores that
+id: an event type's id with every event, an observer's id with its observation position, and a
+read model's id as its container name. Renaming or moving a module changes a derived id, and
+Chronicle treats the artifact as a different one. Pin the id with `id:` before you rename or move
+the module (see [Reactors](./reactors.md#pinning-the-id),
+[Reducers](./reducers.md#pinning-the-id), [Projections](./projections.md#pinning-the-id)).
 
-Discovery warns about this once per module, for the life of the BEAM node (not once per client
-start, so it doesn't repeat every time the report is rebuilt):
-
-```text
-[warning] MyApp.Reactors.NotificationReactor has no explicit :id and defaults to its module
-name. Renaming or moving this module will silently reset its observation position. Pin the id
-with `use Cratis.Chronicle.Reactors.Reactor, id: "...", ...`.
-```
-
-Pass `warn_defaulted_ids: false` to `Cratis.Chronicle.Client` to suppress it.
+`mix chronicle.ids --otp-app my_app` lists every event type, read model, reactor, reducer and
+projection with the id it registers under, whether that id is pinned, and the id it would derive.
 
 ## Artifact identity drift
 

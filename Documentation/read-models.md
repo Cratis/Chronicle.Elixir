@@ -188,13 +188,17 @@ changing that read model first. See [Dynamic Consistency Boundary](./dynamic-con
 
 ## Map fields and nested structs
 
-A field whose default is a plain map (`parameters: %{}`) is registered as an object, its keys kept
-exactly as you wrote them. Nested structs keep their multi-word field names. Fields that default to
-`nil`, or hold a list of structs, are declared with `types:`:
+A read model declares its fields in a `schema` block. A `:map` field is registered as an object, its
+keys kept exactly as you wrote them. Nested structs keep their multi-word field names. A nested
+struct, or a list of them, is declared by its module:
 
 ```elixir
-use Cratis.Chronicle.ReadModels.ReadModel,
-  types: [lines: {:list, MyApp.OrderLine}, address: MyApp.Address, labels: :map]
+schema do
+  field :lines, {:list, MyApp.OrderLine}
+  field :address, MyApp.Address
+  field :labels, :map
+end
 ```
 
-See `Cratis.Chronicle.Serialization`.
+The types and their defaults are listed in `Cratis.Chronicle.Schema`. See
+`Cratis.Chronicle.Serialization` for how stored values decode back into structs.

@@ -22,9 +22,13 @@ use Cratis.Chronicle.Events.EventType,
   tags: ["billing"],            # tags every append of this event carries
   tombstone: true,              # the last event of an event source's life
   public: true,                 # visible to other event stores' subscriptions
-  compensation_for: MyApp.Events.CustomerRegisteredInError,
-  types: [addresses: {:list, MyApp.Address}]
+  compensation_for: MyApp.Events.CustomerRegisteredInError
 ```
+
+`id:` is optional. Without it the id is derived from the last module segment, kebab-case by
+default: `MyApp.Events.CustomerRegistered` becomes `"customer-registered"` (see
+`Cratis.Chronicle.Ids`). The id is stored with every event, so pin it with `id:` before you rename
+the module.
 
 `subject:` resolves the data subject of an append from the event itself, so the right erasure key
 protects the PII even when the person is not the event source. An explicit `subject:` option on the
@@ -89,5 +93,7 @@ coordinator. `Cratis.Chronicle.Events.EventTypes.validate/2` returns `:ok | {:er
 
 Event payloads are written with camelCase field names at every depth, and the schema is generated
 the same way, so a nested struct's `series_name` arrives as `seriesName`. A plain map field
-(`parameters: %{}`) is an object whose keys are *data* and are never transformed. Declare
-fields that default to `nil` or hold lists of structs with `types:`. See `Cratis.Chronicle.Serialization`.
+(`field :parameters, :map`) is an object whose keys are *data* and are never transformed. Declare
+each field with its type in the `schema` block, including nested structs (`field :address,
+MyApp.Address`) and lists of them (`field :addresses, {:list, MyApp.Address}`). See
+`Cratis.Chronicle.Schema` and `Cratis.Chronicle.Serialization`.

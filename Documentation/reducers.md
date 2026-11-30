@@ -11,6 +11,32 @@ Reducers are shared Chronicle read-model behavior. Use the shared reducer docs f
 - [Reducer event processing](/chronicle/reducers/event-processing/)
 - [Elixir client setup](./get-started.md)
 
+## Handled events and the initial model
+
+A reducer handles the events its `reduce/3` clauses match. A clause that matches `%Event{}`
+handles that event; a clause that matches `%type{}` with the guard `when type in [EventA, EventB]`
+handles those events. A bare catch-all clause (`_event`) handles nothing of its own.
+
+The first event of an event source is reduced into `nil`. Define the optional `initial/1` to start
+from a model instead; it receives the event context:
+
+```elixir
+defmodule MyApp.Reducers.AccountReducer do
+  use Cratis.Chronicle.Reducers.Reducer, model: MyApp.ReadModels.Account
+
+  @impl true
+  def initial(context), do: %MyApp.ReadModels.Account{id: context.event_source_id, balance: 0}
+
+  @impl true
+  def reduce(%MyApp.Events.MoneyDeposited{amount: amount}, account, _context),
+    do: %{account | balance: account.balance + amount}
+
+  def reduce(%type{} = event, account, _context)
+      when type in [MyApp.Events.MoneyWithdrawn, MyApp.Events.FeeCharged],
+      do: %{account | balance: account.balance - event.amount}
+end
+```
+
 ## Reducing in batches
 
 Chronicle delivers a page of read models (event sources) at a time, on every path. A reducer with
@@ -42,8 +68,8 @@ end
 
 A batch function returns the next read model, `nil` to remove it, `{:defer, retry_after_ms}` to
 have the event source delivered again after the delay, or `{:error, reason}` (or raises) to fail
-it. A failed or deferred event source writes no state. A reducer either has `reduce/3` with
-`@handles` or one batch function, never both, and the reducer refuses to start otherwise. A
+it. A failed or deferred event source writes no state. A reducer either has `reduce/3` clauses or
+one batch function, never both, and the reducer refuses to start otherwise. A
 Chronicle server before 19.122 cannot defer: the event source fails with
 `Cratis.Chronicle.Observers.DeferralNotSupportedByKernel` instead.
 
@@ -69,17 +95,16 @@ end
 
 ## Pinning the id
 
-`use Cratis.Chronicle.Reducers.Reducer` defaults the reducer's id to its full module name. Renaming
-or moving the module then changes that id, and Chronicle treats it as a *different* reducer —
-its read model observation position resets. Pin the id explicitly so the module can be renamed
-or moved freely:
+`use Cratis.Chronicle.Reducers.Reducer` derives the reducer's id from its full module path:
+`MyApp.Reducers.AccountReducer` becomes `"my-app-reducers-account-reducer"`. Renaming or moving the
+module then changes that id, and Chronicle treats it as a *different* reducer: its read model
+observation position resets. Pin the id explicitly so the module can be renamed or moved freely:
 
 ```elixir
 use Cratis.Chronicle.Reducers.Reducer, id: "account-reducer", model: MyApp.ReadModels.AccountInfo
 ```
 
-A reducer relying on the module-name default gets a one-time warning (per module, for the life
-of the BEAM node) from [discovery](./discovery.md), naming the module and showing this fix. See
+`mix chronicle.ids --otp-app my_app` lists each reducer's id and whether it is pinned. See
 [Discovery and artifact identity drift](./discovery.md).
 
 ## Replay lifecycle hooks

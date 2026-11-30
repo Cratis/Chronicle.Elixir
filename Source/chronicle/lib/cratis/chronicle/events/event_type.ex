@@ -14,7 +14,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.UserRegistered do
         use Cratis.Chronicle.Events.EventType, id: "user-registered-v1"
-        defstruct [:email]
+
+        schema do
+          field :email, :string
+        end
 
         @unique :email
         unique_event_type()
@@ -22,7 +25,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.UserDeleted do
         use Cratis.Chronicle.Events.EventType, id: "user-deleted-v1"
-        defstruct [:email]
+
+        schema do
+          field :email, :string
+        end
 
         @remove_constraint "email"
       end
@@ -31,14 +37,24 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.AccountOpened do
         use Cratis.Chronicle.Events.EventType, id: "account-opened-v1"
-        defstruct account_id: "", owner_name: "", initial_balance: 0
+
+        schema do
+          field :account_id, :string
+          field :owner_name, :string
+          field :initial_balance, :integer
+        end
       end
 
   With an explicit generation:
 
       defmodule MyApp.Events.FundsDeposited do
         use Cratis.Chronicle.Events.EventType, id: "funds-deposited", generation: 2
-        defstruct account_id: "", amount: 0, currency: ""
+
+        schema do
+          field :account_id, :string
+          field :amount, :integer
+          field :currency, :string
+        end
       end
 
   ## Introspection
@@ -67,7 +83,11 @@ defmodule Cratis.Chronicle.Events.EventType do
 
           defmodule MyApp.Events.AccountOpenedV1 do
             use Cratis.Chronicle.Events.EventType, generation_for: MyApp.Events.AccountOpened, generation: 1
-            defstruct account_id: "", owner_name: ""
+
+            schema do
+              field :account_id, :string
+              field :owner_name, :string
+            end
           end
     * `:subject` — the field holding the event's data subject, the person whose PII the event
       carries (`subject: :customer_id`). It is resolved on append unless an explicit `:subject`
@@ -80,13 +100,9 @@ defmodule Cratis.Chronicle.Events.EventType do
       subscriptions (mirrors `[Public]`)
     * `:compensation_for` — the event type module this event compensates for
       (mirrors `[CompensationFor<T>]`)
-    * `:types` — type hints for nested fields; see `Cratis.Chronicle.Serialization`
-
-  When you append an event, the client encodes its fields as camelCase JSON:
-  `owner_name` is stored as `ownerName`. Give every field a typed default, such
-  as `initial_balance: 0`; the JSON schema Chronicle validates appends against is
-  generated from the defaults, and a `nil` default registers the field as a
-  string.
+  The fields are declared with `schema`; see `Cratis.Chronicle.Schema`. When you append an event,
+  the client encodes its fields as camelCase JSON: `owner_name` is stored as `ownerName`. The
+  JSON schema Chronicle validates appends against is generated from the field types.
   """
 
   @doc """
@@ -430,7 +446,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.PeriodClosed do
         use Cratis.Chronicle.Events.EventType, id: "period-closed"
-        defstruct period: ""
+
+        schema do
+          field :period, :string
+        end
 
         closes_stream event_stream_id_from: :period, reopened_by: [MyApp.Events.PeriodReopened]
       end
@@ -463,7 +482,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.MappingVersionRemoved do
         use Cratis.Chronicle.Events.EventType, id: "mapping-version-removed"
-        defstruct [:version_id]
+
+        schema do
+          field :version_id, :string
+        end
 
         remove_constraint("UniqueMappingVersionId", properties: [:version_id])
       end

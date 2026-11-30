@@ -66,7 +66,7 @@ The client requires Elixir 1.18 or later and uses `grpc ~> 1.0`, Mint 1.11 or la
 
 ## Define an event
 
-An event is a struct that uses `Cratis.Chronicle.Events.EventType`. The `id:` option is required and is the event type's stable identity, so pick it once and never change it.
+An event is a module that uses `Cratis.Chronicle.Events.EventType` and declares its fields in a `schema` block. The `id:` option is the event type's stable identity, stored with every event, so pick it once and never change it. Without `id:`, the id is derived from the last module segment (`AccountOpened` becomes `"account-opened"`) and changes when you rename the module.
 
 ```elixir
 # lib/my_app/events/account_opened.ex
@@ -80,11 +80,11 @@ defmodule MyApp.Events.AccountOpened do
 end
 ```
 
-Give every field a default of the type it holds. The client generates the JSON schema Chronicle validates appends against from these defaults. A field declared as `defstruct [:balance]` has a `nil` default, is registered as a string, and appending an integer to it fails with a schema violation.
+Give every field a type. The client generates the JSON schema Chronicle validates appends against from the field types, and each type has a default, such as `0` for `:integer`. `Cratis.Chronicle.Schema` lists the types and their defaults.
 
 ## Define a read model
 
-A read model is a struct that uses `Cratis.Chronicle.ReadModels.ReadModel`. Its `from/2` declarations become a projection that runs inside Chronicle, so you don't write any update code yourself.
+A read model is a module that uses `Cratis.Chronicle.ReadModels.ReadModel` and declares its fields in a `schema` block. Its `define/1` returns a projection, built with `from/3` and the other projection functions, that runs inside Chronicle, so you don't write any update code yourself.
 
 ```elixir
 # lib/my_app/read_models/account.ex

@@ -97,18 +97,17 @@ and the reactor catches up from the beginning.
 
 ## Pinning the id
 
-`use Cratis.Chronicle.Reactors.Reactor` defaults the reactor's id to its full module name. Renaming
-or moving the module then changes that id, and Chronicle treats it as a *different* reactor —
-its observation position resets, replaying events the previous name had already handled.
-Pin the id explicitly so the module can be renamed or moved freely:
+`use Cratis.Chronicle.Reactors.Reactor` derives the reactor's id from its full module path:
+`MyApp.Reactors.OrderNotifier` becomes `"my-app-reactors-order-notifier"`. Renaming or moving the
+module then changes that id, and Chronicle treats it as a *different* reactor: its observation
+position resets and it handles every event again, side effects included. Pin the id explicitly
+so the module can be renamed or moved freely:
 
 ```elixir
 use Cratis.Chronicle.Reactors.Reactor, id: "order-notifier"
 ```
 
-A reactor relying on the module-name default gets a one-time warning (per module, for the life
-of the BEAM node) from [discovery](./discovery.md), naming the module and showing this fix. Pass
-`warn_defaulted_ids: false` to `Cratis.Chronicle.Client` to suppress it. See
+`mix chronicle.ids --otp-app my_app` lists each reactor's id and whether it is pinned. See
 [Discovery and artifact identity drift](./discovery.md).
 
 ## Delivery identity
@@ -236,8 +235,8 @@ namespace, the partitions and event count of the page, its first and last sequen
 deadline, and `origin` - `:live`, `:catch_up`, `:replay` or `:retry`.
 
 Each event type reaches exactly one function. The reactor refuses to start when an event type is
-observed by two batch functions, or observed by a batch function and also declared with
-`@handles`, when `@observes` precedes `handle/2` or `handle_replay/2`, or when a batch function
+observed by two batch functions, or observed by a batch function and also matched by a
+`handle/2` clause, when `@observes` precedes `handle/2` or `handle_replay/2`, or when a batch function
 does not take `(batch, context)`. Each refusal raises an exception from `Cratis.Chronicle.Observers`.
 
 Order is kept per function: each function sees its events in sequence order, and so in order

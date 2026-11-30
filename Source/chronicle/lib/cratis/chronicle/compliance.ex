@@ -16,10 +16,12 @@ defmodule Cratis.Chronicle.Compliance do
 
       defmodule MyApp.Events.CustomerRegistered do
         use Cratis.Chronicle.Events.EventType, id: "customer-registered"
-        defstruct [:customer_id, :email, :full_name]
 
-        pii :email, "Customer email address"
-        pii :full_name
+        schema do
+          field :customer_id, :string
+          field :email, :string, pii: "Customer email address"
+          field :full_name, :string, pii: true
+        end
       end
 
   Each marked field is exposed through the module's `__chronicle_pii__/0`
@@ -72,11 +74,13 @@ defmodule Cratis.Chronicle.Compliance do
       defmodule MyApp.ReadModels.Customer do
         use Cratis.Chronicle.ReadModels.ReadModel
 
-        defstruct customer_id: nil, email: "", full_name: ""
+        schema do
+          field :customer_id, :string
+          field :email, :string, pii: true
+          field :full_name, :string, pii: true
+        end
 
         subject :customer_id
-        pii :email
-        pii :full_name
       end
   """
   defmacro subject(field) do
