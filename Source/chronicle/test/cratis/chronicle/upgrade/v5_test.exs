@@ -87,6 +87,27 @@ defmodule Cratis.Chronicle.Upgrade.V5Test do
     assert rewrite(source, pin_ids: false) == source
   end
 
+  test "gives a catch-all clause the events @handles declared" do
+    source = """
+    defmodule MyApp.ModelReducer do
+      use Cratis.Chronicle.Reducers.Reducer, model: MyApp.Model, id: "model"
+
+      @handles MyApp.ModelDefined
+      @handles MyApp.SlotAdded
+
+      def reduce(%MyApp.ModelDefined{}, _model, _context), do: %MyApp.Model{}
+      def reduce(event, model, _context) when is_map(model), do: MyApp.evolve(event, model)
+    end
+    """
+
+    assert {output, []} = V5.rewrite(source)
+    refute output =~ "@handles"
+
+    assert output =~
+             "def reduce(%event_type{} = event, model, _context) when (is_map(model)) and " <>
+               "event_type in [MyApp.ModelDefined, MyApp.SlotAdded]"
+  end
+
   test "keeps an @handles no clause matches, with a notice" do
     source = """
     defmodule MyApp.Notifier do
@@ -94,7 +115,7 @@ defmodule Cratis.Chronicle.Upgrade.V5Test do
 
       @handles MyApp.BookReturned
 
-      def handle(_event, _context), do: :ok
+      def handle(%MyApp.Other{}, _context), do: :ok
     end
     """
 

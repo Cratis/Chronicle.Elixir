@@ -56,7 +56,8 @@ defmodule Cratis.Chronicle.MixProject do
       {:telemetry, "~> 1.0"},
       {:opentelemetry_api, "~> 1.4"},
       {:jason, "~> 1.4"},
-      {:igniter, "~> 0.6", optional: true},
+      # Backs mix chronicle.upgrade, which rewrites source; never needed at runtime.
+      {:sourceror, "~> 1.4", runtime: false},
       {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
     ]
   end

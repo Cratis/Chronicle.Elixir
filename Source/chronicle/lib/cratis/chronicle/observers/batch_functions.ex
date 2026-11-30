@@ -32,43 +32,60 @@ defmodule Cratis.Chronicle.Observers.BatchFunctions do
 
   @doc false
   def __on_definition__(env, kind, name, args, guards, body) do
-    record_per_event(env, kind, name, args)
+    record_per_event(env, kind, name, args, guards)
     record_batch(env, kind, name, args, guards, body)
   end
 
-  # The per-event callback of each observer kind; the event type of each clause is read from the
+  # The per-event callback of each observer kind; the event types of each clause are read from the
   # struct pattern of its first argument.
   @per_event_callbacks %{reactor: [handle: 2, handle_replay: 2], reducer: [reduce: 3]}
 
-  defp record_per_event(env, :def, name, [event | _] = args) do
+  defp record_per_event(env, :def, name, [event | _] = args, guards) do
     observer = Module.get_attribute(env.module, :chronicle_observer_kind)
 
     if {name, length(args)} in Map.get(@per_event_callbacks, observer, []) and
          Module.get_attribute(env.module, :observes) == [] do
-      case event_type_of(event, env) do
-        nil -> :ok
-        event_type -> Module.put_attribute(env.module, :chronicle_per_event, event_type)
-      end
+      event
+      |> event_types_of(guards, env)
+      |> Enum.each(&Module.put_attribute(env.module, :chronicle_per_event, &1))
     end
   end
 
-  defp record_per_event(_env, _kind, _name, _args), do: :ok
+  defp record_per_event(_env, _kind, _name, _args, _guards), do: :ok
 
   @doc false
-  # The event struct a clause's first argument matches, or nil for a catch-all clause such as
-  # `_event` or `%_{}`, which handles no event type of its own.
-  @spec event_type_of(Macro.t(), Macro.Env.t()) :: module() | nil
-  def event_type_of({:=, _, [left, right]}, env),
-    do: event_type_of(left, env) || event_type_of(right, env)
+  # The event structs a clause's first argument matches: `%Event{}`, or `%type{}` with a
+  # `type in [EventA, EventB]` guard. A catch-all clause such as `_event` or a `%type{}` without
+  # that guard handles no event type of its own.
+  @spec event_types_of(Macro.t(), [Macro.t()], Macro.Env.t()) :: [module()]
+  def event_types_of({:=, _, [left, right]}, guards, env),
+    do: event_types_of(left, guards, env) ++ event_types_of(right, guards, env)
 
-  def event_type_of({:%, _, [struct, _fields]}, env) do
+  def event_types_of({:%, _, [{variable, _, context}, _fields]}, guards, env)
+      when is_atom(variable) and is_atom(context) do
+    guards
+    |> Enum.flat_map(&memberships(&1, variable))
+    |> Enum.map(&Macro.expand(&1, env))
+    |> Enum.filter(&is_atom/1)
+  end
+
+  def event_types_of({:%, _, [struct, _fields]}, _guards, env) do
     case Macro.expand(struct, env) do
-      module when is_atom(module) -> module
-      _variable -> nil
+      module when is_atom(module) -> [module]
+      _ -> []
     end
   end
 
-  def event_type_of(_pattern, _env), do: nil
+  def event_types_of(_pattern, _guards, _env), do: []
+
+  # The modules of `variable in [...]` inside a guard, also when joined with `and`.
+  defp memberships({:and, _, [left, right]}, variable),
+    do: memberships(left, variable) ++ memberships(right, variable)
+
+  defp memberships({:in, _, [{variable, _, _}, modules]}, variable) when is_list(modules),
+    do: modules
+
+  defp memberships(_guard, _variable), do: []
 
   @doc false
   # The event types of the per-event clauses in the order they were defined, each once.

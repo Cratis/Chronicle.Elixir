@@ -113,6 +113,21 @@ defmodule Cratis.Chronicle.ReducerTest do
       assert InferringReducer.__chronicle_reducer__(:handles) == [MyEvent, OtherEvent]
     end
 
+    defmodule GuardedReducer do
+      use Cratis.Chronicle.Reducers.Reducer, model: Cratis.Chronicle.ReducerTest.MyReadModel
+
+      alias Cratis.Chronicle.ReducerTest.MyEvent
+
+      @impl true
+      def reduce(%event_type{} = _event, model, _context)
+          when is_map(model) and event_type in [MyEvent, OtherEvent],
+          do: model
+    end
+
+    test "reads the events of a %type{} pattern from its `type in [...]` guard" do
+      assert GuardedReducer.__chronicle_reducer__(:handles) == [MyEvent, OtherEvent]
+    end
+
     test "refuses @handles, which 5.0 removed" do
       error =
         assert_raise CompileError, fn ->
