@@ -218,6 +218,8 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
         opts = List.first(args) || []
         new_opts = Enum.reduce(edits, opts, fn {:use_opts, fun}, acc -> fun.(acc) end)
         new_args = if new_opts == [], do: [], else: [new_opts]
+        # The comments around the `use` stay in the source; rendering them again would repeat them.
+        meta = Keyword.drop(meta, [:leading_comments, :trailing_comments])
         text = Sourceror.to_string({:use, meta, [alias | new_args]})
         [%{range: Sourceror.get_range(use_node), change: text} | others]
     end
