@@ -2,7 +2,10 @@
 defmodule MyApp.Events.DecEventContextUserAction do
   use Cratis.Chronicle.Events.EventType, id: "dec-event-context-user-action"
 
-  defstruct [:user_id, :action_type]
+  schema do
+    field :user_id, :string
+    field :action_type, :string
+  end
 end
 
 defmodule MyApp.Projections.DecEventContextAuditTrailProjection do

@@ -2,7 +2,8 @@
 defmodule MyApp.Events.ExplicitIdOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "explicit-id-order-placed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Reactors.SendWelcomeEmail do

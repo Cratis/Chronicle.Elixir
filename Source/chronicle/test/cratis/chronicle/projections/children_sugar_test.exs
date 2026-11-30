@@ -8,33 +8,53 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
 
   defmodule EntryAdded do
     use Cratis.Chronicle.Events.EventType, id: "children-sugar-entry-added"
-    defstruct entry_id: "", name: ""
+
+    schema do
+      field :entry_id, :string
+      field :name, :string
+    end
   end
 
   defmodule EntryRemoved do
     use Cratis.Chronicle.Events.EventType, id: "children-sugar-entry-removed"
-    defstruct entry_id: ""
+
+    schema do
+      field :entry_id, :string
+    end
   end
 
   defmodule EntryArchivedElsewhere do
     use Cratis.Chronicle.Events.EventType, id: "children-sugar-entry-archived-elsewhere"
-    defstruct archived_entry_id: ""
+
+    schema do
+      field :archived_entry_id, :string
+    end
   end
 
   defmodule EntryTagged do
     use Cratis.Chronicle.Events.EventType, id: "children-sugar-entry-tagged"
-    defstruct entry_id: "", tag: ""
+
+    schema do
+      field :entry_id, :string
+      field :tag, :string
+    end
   end
 
   defmodule DiscountRemoved do
     use Cratis.Chronicle.Events.EventType, id: "children-sugar-discount-removed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OneLineLedger do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct ledger_id: "", entries: [], discount_code: "discount"
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, :string}
+      field :discount_code, :string, default: "discount"
+    end
 
     children(:entries,
       from: EntryAdded,
@@ -49,7 +69,10 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
   defmodule RemovedWithJoinLedger do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct ledger_id: "", entries: []
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, :string}
+    end
 
     children :entries, identified_by: :entry_id do
       from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
@@ -60,7 +83,10 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
   defmodule ChildJoinDefaultOn do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct ledger_id: "", entries: []
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, :string}
+    end
 
     children :entries, identified_by: :entry_id do
       from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
@@ -151,7 +177,11 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
     test "warns, but does not raise, when an explicit on disagrees with identified_by" do
       defmodule WarnOnMismatch do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct ledger_id: "", entries: []
+
+        schema do
+          field :ledger_id, :string
+          field :entries, {:list, :string}
+        end
 
         children :entries, identified_by: :entry_id do
           from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id, name: :name])
@@ -174,7 +204,10 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
         Code.eval_string("""
         defmodule Cratis.Chronicle.Projections.ChildrenSugarTest.MissingOn do
           use Cratis.Chronicle.ReadModels.ReadModel
-          defstruct ledger_id: "", tag: ""
+          schema do
+            field :ledger_id, :string
+            field :tag, :string
+          end
 
           join(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryTagged, set: [tag: :tag])
         end
@@ -187,7 +220,10 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
         Code.eval_string("""
         defmodule Cratis.Chronicle.Projections.ChildrenSugarTest.DuplicateTarget do
           use Cratis.Chronicle.ReadModels.ReadModel
-          defstruct ledger_id: "", name: ""
+          schema do
+            field :ledger_id, :string
+            field :name, :string
+          end
 
           from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded,
             set: [name: :name],
@@ -203,7 +239,9 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
         Code.eval_string("""
         defmodule Cratis.Chronicle.Projections.ChildrenSugarTest.UnknownTarget do
           use Cratis.Chronicle.ReadModels.ReadModel
-          defstruct ledger_id: ""
+          schema do
+            field :ledger_id, :string
+          end
 
           from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded,
             set: [not_a_field: :name]
@@ -218,7 +256,9 @@ defmodule Cratis.Chronicle.Projections.ChildrenSugarTest do
         Code.eval_string("""
         defmodule Cratis.Chronicle.Projections.ChildrenSugarTest.UnknownChildrenName do
           use Cratis.Chronicle.ReadModels.ReadModel
-          defstruct ledger_id: ""
+          schema do
+            field :ledger_id, :string
+          end
 
           children :not_a_field, identified_by: :entry_id do
             from(Cratis.Chronicle.Projections.ChildrenSugarTest.EntryAdded, set: [])

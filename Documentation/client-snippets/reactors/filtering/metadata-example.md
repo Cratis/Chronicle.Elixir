@@ -2,7 +2,9 @@
 defmodule ReactorsFilteringOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "reactors-filtering-order-placed"
 
-  defstruct [:total_amount]
+  schema do
+    field :total_amount, :string
+  end
 end
 
 defmodule ReactorsFilteringMetadataExampleService do

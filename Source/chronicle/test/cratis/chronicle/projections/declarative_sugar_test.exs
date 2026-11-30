@@ -8,22 +8,36 @@ defmodule Cratis.Chronicle.Projections.DeclarativeSugarTest do
 
   defmodule EntryAdded do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-entry-added"
-    defstruct entry_id: "", name: ""
+
+    schema do
+      field :entry_id, :string
+      field :name, :string
+    end
   end
 
   defmodule EntryArchivedElsewhere do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-entry-archived-elsewhere"
-    defstruct archived_entry_id: ""
+
+    schema do
+      field :archived_entry_id, :string
+    end
   end
 
   defmodule DiscountRemoved do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-discount-removed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LedgerReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct ledger_id: "", entries: [], discount_code: "discount"
+
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, :string}
+      field :discount_code, :string, default: "discount"
+    end
   end
 
   defmodule LedgerProjection do

@@ -4,6 +4,8 @@ defmodule MyApp.Events.TaggingByStakeholderExample do
     id: "tagging-by-stakeholder-example",
     tags: ["Customer", "Operations", "Finance", "Support", "Executive"]
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 ```

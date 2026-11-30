@@ -21,9 +21,12 @@ the .NET `[ChildrenFrom<T>]`. It works in `use Cratis.Chronicle.ReadModels.ReadM
 
 ```elixir
 defmodule MyApp.ReadModels.Basket do
-  use Cratis.Chronicle.ReadModels.ReadModel, types: [items: {:list, MyApp.ReadModels.BasketItem}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct basket_id: "", items: []
+  schema do
+    field :basket_id, :string
+    field :items, {:list, MyApp.ReadModels.BasketItem}
+  end
 
   from MyApp.Events.BasketCreated, set: [basket_id: :event_source_id]
 

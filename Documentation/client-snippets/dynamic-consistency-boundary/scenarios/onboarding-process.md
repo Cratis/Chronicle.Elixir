@@ -2,20 +2,25 @@
 defmodule MyApp.Events.OnboardingStarted do
   use Cratis.Chronicle.Events.EventType, id: "onboarding-started"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.OnboardingIdentityChecked do
   use Cratis.Chronicle.Events.EventType, id: "onboarding-identity-checked"
 
-  defstruct [:method]
+  schema do
+    field :method, :string
+  end
 end
 
 # Appending this event closes the customer's Onboarding stream in the same step.
 defmodule MyApp.Events.OnboardingCompleted do
   use Cratis.Chronicle.Events.EventType, id: "onboarding-completed"
 
-  defstruct []
+  schema do
+  end
 
   closes_stream()
 end

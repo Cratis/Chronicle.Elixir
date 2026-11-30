@@ -8,27 +8,40 @@ defmodule Cratis.Chronicle.Events.EventTypeValidationTest do
 
   defmodule OpenedA do
     use Cratis.Chronicle.Events.EventType, id: "validation-opened", generation: 1
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OpenedB do
     use Cratis.Chronicle.Events.EventType, id: "validation-opened", generation: 1
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OpenedV2 do
     use Cratis.Chronicle.Events.EventType, id: "validation-opened", generation: 2
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OtherMigrationV1 do
     use Cratis.Chronicle.Events.EventType, id: "validation-other", generation: 1
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OtherMigrationV2 do
     use Cratis.Chronicle.Events.EventType, id: "validation-other", generation: 2
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OtherMigration do

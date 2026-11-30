@@ -12,7 +12,9 @@ defmodule Cratis.Chronicle.Testing.CaseTest do
 
   defmodule PingEvent do
     use Cratis.Chronicle.Events.EventType, id: "case-ping"
-    defstruct []
+
+    schema do
+    end
   end
 
   test "injects a ready-to-use client into the test context", %{chronicle: client} do

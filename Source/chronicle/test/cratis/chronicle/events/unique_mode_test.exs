@@ -8,13 +8,21 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
 
   defmodule Default do
     use Cratis.Chronicle.Events.EventType, id: "mode-default"
-    defstruct email: ""
+
+    schema do
+      field :email, :string
+    end
+
     unique(:email)
   end
 
   defmodule PerValue do
     use Cratis.Chronicle.Events.EventType, id: "mode-per-value"
-    defstruct code: ""
+
+    schema do
+      field :code, :string
+    end
+
     unique(:code, mode: :per_value)
   end
 
@@ -41,7 +49,9 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
       compile_warnings("""
       defmodule Cratis.Chronicle.Events.UniqueModeTest.BadMode do
         use Cratis.Chronicle.Events.EventType, id: "mode-bad"
-        defstruct code: ""
+        schema do
+          field :code, :string
+        end
         unique(:code, mode: :sideways)
       end
       """)
@@ -59,7 +69,9 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
       compile_warnings("""
       defmodule Cratis.Chronicle.Events.UniqueModeTest.BadOption do
         use Cratis.Chronicle.Events.EventType, id: "mode-bad-option"
-        defstruct code: ""
+        schema do
+          field :code, :string
+        end
         unique(:code, not_a_real_option: true)
       end
       """)
@@ -73,7 +85,9 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
       compile_warnings("""
       defmodule Cratis.Chronicle.Events.UniqueModeTest.BadScope do
         use Cratis.Chronicle.Events.EventType, id: "mode-bad-scope"
-        defstruct code: ""
+        schema do
+          field :code, :string
+        end
         unique(:code, scope: :sideways)
       end
       """)
@@ -86,7 +100,8 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
       compile_warnings("""
       defmodule Cratis.Chronicle.Events.UniqueModeTest.BadUniqueEventTypeOption do
         use Cratis.Chronicle.Events.EventType, id: "mode-bad-uet-option"
-        defstruct []
+        schema do
+        end
         unique_event_type(mode: :per_value)
       end
       """)
@@ -98,7 +113,9 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
     assert compile_warnings("""
            defmodule Cratis.Chronicle.Events.UniqueModeTest.AttributeOpts do
              use Cratis.Chronicle.Events.EventType, id: "mode-attribute-opts"
-             defstruct code: ""
+             schema do
+               field :code, :string
+             end
              @opts [mode: :per_value]
              unique(:code, @opts)
            end

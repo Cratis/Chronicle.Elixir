@@ -11,22 +11,34 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule IssueCreated do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-issue-created"
-    defstruct [:title]
+
+    schema do
+      field :title, :string, default: nil
+    end
   end
 
   defmodule PullRequestCreated do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-pull-request-created"
-    defstruct [:pull_request_url]
+
+    schema do
+      field :pull_request_url, :string, default: nil
+    end
   end
 
   defmodule BuildCompleted do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-build-completed"
-    defstruct [:build_status]
+
+    schema do
+      field :build_status, :string, default: nil
+    end
   end
 
   defmodule TitleChanged do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-title-changed"
-    defstruct [:title]
+
+    schema do
+      field :title, :string, default: nil
+    end
   end
 
   # Anchors the logical identity shared by every variant below. Never itself a read model.
@@ -35,7 +47,11 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule BacklogItem do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
 
     variant_of(WorkItem, key: :id)
     enters_on(IssueCreated)
@@ -44,7 +60,13 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule PullRequestItem do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil, pull_request_url: nil, build_status: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+      field :pull_request_url, :string, default: nil
+      field :build_status, :string, default: nil
+    end
 
     variant_of(WorkItem, key: :id)
     enters_on(PullRequestCreated)
@@ -54,7 +76,11 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule UndeclaredVariant do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
 
     variant_of(WorkItem, key: :id)
     from(IssueCreated, set: [id: :event_source_id, title: :title])
@@ -79,7 +105,11 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule DecBacklogItemModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
   end
 
   defmodule DecBacklogItemProjection do
@@ -92,7 +122,12 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule DecPullRequestItemModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, pull_request_url: nil, build_status: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :pull_request_url, :string, default: nil
+      field :build_status, :string, default: nil
+    end
   end
 
   defmodule DecPullRequestItemProjection do

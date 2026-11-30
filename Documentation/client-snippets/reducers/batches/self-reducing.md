@@ -2,25 +2,34 @@
 defmodule BatchAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "batch-account-opened"
 
-  defstruct owner: ""
+  schema do
+    field :owner, :string
+  end
 end
 
 defmodule BatchMoneyDeposited do
   use Cratis.Chronicle.Events.EventType, id: "batch-money-deposited"
 
-  defstruct amount: 0
+  schema do
+    field :amount, :integer
+  end
 end
 
 defmodule BatchMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "batch-money-withdrawn"
 
-  defstruct amount: 0
+  schema do
+    field :amount, :integer
+  end
 end
 
 defmodule BatchAccount do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct owner: "", balance: 0
+  schema do
+    field :owner, :string
+    field :balance, :integer
+  end
 end
 
 defmodule BatchAccountReducer do

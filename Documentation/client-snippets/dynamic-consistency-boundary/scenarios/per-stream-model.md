@@ -2,7 +2,9 @@
 defmodule MyApp.Events.PerStreamSavingsWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "per-stream-savings-withdrawn"
 
-  defstruct amount: 0
+  schema do
+    field :amount, :integer
+  end
 end
 
 defmodule MyApp.PerStreamSavingsAccountEventSource do
@@ -15,7 +17,10 @@ end
 defmodule MyApp.ReadModels.PerStreamWithdrawnInMonth do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, total: 0
+  schema do
+    field :id, :string
+    field :total, :integer
+  end
 
   from MyApp.Events.PerStreamSavingsWithdrawn, set: [id: :event_source_id], add: [total: :amount]
 end

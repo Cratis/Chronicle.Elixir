@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReactorScenarioTenantActivated do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-tenant-activated"
 
-  defstruct [:tenant_id]
+  schema do
+    field :tenant_id, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioSyncService do

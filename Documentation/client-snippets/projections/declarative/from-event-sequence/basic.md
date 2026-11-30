@@ -2,13 +2,18 @@
 defmodule MyApp.Events.FromEventSequenceOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "from-event-sequence-order-created"
 
-  defstruct [:customer]
+  schema do
+    field :customer, :string
+  end
 end
 
 defmodule MyApp.ReadModels.FromEventSequenceOrder do
   use Cratis.Chronicle.ReadModels.ReadModel, event_sequence: "order-management"
 
-  defstruct id: nil, customer: nil
+  schema do
+    field :id, :string
+    field :customer, :string
+  end
 
   from MyApp.Events.FromEventSequenceOrderCreated,
     set: [id: :event_source_id, customer: :customer]

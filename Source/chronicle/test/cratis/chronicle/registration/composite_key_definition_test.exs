@@ -9,12 +9,19 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyDefinitionTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "composite-key-definition-test-some-event"
-    defstruct [:name, :account_id]
+
+    schema do
+      field :name, :string, default: nil
+      field :account_id, :string, default: nil
+    end
   end
 
   defmodule WeeklyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct count: 0
+
+    schema do
+      field :count, :integer
+    end
 
     from(SomeEvent,
       key:
@@ -43,7 +50,10 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyDefinitionTest do
 
   defmodule MixedKeyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct count: 0
+
+    schema do
+      field :count, :integer
+    end
 
     from(SomeEvent,
       key:

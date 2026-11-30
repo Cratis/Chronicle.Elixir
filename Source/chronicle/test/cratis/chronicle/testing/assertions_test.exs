@@ -12,12 +12,17 @@ defmodule Cratis.Chronicle.Testing.AssertionsTest do
 
   defmodule PingEvent do
     use Cratis.Chronicle.Events.EventType, id: "assertions-ping"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule PongEvent do
     use Cratis.Chronicle.Events.EventType, id: "assertions-pong"
-    defstruct []
+
+    schema do
+    end
   end
 
   setup do

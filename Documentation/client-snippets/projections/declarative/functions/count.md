@@ -2,19 +2,28 @@
 defmodule MyApp.Events.DecFunctionsUserLoggedIn do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-user-logged-in"
 
-  defstruct [:username]
+  schema do
+    field :username, :string
+  end
 end
 
 defmodule MyApp.Events.DecFunctionsUserPerformedAction do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-user-performed-action"
 
-  defstruct [:username, :action_type]
+  schema do
+    field :username, :string
+    field :action_type, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecFunctionsUserActivity do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:username, login_count: 0, action_count: 0]
+  schema do
+    field :username, :string
+    field :login_count, :integer
+    field :action_count, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecFunctionsUserActivityProjection do

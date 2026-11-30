@@ -2,31 +2,41 @@
 defmodule EventProcessingOrderCreatedForStatus do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-created-for-status"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingOrderPaid do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-paid"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-shipped"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingOrderDelivered do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-delivered"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingOrderCancelled do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-cancelled"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingOrderStatus do

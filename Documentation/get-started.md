@@ -73,7 +73,10 @@ An event is a struct that uses `Cratis.Chronicle.Events.EventType`. The `id:` op
 defmodule MyApp.Events.AccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "account-opened"
 
-  defstruct owner: "", balance: 0
+  schema do
+    field :owner, :string
+    field :balance, :integer
+  end
 end
 ```
 
@@ -88,7 +91,11 @@ A read model is a struct that uses `Cratis.Chronicle.ReadModels.ReadModel`. Its 
 defmodule MyApp.ReadModels.Account do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", owner: "", balance: 0
+  schema do
+    field :id, :string
+    field :owner, :string
+    field :balance, :integer
+  end
 
   from MyApp.Events.AccountOpened, set: [id: :event_source_id]
 end

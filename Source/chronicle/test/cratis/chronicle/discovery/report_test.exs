@@ -8,17 +8,27 @@ defmodule Cratis.Chronicle.Discovery.ReportTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "some-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SomeEventV2 do
     use Cratis.Chronicle.Events.EventType, id: "some-event", generation: 2
-    defstruct [:value, :extra]
+
+    schema do
+      field :value, :string, default: nil
+      field :extra, :string, default: nil
+    end
   end
 
   defmodule SomeReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
 
     from(SomeEvent, set: [value: :value])
   end

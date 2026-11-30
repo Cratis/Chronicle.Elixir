@@ -13,35 +13,49 @@ defmodule Cratis.Chronicle.Integration.ConstraintsParityTest do
 
   defmodule CodeClaimed do
     use Cratis.Chronicle.Events.EventType, id: "cp-code-claimed"
-    defstruct code: ""
+
+    schema do
+      field :code, :string
+    end
 
     unique(:code, name: "cp-per-event-source-code", mode: :per_event_source)
   end
 
   defmodule VersionRegistered do
     use Cratis.Chronicle.Events.EventType, id: "cp-version-registered"
-    defstruct version_id: ""
+
+    schema do
+      field :version_id, :string
+    end
 
     unique(:version_id, name: "cp-per-value-version", mode: :per_value)
   end
 
   defmodule VersionRemoved do
     use Cratis.Chronicle.Events.EventType, id: "cp-version-removed"
-    defstruct version_id: ""
+
+    schema do
+      field :version_id, :string
+    end
 
     remove_constraint("cp-per-value-version", properties: [:version_id])
   end
 
   defmodule ProjectInitialized do
     use Cratis.Chronicle.Events.EventType, id: "cp-project-initialized"
-    defstruct []
+
+    schema do
+    end
 
     unique_event_type(name: "cp-one-initialization")
   end
 
   defmodule StandaloneUserRegistered do
     use Cratis.Chronicle.Events.EventType, id: "cp-standalone-user-registered"
-    defstruct email: ""
+
+    schema do
+      field :email, :string
+    end
   end
 
   defmodule StandaloneUniqueEmail do

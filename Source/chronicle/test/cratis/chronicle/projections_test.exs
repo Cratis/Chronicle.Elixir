@@ -23,7 +23,11 @@ defmodule Cratis.Chronicle.ProjectionsTest do
 
   defmodule Order do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", status: "new"
+
+    schema do
+      field :id, :string
+      field :status, :string, default: "new"
+    end
   end
 
   defmodule Interceptor do

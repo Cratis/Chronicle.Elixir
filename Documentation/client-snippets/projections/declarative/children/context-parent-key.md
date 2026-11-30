@@ -2,13 +2,18 @@
 defmodule MyApp.Events.GroupCreatedWithContextParentKey do
   use Cratis.Chronicle.Events.EventType, id: "group-created-with-context-parent-key"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.UserAddedWithContextParentKey do
   use Cratis.Chronicle.Events.EventType, id: "user-added-with-context-parent-key"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.ReadModels.GroupMemberWithContextParentKey do
@@ -16,10 +21,12 @@ defmodule MyApp.ReadModels.GroupMemberWithContextParentKey do
 end
 
 defmodule MyApp.ReadModels.GroupWithContextParentKey do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.GroupMemberWithContextParentKey}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: nil, members: []
+  schema do
+    field :name, :string
+    field :members, {:list, MyApp.ReadModels.GroupMemberWithContextParentKey}
+  end
 end
 
 defmodule MyApp.Projections.GroupWithContextParentKeyProjection do

@@ -13,7 +13,10 @@ defmodule Cratis.Chronicle.Integration.StartAtTailTest do
 
   defmodule SomethingHappened do
     use Cratis.Chronicle.Events.EventType, id: "sat-something-happened"
-    defstruct name: ""
+
+    schema do
+      field :name, :string
+    end
   end
 
   defmodule TailReactor do

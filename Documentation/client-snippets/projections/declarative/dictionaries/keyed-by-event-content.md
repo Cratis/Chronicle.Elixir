@@ -2,19 +2,26 @@
 defmodule MyApp.Events.DecDictionarySeriesAssigned do
   use Cratis.Chronicle.Events.EventType, id: "dec-dictionary-series-assigned"
 
-  defstruct slot: "", series_id: ""
+  schema do
+    field :slot, :string
+    field :series_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecDictionarySlotCleared do
   use Cratis.Chronicle.Events.EventType, id: "dec-dictionary-slot-cleared"
 
-  defstruct slot: ""
+  schema do
+    field :slot, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecDictionarySchedule do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct series_by_slot: %{}
+  schema do
+    field :series_by_slot, :map
+  end
 end
 
 defmodule MyApp.Projections.DecDictionaryScheduleProjection do

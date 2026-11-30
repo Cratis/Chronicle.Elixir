@@ -2,7 +2,9 @@
 defmodule ReactorSupportedSignaturesOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "reactor-supported-signatures-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule ReactorSupportedSignaturesReactor do

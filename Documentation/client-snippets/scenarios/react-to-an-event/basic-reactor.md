@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ScenariosReactBookReturned do
   use Cratis.Chronicle.Events.EventType, id: "scenarios-react-book-returned"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.ScenariosReactNotificationService do

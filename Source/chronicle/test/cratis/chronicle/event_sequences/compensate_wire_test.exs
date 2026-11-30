@@ -11,7 +11,9 @@ defmodule Cratis.Chronicle.EventSequences.CompensateWireTest do
       id: "compensate-wire-compensation",
       compensation_for: Cratis.Chronicle.AppendWireCase.Event
 
-    defstruct [:reason]
+    schema do
+      field :reason, :string, default: nil
+    end
   end
 
   defmodule NotAnEvent do

@@ -2,19 +2,24 @@
 defmodule EventProcessingAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-account-opened"
 
-  defstruct [:account_id]
+  schema do
+    field :account_id, :string
+  end
 end
 
 defmodule EventProcessingDepositMade do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-deposit-made"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule EventProcessingAccountClosed do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-account-closed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule EventProcessingAccount do

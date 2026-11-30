@@ -12,7 +12,10 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelReadsTest do
 
   defmodule Opened do
     use Cratis.Chronicle.Events.EventType, id: "in-memory-reads-opened"
-    defstruct owner: ""
+
+    schema do
+      field :owner, :string
+    end
   end
 
   # protobuf warns about a "non-struct cast" (on stderr or through Logger, depending on the

@@ -2,13 +2,21 @@
 defmodule MyApp.Events.MbChildrenChildFromEventConfigurationAdded do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-child-from-event-configuration-added"
 
-  defstruct [:dashboard_id, :configuration_id, :name]
+  schema do
+    field :dashboard_id, :string
+    field :configuration_id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenChildFromEventConfigurationRenamed do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-child-from-event-configuration-renamed"
 
-  defstruct [:dashboard_id, :id, :name]
+  schema do
+    field :dashboard_id, :string
+    field :id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbChildrenChildFromEventConfiguration do
@@ -16,10 +24,13 @@ defmodule MyApp.ReadModels.MbChildrenChildFromEventConfiguration do
 end
 
 defmodule MyApp.ReadModels.MbChildrenChildFromEventDashboard do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [configurations: {:list, MyApp.ReadModels.MbChildrenChildFromEventConfiguration}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, name: nil, configurations: []
+  schema do
+    field :id, :string
+    field :name, :string
+    field :configurations, {:list, MyApp.ReadModels.MbChildrenChildFromEventConfiguration}
+  end
 
   children :configurations, identified_by: :id do
     from MyApp.Events.MbChildrenChildFromEventConfigurationAdded,

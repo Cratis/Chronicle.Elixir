@@ -2,7 +2,10 @@
 defmodule MyApp.Events.IdempotencyOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "idempotency-order-placed"
 
-  defstruct [:customer, :idempotency_token]
+  schema do
+    field :customer, :string
+    field :idempotency_token, :string
+  end
 
   unique(:idempotency_token)
 end

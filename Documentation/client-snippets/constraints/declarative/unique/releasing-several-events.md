@@ -1,22 +1,27 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsUniqueSeveralInvitationSent do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-several-invitation-sent"
-  defstruct email_address: ""
+  schema do
+    field :email_address, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueSeveralInvitationAccepted do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-several-invitation-accepted"
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueSeveralInvitationRevoked do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-several-invitation-revoked"
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueSeveralInvitationExpired do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-several-invitation-expired"
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Constraints.ConstraintsUniqueSeveralInvitedAddress do

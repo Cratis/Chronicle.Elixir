@@ -8,33 +8,49 @@ defmodule Cratis.Chronicle.Events.ClosesStreamTest do
 
   defmodule PeriodReopened do
     use Cratis.Chronicle.Events.EventType, id: "period-reopened"
-    defstruct period: "", reason: ""
+
+    schema do
+      field :period, :string
+      field :reason, :string
+    end
   end
 
   defmodule PeriodClosed do
     use Cratis.Chronicle.Events.EventType, id: "period-closed"
-    defstruct period: ""
+
+    schema do
+      field :period, :string
+    end
 
     closes_stream(event_stream_id_from: :period, reopened_by: [PeriodReopened])
   end
 
   defmodule BooksClosed do
     use Cratis.Chronicle.Events.EventType, id: "books-closed"
-    defstruct year: 2000
+
+    schema do
+      field :year, :integer, default: 2000
+    end
 
     closes_stream(name: "books", dimensions: [:event_source_type])
   end
 
   defmodule BooksFinalized do
     use Cratis.Chronicle.Events.EventType, id: "books-finalized"
-    defstruct year: 2000
+
+    schema do
+      field :year, :integer, default: 2000
+    end
 
     closes_stream(name: "books", dimensions: [:event_source_type])
   end
 
   defmodule Mismatched do
     use Cratis.Chronicle.Events.EventType, id: "books-mismatch"
-    defstruct year: 2000
+
+    schema do
+      field :year, :integer, default: 2000
+    end
 
     closes_stream(name: "books", dimensions: [:event_source_id])
   end
@@ -73,7 +89,10 @@ defmodule Cratis.Chronicle.Events.ClosesStreamTest do
   test "a stream id property missing from the event is rejected" do
     defmodule NoProperty do
       use Cratis.Chronicle.Events.EventType, id: "no-property"
-      defstruct other: ""
+
+      schema do
+        field :other, :string
+      end
 
       closes_stream(event_stream_id_from: :period)
     end
@@ -86,7 +105,9 @@ defmodule Cratis.Chronicle.Events.ClosesStreamTest do
   test "unknown dimensions are rejected" do
     defmodule BadDimension do
       use Cratis.Chronicle.Events.EventType, id: "bad-dimension"
-      defstruct []
+
+      schema do
+      end
 
       closes_stream(dimensions: [:nope])
     end

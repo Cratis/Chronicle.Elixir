@@ -2,25 +2,34 @@
 defmodule MyApp.Events.DecNotRewindableOrderReceived do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-received"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecNotRewindableOrderProcessing do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-processing"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecNotRewindableOrderCompleted do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-completed"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecNotRewindableOrderStatus do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct status: nil, last_updated_at: nil
+  schema do
+    field :status, :string
+    field :last_updated_at, :string
+  end
 end
 
 defmodule MyApp.Projections.DecNotRewindableRealTimeOrderStatusProjection do

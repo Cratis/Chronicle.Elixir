@@ -2,7 +2,10 @@
 defmodule MyApp.Events.ClosingStreamsInvoiceLineAdded do
   use Cratis.Chronicle.Events.EventType, id: "closing-streams-invoice-line-added"
 
-  defstruct [:description, :amount]
+  schema do
+    field :description, :string
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ClosingStreamsInvoiceLineAppender do

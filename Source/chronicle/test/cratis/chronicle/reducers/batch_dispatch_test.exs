@@ -9,12 +9,18 @@ defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
 
   defmodule Deposited do
     use Cratis.Chronicle.Events.EventType, id: "reducer-batch-deposited"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:balance]
+
+    schema do
+      field :balance, :string, default: nil
+    end
   end
 
   defmodule BatchAccountReducer do

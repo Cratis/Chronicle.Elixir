@@ -2,25 +2,34 @@
 defmodule MyApp.Events.MemberLoansMemberRegistered do
   use Cratis.Chronicle.Events.EventType, id: "member-loans-member-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.MemberLoansLoanTaken do
   use Cratis.Chronicle.Events.EventType, id: "member-loans-loan-taken"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.Events.MemberLoansLoanReturned do
   use Cratis.Chronicle.Events.EventType, id: "member-loans-loan-returned"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MemberLoans do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, active: 0
+  schema do
+    field :id, :string
+    field :active, :integer
+  end
 
   from MyApp.Events.MemberLoansMemberRegistered, set: [id: :event_source_id]
   from MyApp.Events.MemberLoansLoanTaken, add: [active: 1]

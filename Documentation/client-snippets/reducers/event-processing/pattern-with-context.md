@@ -2,7 +2,9 @@
 defmodule EventProcessingPatternWithContextMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-pattern-with-context-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingPatternWithContextStats do

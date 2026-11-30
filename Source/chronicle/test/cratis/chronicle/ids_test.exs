@@ -42,7 +42,10 @@ defmodule Cratis.Chronicle.IdsTest do
   describe "an event type without an id" do
     defmodule AccountOpened do
       use Cratis.Chronicle.Events.EventType
-      defstruct owner: ""
+
+      schema do
+        field :owner, :string
+      end
     end
 
     test "registers under its derived id" do

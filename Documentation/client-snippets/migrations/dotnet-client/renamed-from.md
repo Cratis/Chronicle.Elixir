@@ -2,13 +2,17 @@
 defmodule MyApp.Events.MigrationsDotnetClientRenamedFromCustomerRegisteredV1 do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-customer-registered", generation: 1
 
-  defstruct [:email_address]
+  schema do
+    field :email_address, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDotnetClientRenamedFromCustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-customer-registered", generation: 2
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsDotnetClientRenamedFromCustomerRegisteredMigration do

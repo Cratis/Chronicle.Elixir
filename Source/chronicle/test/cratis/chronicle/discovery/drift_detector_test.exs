@@ -9,7 +9,10 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
 
   defmodule TrackedEvent do
     use Cratis.Chronicle.Events.EventType, id: "tracked-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule TrackedReactor do
@@ -21,17 +24,26 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
 
   defmodule BasketCreated do
     use Cratis.Chronicle.Events.EventType, id: "drift-basket-created"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule ItemAdded do
     use Cratis.Chronicle.Events.EventType, id: "drift-item-added"
-    defstruct item_id: ""
+
+    schema do
+      field :item_id, :string
+    end
   end
 
   defmodule NoteAdded do
     use Cratis.Chronicle.Events.EventType, id: "drift-note-added"
-    defstruct item_id: "", text: ""
+
+    schema do
+      field :item_id, :string
+      field :text, :string
+    end
   end
 
   defmodule Basket do

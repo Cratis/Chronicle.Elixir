@@ -2,13 +2,19 @@
 defmodule MyApp.Events.IndexAutoMapAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "index-automap-account-opened-v1"
 
-  defstruct [:name, :balance]
+  schema do
+    field :name, :string
+    field :balance, :string
+  end
 end
 
 defmodule MyApp.ReadModels.IndexAutoMapAccountInfo do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, balance: 0]
+  schema do
+    field :name, :string
+    field :balance, :integer
+  end
 end
 
 defmodule MyApp.Projections.IndexAutoMapAccountProjection do

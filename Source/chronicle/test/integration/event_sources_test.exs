@@ -15,7 +15,10 @@ defmodule Cratis.Chronicle.Integration.EventSourcesTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "it-account-opened"
-    defstruct owner: ""
+
+    schema do
+      field :owner, :string
+    end
   end
 
   defmodule AccountEventSource do

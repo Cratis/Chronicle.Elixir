@@ -2,25 +2,34 @@
 defmodule MyApp.Events.DecFunctionsAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-account-opened"
 
-  defstruct [:number]
+  schema do
+    field :number, :string
+  end
 end
 
 defmodule MyApp.Events.DecFunctionsMoneyDeposited do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-money-deposited"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.DecFunctionsMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-money-withdrawn"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecFunctionsAccount do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct number: "", balance: 0
+  schema do
+    field :number, :string
+    field :balance, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecFunctionsAccountProjection do

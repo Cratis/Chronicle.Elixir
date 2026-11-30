@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ReplayNotifiedOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "replay-notified-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 # The notifications run outside the reactor's event handling, so anything they share lives in

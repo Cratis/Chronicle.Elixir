@@ -9,7 +9,11 @@ defmodule Cratis.Chronicle.ReadModels.ReactorTest do
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", balance: 0
+
+    schema do
+      field :id, :string
+      field :balance, :integer
+    end
   end
 
   defmodule Watcher do

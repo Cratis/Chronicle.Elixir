@@ -2,7 +2,9 @@
 defmodule EventProcessingDataRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-data-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingAnalytics do

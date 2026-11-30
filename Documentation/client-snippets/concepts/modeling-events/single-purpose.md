@@ -19,25 +19,36 @@ end
 defmodule MyApp.Events.ModelingEventsCustomerUpdated do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-customer-updated"
 
-  defstruct [:name, :address, :email, :deactivated]
+  schema do
+    field :name, :string
+    field :address, :string
+    field :email, :string
+    field :deactivated, :string
+  end
 end
 
 # Distinct facts — each consumer subscribes to exactly what it cares about
 defmodule MyApp.Events.ModelingEventsCustomerRenamed do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-customer-renamed"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.ModelingEventsCustomerAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-customer-address-changed"
 
-  defstruct [:address]
+  schema do
+    field :address, :string
+  end
 end
 
 defmodule MyApp.Events.ModelingEventsCustomerDeactivated do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-customer-deactivated"
 
-  defstruct [:reason]
+  schema do
+    field :reason, :string
+  end
 end
 ```

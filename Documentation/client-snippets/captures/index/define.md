@@ -2,7 +2,9 @@
 defmodule MyApp.Events.CapturesIndexInvoiceStatusChanged do
   use Cratis.Chronicle.Events.EventType, id: "InvoiceStatusChanged"
 
-  defstruct [:status]
+  schema do
+    field :status, :string
+  end
 end
 
 defmodule MyApp.Captures.CapturesIndexInvoiceCapture do

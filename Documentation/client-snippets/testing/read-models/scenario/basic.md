@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingReadModelScenarioSomeEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-some-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReadModelScenarioSomeOtherEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-some-other-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioMyReadModel do
@@ -16,7 +20,10 @@ defmodule MyApp.ReadModels.TestingReadModelScenarioMyReadModel do
 
   alias MyApp.Events.TestingReadModelScenarioSomeEvent
 
-  defstruct id: nil, value: nil
+  schema do
+    field :id, :string
+    field :value, :string
+  end
 
   from TestingReadModelScenarioSomeEvent, set: [id: :event_source_id, value: :value]
 end

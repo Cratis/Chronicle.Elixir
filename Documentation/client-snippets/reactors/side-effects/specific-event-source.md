@@ -2,13 +2,18 @@
 defmodule ReactorSideEffectsSpecificBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-specific-book-reserved"
 
-  defstruct [:member_id, :isbn]
+  schema do
+    field :member_id, :string
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsSpecificMemberActivityRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-specific-member-activity-recorded"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsSpecificReservationReactor do

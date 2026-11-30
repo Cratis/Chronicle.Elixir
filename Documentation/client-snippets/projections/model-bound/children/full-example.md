@@ -2,25 +2,36 @@
 defmodule MyApp.Events.MbChildrenOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-order-created"
 
-  defstruct [:customer_name]
+  schema do
+    field :customer_name, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenLineItemAddedFullExample do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-line-item-added-full-example"
 
-  defstruct [:order_line_id, :product_name, :quantity]
+  schema do
+    field :order_line_id, :string
+    field :product_name, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenQuantityAdjusted do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-quantity-adjusted"
 
-  defstruct [:order_line_id, :quantity]
+  schema do
+    field :order_line_id, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenLineItemRemovedFullExample do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-line-item-removed-full-example"
 
-  defstruct [:order_line_id]
+  schema do
+    field :order_line_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbChildrenOrderLine do
@@ -28,10 +39,13 @@ defmodule MyApp.ReadModels.MbChildrenOrderLine do
 end
 
 defmodule MyApp.ReadModels.MbChildrenFullOrder do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [lines: {:list, MyApp.ReadModels.MbChildrenOrderLine}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct order_id: nil, customer_name: nil, lines: []
+  schema do
+    field :order_id, :string
+    field :customer_name, :string
+    field :lines, {:list, MyApp.ReadModels.MbChildrenOrderLine}
+  end
 
   from MyApp.Events.MbChildrenOrderCreated,
     set: [order_id: :event_source_id, customer_name: :customer_name]

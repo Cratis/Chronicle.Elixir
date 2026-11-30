@@ -1,0 +1,293 @@
+# Copyright (c) Cratis. All rights reserved.
+# Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+defmodule Cratis.Chronicle.Schema do
+  @moduledoc """
+  Declares the fields of an event type, a read model or a value object nested in one.
+
+      defmodule MyApp.Events.CustomerRegistered do
+        use Cratis.Chronicle.Events.EventType
+
+        schema do
+          field :name, :string
+          field :email, :string, pii: "Customer email"
+          field :credit_limit, :integer, default: 1_000
+          field :tags, {:list, :string}
+          field :address, MyApp.Address
+          field :registered_at, :datetime
+        end
+      end
+
+  The block defines the struct and its `t()` type, and records each field's type for the JSON
+  schema Chronicle validates against and for decoding stored values back into structs.
+
+  ## Types
+
+  | Type | Default | Wire |
+  |---|---|---|
+  | `:string`, `:uuid` | `""` | string |
+  | `:integer` | `0` | number |
+  | `:float` | `0.0` | number |
+  | `:boolean` | `false` | boolean |
+  | `:datetime`, `:naive_datetime`, `:date`, `:time` | `nil` | ISO 8601 string |
+  | `:map`, `{:map, type}` | `%{}` | object, keys are data |
+  | `{:list, type}` | `[]` | array |
+  | a `Cratis.Chronicle.Concept` | the concept's own default | its wrapped value |
+  | another struct module | `nil` | object |
+
+  ## Field options
+
+    * `:default` — the value a new struct holds, overriding the type's default.
+    * `:pii` — marks the field as personal data: `pii: true` or `pii: "why it is personal"`. See
+      `Cratis.Chronicle.Compliance`.
+    * `:encrypted` — encrypts the field at rest without it being personal data: `encrypted: true`
+      (subject scope), a scope (`:subject`, `:namespace`, `:global`) or `{scope, "details"}`.
+      See `Cratis.Chronicle.Confidentiality`.
+
+  A field cannot be both `pii` and `encrypted`.
+
+  ## Value objects
+
+  A struct nested in an event or read model declares its fields the same way, so personal data
+  several levels deep is still marked:
+
+      defmodule MyApp.Address do
+        use Cratis.Chronicle.Schema
+
+        schema do
+          field :street, :string, pii: true
+          field :city, :string
+        end
+      end
+  """
+
+  @primitives [
+    :string,
+    :uuid,
+    :integer,
+    :float,
+    :boolean,
+    :datetime,
+    :naive_datetime,
+    :date,
+    :time,
+    :map
+  ]
+
+  @typedoc "A field type. See the module documentation."
+  @type type :: atom() | {:list, type()} | {:map, type()}
+
+  @doc false
+  defmacro __using__(_opts) do
+    quote do
+      Module.register_attribute(__MODULE__, :chronicle_pii, accumulate: true)
+      Module.register_attribute(__MODULE__, :chronicle_encrypted, accumulate: true)
+      import Cratis.Chronicle.Schema, only: [schema: 1]
+
+      @before_compile {Cratis.Chronicle.Schema, :__before_compile_value_object__}
+    end
+  end
+
+  @doc false
+  defmacro __before_compile_value_object__(env) do
+    Cratis.Chronicle.Schema.require_schema!(env, "a value object")
+
+    quote do
+      @doc false
+      def __chronicle_pii__, do: Enum.reverse(@chronicle_pii)
+
+      @doc false
+      def __chronicle_encrypted__, do: Enum.reverse(@chronicle_encrypted)
+    end
+  end
+
+  @doc """
+  Declares the fields of the module. Takes `field/2` and `field/3` declarations.
+  """
+  defmacro schema(do: block) do
+    typespec = typespec_fields(block)
+
+    quote do
+      if Module.get_attribute(__MODULE__, :chronicle_schema_fields) != nil do
+        raise CompileError,
+          file: __ENV__.file,
+          line: __ENV__.line,
+          description: "#{inspect(__MODULE__)} declares schema more than once"
+      end
+
+      Module.register_attribute(__MODULE__, :chronicle_schema_fields, accumulate: true)
+
+      try do
+        import Cratis.Chronicle.Schema, only: [field: 2, field: 3]
+        unquote(block)
+      after
+        :ok
+      end
+
+      @chronicle_schema Enum.reverse(@chronicle_schema_fields)
+      @chronicle_field_types Enum.map(@chronicle_schema, &{&1.name, &1.type})
+
+      for %{name: name, pii: details} <- @chronicle_schema, details != nil do
+        @chronicle_pii {name, details}
+      end
+
+      for %{name: name, encrypted: {scope, details}} <- @chronicle_schema do
+        @chronicle_encrypted {name, scope, details}
+      end
+
+      defstruct Enum.map(@chronicle_schema, &{&1.name, &1.default})
+
+      @type t :: %__MODULE__{unquote_splicing(typespec)}
+
+      @doc false
+      def __chronicle_schema__, do: @chronicle_schema
+
+      @doc false
+      def __chronicle_field_types__, do: @chronicle_field_types
+    end
+  end
+
+  # The struct's typespec, read from the `field` calls of the block: the field types are only
+  # values once the module body runs, but a typespec has to be written as code.
+  defp typespec_fields(block) do
+    {_, fields} =
+      Macro.prewalk(block, [], fn
+        {:field, _, [name, type | _]} = node, acc when is_atom(name) ->
+          {node, [{name, typespec(type)} | acc]}
+
+        node, acc ->
+          {node, acc}
+      end)
+
+    Enum.reverse(fields)
+  end
+
+  defp typespec(type) when type in [:string, :uuid], do: quote(do: String.t())
+  defp typespec(:integer), do: quote(do: integer())
+  defp typespec(:float), do: quote(do: float())
+  defp typespec(:boolean), do: quote(do: boolean())
+  defp typespec(:datetime), do: quote(do: DateTime.t() | nil)
+  defp typespec(:naive_datetime), do: quote(do: NaiveDateTime.t() | nil)
+  defp typespec(:date), do: quote(do: Date.t() | nil)
+  defp typespec(:time), do: quote(do: Time.t() | nil)
+  defp typespec(:map), do: quote(do: map())
+  defp typespec({:map, type}), do: quote(do: %{optional(String.t()) => unquote(typespec(type))})
+  defp typespec({:list, type}), do: quote(do: [unquote(typespec(type))])
+  defp typespec({:__aliases__, _, _} = module), do: quote(do: unquote(module).t() | nil)
+  defp typespec(_other), do: quote(do: term())
+
+  @doc """
+  Declares a field of the given `type`. See the module documentation for types and options.
+  """
+  defmacro field(name, type, opts \\ []) do
+    quote do
+      @chronicle_schema_fields Cratis.Chronicle.Schema.__field__(
+                                 __MODULE__,
+                                 unquote(name),
+                                 unquote(type),
+                                 unquote(opts)
+                               )
+    end
+  end
+
+  @doc false
+  @spec __field__(module(), atom(), type(), keyword()) :: map()
+  def __field__(module, name, type, opts) when is_atom(name) do
+    unless valid_type?(type) do
+      raise ArgumentError,
+            "#{inspect(module)}.#{name}: #{inspect(type)} is not a schema type. Use one of " <>
+              "#{inspect(@primitives)}, {:list, type}, {:map, type} or a struct module"
+    end
+
+    unknown = Keyword.keys(opts) -- [:default, :pii, :encrypted]
+
+    if unknown != [] do
+      raise ArgumentError, "#{inspect(module)}.#{name}: unknown field options #{inspect(unknown)}"
+    end
+
+    pii = pii(Keyword.get(opts, :pii))
+    encrypted = encrypted(module, name, Keyword.get(opts, :encrypted))
+
+    if pii != nil and encrypted != nil do
+      raise Cratis.Chronicle.Confidentiality.PiiAndEncryptedCombinedNotSupported, field: name
+    end
+
+    %{
+      name: name,
+      type: type,
+      default: Keyword.get_lazy(opts, :default, fn -> default(type) end),
+      pii: pii,
+      encrypted: encrypted
+    }
+  end
+
+  @doc false
+  # Raised from an artifact's `__before_compile__` when it declared no schema.
+  @spec require_schema!(Macro.Env.t(), String.t()) :: :ok
+  def require_schema!(env, what) do
+    if Module.get_attribute(env.module, :chronicle_schema) == nil do
+      raise CompileError,
+        file: env.file,
+        line: env.line,
+        description:
+          "#{inspect(env.module)} is #{what} and declares its fields with schema do ... end. " <>
+            "Chronicle 5.0 replaced defstruct and the types: option with it; see Cratis.Chronicle.Schema"
+    end
+
+    :ok
+  end
+
+  @doc "Whether `type` is a type a schema field accepts."
+  @spec valid_type?(term()) :: boolean()
+  def valid_type?(type) when type in @primitives, do: true
+  def valid_type?({:list, type}), do: valid_type?(type)
+  def valid_type?({:map, type}), do: valid_type?(type)
+  def valid_type?(module) when is_atom(module), do: struct_module?(module)
+  def valid_type?(_type), do: false
+
+  @doc "The primitive schema types."
+  @spec primitives() :: [atom()]
+  def primitives, do: @primitives
+
+  defp struct_module?(module) do
+    case Code.ensure_compiled(module) do
+      {:module, module} -> function_exported?(module, :__struct__, 0)
+      {:error, _} -> false
+    end
+  end
+
+  defp default(type) when type in [:string, :uuid], do: ""
+  defp default(:integer), do: 0
+  defp default(:float), do: 0.0
+  defp default(:boolean), do: false
+  defp default(type) when type in [:datetime, :naive_datetime, :date, :time], do: nil
+  defp default(:map), do: %{}
+  defp default({:map, _type}), do: %{}
+  defp default({:list, _type}), do: []
+
+  defp default(module) do
+    if function_exported?(module, :__chronicle_concept__, 1), do: struct(module), else: nil
+  end
+
+  defp pii(nil), do: nil
+  defp pii(false), do: nil
+  defp pii(true), do: ""
+  defp pii(details) when is_binary(details), do: details
+
+  defp encrypted(_module, _name, nil), do: nil
+  defp encrypted(_module, _name, false), do: nil
+  defp encrypted(_module, _name, true), do: {:subject, ""}
+
+  defp encrypted(_module, _name, scope) when scope in [:subject, :namespace, :global],
+    do: {scope, ""}
+
+  defp encrypted(_module, _name, {scope, details})
+       when scope in [:subject, :namespace, :global] and is_binary(details),
+       do: {scope, details}
+
+  defp encrypted(module, name, other) do
+    raise ArgumentError,
+          "#{inspect(module)}.#{name}: encrypted: takes true, :subject, :namespace, :global or " <>
+            "{scope, details}, got: #{inspect(other)}"
+  end
+end

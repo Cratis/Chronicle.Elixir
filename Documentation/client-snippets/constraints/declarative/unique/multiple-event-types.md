@@ -4,7 +4,9 @@ defmodule MyApp.Events.ConstraintsUniqueUserRegistered do
 
   unique :email, name: "UniqueEmail"
 
-  defstruct email: ""
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueUserEmailChanged do
@@ -12,7 +14,9 @@ defmodule MyApp.Events.ConstraintsUniqueUserEmailChanged do
 
   unique :new_email, name: "UniqueEmail"
 
-  defstruct new_email: ""
+  schema do
+    field :new_email, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueUserRemoved do
@@ -20,6 +24,7 @@ defmodule MyApp.Events.ConstraintsUniqueUserRemoved do
 
   remove_constraint "UniqueEmail"
 
-  defstruct []
+  schema do
+  end
 end
 ```

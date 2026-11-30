@@ -2,13 +2,18 @@
 defmodule MyApp.Events.AccountOpenedDeclarativeAll do
   use Cratis.Chronicle.Events.EventType, id: "account-opened-declarative-all-v1"
 
-  defstruct [:owner_name]
+  schema do
+    field :owner_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AccountSummaryDeclarativeAll do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:account_id, :owner_name]
+  schema do
+    field :account_id, :string
+    field :owner_name, :string
+  end
 end
 
 defmodule MyApp.Projections.AccountSummaryDeclarativeAllProjection do

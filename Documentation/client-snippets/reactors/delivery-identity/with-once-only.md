@@ -2,7 +2,9 @@
 defmodule CustomerWelcomed do
   use Cratis.Chronicle.Events.EventType, id: "customer-welcomed"
 
-  defstruct [:customer_id]
+  schema do
+    field :customer_id, :string
+  end
 end
 
 defmodule WelcomeMail do

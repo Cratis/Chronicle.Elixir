@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReadModelScenarioPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-payment-received"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioPaymentRoute do

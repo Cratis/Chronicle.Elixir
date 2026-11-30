@@ -2,7 +2,10 @@
 defmodule MyApp.Events.EcWatchBookCreated do
   use Cratis.Chronicle.Events.EventType, id: "ec-watch-book-created"
 
-  defstruct [:title, :author]
+  schema do
+    field :title, :string
+    field :author, :string
+  end
 end
 
 defmodule MyApp.ReadModels.EcWatchBookInventory do
@@ -10,7 +13,11 @@ defmodule MyApp.ReadModels.EcWatchBookInventory do
 
   alias MyApp.Events.EcWatchBookCreated
 
-  defstruct [:id, :title, :author]
+  schema do
+    field :id, :string
+    field :title, :string
+    field :author, :string
+  end
 
   from EcWatchBookCreated,
     set: [id: :event_source_id, title: :title, author: :author]

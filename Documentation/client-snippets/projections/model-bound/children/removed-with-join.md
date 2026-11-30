@@ -2,13 +2,18 @@
 defmodule MyApp.Events.MbChildrenGroupMemberAdded do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-group-member-added"
 
-  defstruct [:member_id, :member_name]
+  schema do
+    field :member_id, :string
+    field :member_name, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenMemberDeletedElsewhere do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-member-deleted-elsewhere"
 
-  defstruct [:member_id]
+  schema do
+    field :member_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbChildrenGroupMember do
@@ -16,10 +21,12 @@ defmodule MyApp.ReadModels.MbChildrenGroupMember do
 end
 
 defmodule MyApp.ReadModels.MbChildrenGroupWithJoinRemoval do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.MbChildrenGroupMember}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct group_id: nil, members: []
+  schema do
+    field :group_id, :string
+    field :members, {:list, MyApp.ReadModels.MbChildrenGroupMember}
+  end
 
   children :members, identified_by: :member_id do
     from MyApp.Events.MbChildrenGroupMemberAdded,

@@ -8,12 +8,19 @@ defmodule Cratis.Chronicle.EventStoreSubscriptionsTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "account-opened", generation: 2
-    defstruct [:account_id]
+
+    schema do
+      field :account_id, :string, default: nil
+    end
   end
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "funds-deposited"
-    defstruct [:account_id, :amount]
+
+    schema do
+      field :account_id, :string, default: nil
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule DefaultAccountEvents do

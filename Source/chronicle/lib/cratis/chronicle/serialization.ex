@@ -25,19 +25,17 @@ defmodule Cratis.Chronicle.Serialization do
 
   ## Decoding
 
-  Decoding is guided by the struct's defaults: a nested struct default decodes the nested
-  object into that struct, a concept default re-wraps the value, a date default parses the
-  string. An integer default receives an integer when the kernel returned a whole-number
-  float (`160.0` becomes `160`). Fields that hold a list of structs, or a struct that defaults
-  to `nil`, are declared with the optional `types:` option of `use Cratis.Chronicle.Events.EventType`
-  and `use Cratis.Chronicle.ReadModels.ReadModel`:
-
-      use Cratis.Chronicle.Events.EventType,
-        id: "order-placed",
-        types: [lines: {:list, MyApp.OrderLine}, address: MyApp.Address, labels: :map]
+  Decoding is guided by the field types a `Cratis.Chronicle.Schema` declares: a nested struct
+  type decodes the nested object into that struct, a list or map type decodes each element, a
+  concept type re-wraps the value, a date or time type parses the string, and an integer type
+  receives an integer when the kernel returned a whole-number float (`160.0` becomes `160`).
+  A struct without a schema, such as a plain value object, is decoded from its defaults the same
+  way.
   """
 
   @opaque_structs [DateTime, NaiveDateTime, Date, Time]
+
+  @primitives Cratis.Chronicle.Schema.primitives()
 
   @type style :: :camel | :identity
 
@@ -148,10 +146,43 @@ defmodule Cratis.Chronicle.Serialization do
 
   defp cast(nil, _type, _default, _style), do: nil
 
-  defp cast(value, {:list, module}, _default, style) when is_list(value) and is_atom(module),
-    do: Enum.map(value, &cast_into(&1, module, style))
+  defp cast(value, {:list, type}, _default, style) when is_list(value),
+    do: Enum.map(value, &cast(&1, type, nil, style))
 
   defp cast(value, :map, _default, _style), do: value
+
+  defp cast(value, {:map, type}, _default, style) when is_map(value),
+    do: Map.new(value, fn {key, item} -> {key, cast(item, type, nil, style)} end)
+
+  defp cast(value, :integer, _default, _style) when is_float(value) do
+    if value == Float.round(value), do: trunc(value), else: value
+  end
+
+  defp cast(value, :datetime, _default, _style) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, datetime, _offset} -> datetime
+      _ -> value
+    end
+  end
+
+  defp cast(value, :naive_datetime, _default, _style) when is_binary(value),
+    do: parse(NaiveDateTime.from_iso8601(value), value)
+
+  defp cast(value, :date, _default, _style) when is_binary(value),
+    do: parse(Date.from_iso8601(value), value)
+
+  defp cast(value, :time, _default, _style) when is_binary(value),
+    do: parse(Time.from_iso8601(value), value)
+
+  defp cast(value, type, _default, _style) when is_atom(type) and type in @primitives, do: value
+
+  # A concept field whose stored value is its wrapped value.
+  defp cast(value, module, _default, style)
+       when is_atom(module) and not is_nil(module) and not is_map(value) do
+    if Code.ensure_loaded?(module) and concept?(module),
+      do: cast(value, nil, module.__struct__(), style),
+      else: value
+  end
 
   defp cast(value, module, _default, style)
        when is_atom(module) and not is_nil(module) and is_map(value),

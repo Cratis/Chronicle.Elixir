@@ -2,13 +2,20 @@
 defmodule MyApp.Events.MigrationsDotnetClientDefaultValueTaskCreatedV1 do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-task-created", generation: 1
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDotnetClientDefaultValueTaskCreated do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-task-created", generation: 2
 
-  defstruct [:title, :status, :retry_count, :enabled]
+  schema do
+    field :title, :string
+    field :status, :string
+    field :retry_count, :string
+    field :enabled, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsDotnetClientDefaultValueTaskCreatedMigration do

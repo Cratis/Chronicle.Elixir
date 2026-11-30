@@ -2,25 +2,36 @@
 defmodule MyApp.Events.RepairReactorConcertAnnounced do
   use Cratis.Chronicle.Events.EventType, id: "repair-reactor-concert-announced"
 
-  defstruct [:name, :capacity]
+  schema do
+    field :name, :string
+    field :capacity, :string
+  end
 end
 
 defmodule MyApp.Events.RepairReactorSeatReserved do
   use Cratis.Chronicle.Events.EventType, id: "repair-reactor-seat-reserved"
 
-  defstruct [:reserved_by]
+  schema do
+    field :reserved_by, :string
+  end
 end
 
 defmodule MyApp.Events.RepairReactorConcertOverbooked do
   use Cratis.Chronicle.Events.EventType, id: "repair-reactor-concert-overbooked"
 
-  defstruct [:excess]
+  schema do
+    field :excess, :string
+  end
 end
 
 defmodule MyApp.ReadModels.RepairReactorConcertSeats do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, capacity: 0, reserved: 0
+  schema do
+    field :id, :string
+    field :capacity, :integer
+    field :reserved, :integer
+  end
 
   from MyApp.Events.RepairReactorConcertAnnounced, set: [id: :event_source_id, capacity: :capacity]
   from MyApp.Events.RepairReactorSeatReserved, count: :reserved

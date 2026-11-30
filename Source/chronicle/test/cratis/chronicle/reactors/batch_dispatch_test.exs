@@ -10,17 +10,26 @@ defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
 
   defmodule Registered do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-registered"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule Removed do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-removed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule EmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-email-changed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule UsersReactor do

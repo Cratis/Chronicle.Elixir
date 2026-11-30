@@ -2,7 +2,11 @@
 defmodule MyApp.ReadModels.TaggingUserAnalytics do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, login_count: 0, critical_login_count: 0
+  schema do
+    field :id, :string
+    field :login_count, :integer
+    field :critical_login_count, :integer
+  end
 end
 
 defmodule MyApp.Reducers.TaggingUserAnalyticsReducer do

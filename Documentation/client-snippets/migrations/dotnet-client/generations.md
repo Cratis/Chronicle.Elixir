@@ -2,7 +2,10 @@
 defmodule MyApp.Events.MigrationsDotnetClientAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-author-registered", generation: 2
 
-  defstruct [:first_name, :last_name]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDotnetClientAuthorRegisteredV1 do
@@ -10,6 +13,8 @@ defmodule MyApp.Events.MigrationsDotnetClientAuthorRegisteredV1 do
     generation_for: MyApp.Events.MigrationsDotnetClientAuthorRegistered,
     generation: 1
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 ```

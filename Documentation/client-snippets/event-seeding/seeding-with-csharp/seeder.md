@@ -2,13 +2,18 @@
 defmodule MyApp.Events.EvtSeedingSeederUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-seeder-user-registered"
 
-  defstruct [:email, :display_name]
+  schema do
+    field :email, :string
+    field :display_name, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingSeederEmailVerified do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-seeder-email-verified"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Seeders.EvtSeedingUserSeeding do

@@ -2,7 +2,13 @@
 defmodule MyApp.ReadModels.Book do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", title: "", isbn: "", on_loan: false, borrowed_by: ""
+  schema do
+    field :id, :string
+    field :title, :string
+    field :isbn, :string
+    field :on_loan, :boolean
+    field :borrowed_by, :string, default: nil
+  end
 
   from MyApp.Events.BookAdded,
     set: [id: :event_source_id, title: :title, isbn: :isbn, on_loan: false]

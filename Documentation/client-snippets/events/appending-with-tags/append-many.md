@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TaggedMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "tagged-money-withdrawn"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.TaggedWithdrawalFeeCharged do
   use Cratis.Chronicle.Events.EventType, id: "tagged-withdrawal-fee-charged"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.TaggedWithdrawalService do

@@ -2,13 +2,17 @@
 defmodule MyApp.Events.MigrationsRenamePaymentProcessedV1 do
   use Cratis.Chronicle.Events.EventType, id: "payment-processed", generation: 1
 
-  defstruct [:old_amount]
+  schema do
+    field :old_amount, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsRenamePaymentProcessed do
   use Cratis.Chronicle.Events.EventType, id: "payment-processed", generation: 2
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsRenamePaymentProcessedMigration do

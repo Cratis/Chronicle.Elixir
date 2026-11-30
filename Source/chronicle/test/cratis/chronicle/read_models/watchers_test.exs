@@ -9,7 +9,11 @@ defmodule Cratis.Chronicle.ReadModels.WatchersTest do
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", balance: 0
+
+    schema do
+      field :id, :string
+      field :balance, :integer
+    end
   end
 
   # Builds a stream_opener that reports every open back to the test process as

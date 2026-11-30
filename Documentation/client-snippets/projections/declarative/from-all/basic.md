@@ -2,19 +2,28 @@
 defmodule MyApp.Events.UserCreatedDeclarativeAll do
   use Cratis.Chronicle.Events.EventType, id: "user-created-declarative-all-v1"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.UserEmailChangedDeclarativeAll do
   use Cratis.Chronicle.Events.EventType, id: "user-email-changed-declarative-all-v1"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.UserProfileDeclarativeAll do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email, :last_updated]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :last_updated, :string
+  end
 end
 
 defmodule MyApp.Projections.UserProfileDeclarativeAllProjection do

@@ -2,13 +2,19 @@
 defmodule MyApp.Events.DecFunctionsTransaction do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-transaction"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecFunctionsTransactionSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct transaction_count: 0, total_amount: 0, processed_events: 0
+  schema do
+    field :transaction_count, :integer
+    field :total_amount, :integer
+    field :processed_events, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecFunctionsTransactionSummaryProjection do

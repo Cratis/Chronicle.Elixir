@@ -2,25 +2,35 @@
 defmodule MyApp.Events.EvtSeedingNsProductCreated do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-ns-product-created"
 
-  defstruct [:name, :price]
+  schema do
+    field :name, :string
+    field :price, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingNsUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-ns-user-registered"
 
-  defstruct [:email, :display_name]
+  schema do
+    field :email, :string
+    field :display_name, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingNsOrganizationCreated do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-ns-organization-created"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingNsBillingSetUp do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-ns-billing-set-up"
 
-  defstruct [:billing_email]
+  schema do
+    field :billing_email, :string
+  end
 end
 
 defmodule MyApp.Seeders.EvtSeedingTenantSeeding do

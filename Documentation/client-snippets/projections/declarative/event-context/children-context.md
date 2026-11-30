@@ -2,20 +2,28 @@
 defmodule MyApp.Events.DecEventContextActivityPerformed do
   use Cratis.Chronicle.Events.EventType, id: "dec-event-context-activity-performed"
 
-  defstruct [:activity_id, :activity_type]
+  schema do
+    field :activity_id, :string
+    field :activity_type, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecEventContextActivityLogEntry do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct activity_id: nil, timestamp: nil, sequence_number: 0
+  schema do
+    field :activity_id, :string
+    field :timestamp, :string
+    field :sequence_number, :integer
+  end
 end
 
 defmodule MyApp.ReadModels.DecEventContextUserWithActivityLog do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [activity_log: {:list, MyApp.ReadModels.DecEventContextActivityLogEntry}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct activity_log: []
+  schema do
+    field :activity_log, {:list, MyApp.ReadModels.DecEventContextActivityLogEntry}
+  end
 end
 
 defmodule MyApp.Projections.DecEventContextUserActivityLogProjection do

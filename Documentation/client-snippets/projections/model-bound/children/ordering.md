@@ -2,13 +2,20 @@
 defmodule MyApp.Events.MbOrderingCommentPosted do
   use Cratis.Chronicle.Events.EventType, id: "mb-ordering-comment-posted"
 
-  defstruct comment_id: "", text: ""
+  schema do
+    field :comment_id, :string
+    field :text, :string
+  end
 end
 
 defmodule MyApp.Events.MbOrderingTaskAdded do
   use Cratis.Chronicle.Events.EventType, id: "mb-ordering-task-added"
 
-  defstruct task_id: "", title: "", priority: 0
+  schema do
+    field :task_id, :string
+    field :title, :string
+    field :priority, :integer
+  end
 end
 
 defmodule MyApp.ReadModels.MbOrderingComment do
@@ -20,15 +27,14 @@ defmodule MyApp.ReadModels.MbOrderingTask do
 end
 
 defmodule MyApp.ReadModels.MbOrderingBoard do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [
-      comments: {:list, MyApp.ReadModels.MbOrderingComment},
-      tasks: {:list, MyApp.ReadModels.MbOrderingTask}
-    ]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
   alias MyApp.Events.{MbOrderingCommentPosted, MbOrderingTaskAdded}
 
-  defstruct comments: [], tasks: []
+  schema do
+    field :comments, {:list, MyApp.ReadModels.MbOrderingComment}
+    field :tasks, {:list, MyApp.ReadModels.MbOrderingTask}
+  end
 
   children :comments,
     from: MbOrderingCommentPosted,

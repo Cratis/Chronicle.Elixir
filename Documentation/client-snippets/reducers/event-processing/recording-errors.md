@@ -2,7 +2,9 @@
 defmodule EventProcessingInvalidDataDetected do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-invalid-data-detected"
 
-  defstruct [:reason]
+  schema do
+    field :reason, :string
+  end
 end
 
 defmodule EventProcessingValidationResult do

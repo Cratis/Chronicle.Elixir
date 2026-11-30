@@ -6,13 +6,15 @@ defmodule ConsoleSample.ReadModels.EmployeeState do
 
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "",
-            first_name: "",
-            last_name: "",
-            title: "",
-            email: "",
-            address: "",
-            city: "",
-            zip_code: "",
-            country: ""
+  schema do
+    field :id, :string
+    field :first_name, :string
+    field :last_name, :string
+    field :title, :string
+    field :email, :string
+    field :address, :string
+    field :city, :string
+    field :zip_code, :string
+    field :country, :string
+  end
 end

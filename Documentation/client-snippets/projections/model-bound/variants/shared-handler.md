@@ -2,19 +2,25 @@
 defmodule MyApp.Events.MbVariantSharedIssueCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-shared-issue-created-v1"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantSharedPullRequestCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-shared-pull-request-created-v1"
 
-  defstruct [:pull_request_url]
+  schema do
+    field :pull_request_url, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantSharedTitleChanged do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-shared-title-changed-v1"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbVariantSharedWorkItem do
@@ -26,7 +32,10 @@ defmodule MyApp.ReadModels.MbVariantSharedBacklogItem do
   alias MyApp.Events.MbVariantSharedIssueCreated
   alias MyApp.ReadModels.MbVariantSharedWorkItem
 
-  defstruct [:id, :title]
+  schema do
+    field :id, :string
+    field :title, :string
+  end
 
   variant_of MbVariantSharedWorkItem, key: :id
   enters_on MbVariantSharedIssueCreated
@@ -41,7 +50,11 @@ defmodule MyApp.ReadModels.MbVariantSharedPullRequestItem do
   alias MyApp.Events.MbVariantSharedPullRequestCreated
   alias MyApp.ReadModels.MbVariantSharedWorkItem
 
-  defstruct [:id, :title, :pull_request_url]
+  schema do
+    field :id, :string
+    field :title, :string
+    field :pull_request_url, :string
+  end
 
   variant_of MbVariantSharedWorkItem, key: :id
   enters_on MbVariantSharedPullRequestCreated

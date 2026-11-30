@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingScenarioManualCloseReportEdited do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-manual-close-report-edited"
 
-  defstruct [:text]
+  schema do
+    field :text, :string
+  end
 end
 
 # The in-memory kernel does not model closed streams, so this spec needs a real kernel.

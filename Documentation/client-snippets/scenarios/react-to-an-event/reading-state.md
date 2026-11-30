@@ -2,7 +2,9 @@
 defmodule MyApp.ReadModels.ScenariosReactBook do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Reactors.ScenariosReactWaitlistNotifierWithTitle do

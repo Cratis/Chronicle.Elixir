@@ -24,7 +24,9 @@ event store. Mirrors the C# client's `IConstraintBuilder.PerEventSourceType()` /
 defmodule MyApp.Events.EmailChanged do
   use Cratis.Chronicle.Events.EventType, id: "email-changed"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 
   # Unique only among events from the same event source type — the same email value
   # may repeat across different event source types (e.g. an employee and a customer
@@ -66,14 +68,18 @@ carries, in the same order as the constrained properties:
 ```elixir
 defmodule MyApp.Events.MappingVersionRegistered do
   use Cratis.Chronicle.Events.EventType, id: "mapping-version-registered"
-  defstruct version_id: ""
+  schema do
+    field :version_id, :string
+  end
 
   unique(:version_id, name: "UniqueMappingVersionId", mode: :per_value)
 end
 
 defmodule MyApp.Events.MappingVersionRemoved do
   use Cratis.Chronicle.Events.EventType, id: "mapping-version-removed"
-  defstruct version_id: ""
+  schema do
+    field :version_id, :string
+  end
 
   remove_constraint("UniqueMappingVersionId", properties: [:version_id])
 end
@@ -145,7 +151,9 @@ end
 
 defmodule MyApp.Events.ProjectCreated do
   use Cratis.Chronicle.Events.EventType, id: "project-created"
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 
   unique(:name, name: "UniqueProjectName", message: {MyApp.Constraints.Messages, :project_name_taken})
 end
@@ -159,7 +167,9 @@ later event inside that scope is refused, events elsewhere are not. Mirrors .NET
 ```elixir
 defmodule MyApp.Events.PeriodClosed do
   use Cratis.Chronicle.Events.EventType, id: "period-closed"
-  defstruct period: ""
+  schema do
+    field :period, :string
+  end
 
   closes_stream event_stream_id_from: :period, reopened_by: [MyApp.Events.PeriodReopened]
 end

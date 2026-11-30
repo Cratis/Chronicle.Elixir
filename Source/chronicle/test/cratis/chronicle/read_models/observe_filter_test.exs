@@ -8,7 +8,12 @@ defmodule Cratis.Chronicle.ReadModels.ObserveFilterTest do
 
   defmodule Entry do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", schema_id: "", amount: 0
+
+    schema do
+      field :id, :string
+      field :schema_id, :string
+      field :amount, :integer
+    end
   end
 
   defp request(page \\ 0, page_size \\ 50) do

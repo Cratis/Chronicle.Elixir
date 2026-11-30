@@ -2,25 +2,33 @@
 defmodule MyApp.Events.MbVariantFullIssueCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-full-issue-created-v1"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantFullPullRequestCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-full-pull-request-created-v1"
 
-  defstruct [:pull_request_url]
+  schema do
+    field :pull_request_url, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantFullBuildCompleted do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-full-build-completed-v1"
 
-  defstruct [:build_status]
+  schema do
+    field :build_status, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantFullTitleChanged do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-full-title-changed-v1"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 # Anchors the logical identity shared by MbVariantFullBacklogItem and
@@ -35,7 +43,10 @@ defmodule MyApp.ReadModels.MbVariantFullBacklogItem do
   alias MyApp.Events.MbVariantFullIssueCreated
   alias MyApp.ReadModels.MbVariantFullWorkItem
 
-  defstruct [:id, :title]
+  schema do
+    field :id, :string
+    field :title, :string
+  end
 
   variant_of MbVariantFullWorkItem, key: :id
   enters_on MbVariantFullIssueCreated
@@ -53,7 +64,12 @@ defmodule MyApp.ReadModels.MbVariantFullPullRequestItem do
   alias MyApp.Events.{MbVariantFullPullRequestCreated, MbVariantFullBuildCompleted}
   alias MyApp.ReadModels.MbVariantFullWorkItem
 
-  defstruct [:id, :title, :pull_request_url, :build_status]
+  schema do
+    field :id, :string
+    field :title, :string
+    field :pull_request_url, :string
+    field :build_status, :string
+  end
 
   variant_of MbVariantFullWorkItem, key: :id
   enters_on MbVariantFullPullRequestCreated

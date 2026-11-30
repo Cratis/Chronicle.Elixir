@@ -2,18 +2,28 @@
 defmodule MyApp.Events.DecFromEventSequenceOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "dec-from-event-sequence-order-created"
 
-  defstruct [:order_number, :customer_id, :total_amount]
+  schema do
+    field :order_number, :string
+    field :customer_id, :string
+    field :total_amount, :string
+  end
 end
 
 defmodule MyApp.Events.DecFromEventSequenceOrderUpdated do
   use Cratis.Chronicle.Events.EventType, id: "dec-from-event-sequence-order-updated"
 
-  defstruct [:order_number, :new_total_amount]
+  schema do
+    field :order_number, :string
+    field :new_total_amount, :string
+  end
 end
 
 defmodule MyApp.Events.DecFromEventSequenceOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "dec-from-event-sequence-order-shipped"
 
-  defstruct [:order_number, :shipped_at]
+  schema do
+    field :order_number, :string
+    field :shipped_at, :string
+  end
 end
 ```

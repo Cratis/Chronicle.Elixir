@@ -2,13 +2,19 @@
 defmodule MyApp.Events.ConventionPartialUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "convention-partial-user-registered-v1"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.ConventionPartialUserCompleted do
   use Cratis.Chronicle.Events.EventType, id: "convention-partial-user-completed-v1"
 
-  defstruct [:first_name, :last_name, :phone]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+    field :phone, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionPartialUser do
@@ -16,7 +22,12 @@ defmodule MyApp.ReadModels.ConventionPartialUser do
 
   alias MyApp.Events.{ConventionPartialUserRegistered, ConventionPartialUserCompleted}
 
-  defstruct [:email, :first_name, :last_name, :phone]
+  schema do
+    field :email, :string
+    field :first_name, :string
+    field :last_name, :string
+    field :phone, :string
+  end
 
   from ConventionPartialUserRegistered
   from ConventionPartialUserCompleted

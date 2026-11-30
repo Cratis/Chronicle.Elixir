@@ -2,31 +2,48 @@
 defmodule MyApp.Events.DecJoinsMultipleEmployeeAssigned do
   use Cratis.Chronicle.Events.EventType, id: "dec-joins-multiple-employee-assigned"
 
-  defstruct [:group_id, :department_id, :location_id]
+  schema do
+    field :group_id, :string
+    field :department_id, :string
+    field :location_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecJoinsMultipleGroupCreated do
   use Cratis.Chronicle.Events.EventType, id: "dec-joins-multiple-group-created"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.DecJoinsMultipleDepartmentCreated do
   use Cratis.Chronicle.Events.EventType, id: "dec-joins-multiple-department-created"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.DecJoinsMultipleLocationUpdated do
   use Cratis.Chronicle.Events.EventType, id: "dec-joins-multiple-location-updated"
 
-  defstruct [:address]
+  schema do
+    field :address, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecJoinsMultipleEmployeeSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:group_id, :group_name, :department_id, :department_name, :location_id, :location_address]
+  schema do
+    field :group_id, :string
+    field :group_name, :string
+    field :department_id, :string
+    field :department_name, :string
+    field :location_id, :string
+    field :location_address, :string
+  end
 end
 
 defmodule MyApp.Projections.DecJoinsMultipleEmployeeSummaryProjection do

@@ -2,13 +2,17 @@
 defmodule ReactorSideEffectsConcurrencyBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-concurrency-book-reserved"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsConcurrencyReservationConfirmed do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-concurrency-reservation-confirmed"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsConcurrencyReservationReactor do

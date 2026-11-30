@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingAssertionsFailureAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-assertions-failure-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 
   unique(:name, name: "TestingAssertionsFailureUniqueAuthorName")
 end

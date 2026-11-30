@@ -2,13 +2,21 @@
 defmodule MyApp.Events.DecIndexUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dec-index-user-registered"
 
-  defstruct [:name, :email, :registered_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :registered_at, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecIndexUserProfile do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email, :registered_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :registered_at, :string
+  end
 end
 
 defmodule MyApp.Projections.DecIndexUserProfileProjection do

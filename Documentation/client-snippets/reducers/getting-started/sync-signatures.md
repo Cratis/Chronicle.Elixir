@@ -2,7 +2,9 @@
 defmodule ReducersSyncSignaturesMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reducers-sync-signatures-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule ReducersSyncSignaturesStats do

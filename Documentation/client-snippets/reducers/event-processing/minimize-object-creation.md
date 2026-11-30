@@ -2,7 +2,9 @@
 defmodule EventProcessingMinimalMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-minimal-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingMinimalStats do

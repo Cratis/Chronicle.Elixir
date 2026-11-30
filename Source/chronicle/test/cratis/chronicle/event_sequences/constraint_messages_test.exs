@@ -8,7 +8,11 @@ defmodule Cratis.Chronicle.EventSequences.ConstraintMessagesTest do
 
   defmodule EmailRegistered do
     use Cratis.Chronicle.Events.EventType, id: "email-registered"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
+
     unique(:email, name: "unique-email", message: "Email is already taken")
     unique_event_type(name: "single-registration", message: "Already registered")
     unique(:email, name: "no-message")

@@ -2,13 +2,19 @@
 defmodule MyApp.Events.DecNotRewindablePaymentProcessed do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-payment-processed"
 
-  defstruct payment_id: "", amount: 0.0
+  schema do
+    field :payment_id, :string
+    field :amount, :float
+  end
 end
 
 defmodule MyApp.ReadModels.DecNotRewindableLedgerEntry do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct recorded_at: nil, transaction_type: nil
+  schema do
+    field :recorded_at, :string
+    field :transaction_type, :string
+  end
 end
 
 defmodule MyApp.Projections.DecNotRewindableTransactionLedgerProjection do

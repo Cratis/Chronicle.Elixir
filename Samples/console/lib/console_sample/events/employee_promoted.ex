@@ -6,5 +6,7 @@ defmodule ConsoleSample.Events.EmployeePromoted do
 
   use Cratis.Chronicle.Events.EventType, id: "employee-promoted"
 
-  defstruct [:new_title]
+  schema do
+    field :new_title, :string
+  end
 end

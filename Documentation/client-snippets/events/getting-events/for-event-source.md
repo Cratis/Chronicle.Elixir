@@ -2,13 +2,19 @@
 defmodule MyApp.Events.GettingEventsOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "getting-events-order-placed"
 
-  defstruct [:order_id, :total]
+  schema do
+    field :order_id, :string
+    field :total, :string
+  end
 end
 
 defmodule MyApp.Events.GettingEventsOrderCancelled do
   use Cratis.Chronicle.Events.EventType, id: "getting-events-order-cancelled"
 
-  defstruct [:order_id, :reason]
+  schema do
+    field :order_id, :string
+    field :reason, :string
+  end
 end
 
 defmodule MyApp.GettingEventsOrderHistoryReader do

@@ -56,6 +56,7 @@ defmodule Cratis.Chronicle.MixProject do
       {:telemetry, "~> 1.0"},
       {:opentelemetry_api, "~> 1.4"},
       {:jason, "~> 1.4"},
+      {:igniter, "~> 0.6", optional: true},
       {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
     ]
   end

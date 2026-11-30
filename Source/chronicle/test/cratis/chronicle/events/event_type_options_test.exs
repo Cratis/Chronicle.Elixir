@@ -8,27 +8,42 @@ defmodule Cratis.Chronicle.Events.EventTypeOptionsTest do
 
   defmodule Opened do
     use Cratis.Chronicle.Events.EventType, id: "options-opened"
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule Closed do
     use Cratis.Chronicle.Events.EventType, id: "options-closed", tombstone: true, public: true
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OpenedInError do
     use Cratis.Chronicle.Events.EventType, id: "options-opened-in-error", compensation_for: Opened
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OpenedV2 do
     use Cratis.Chronicle.Events.EventType, id: "options-opened-gen", generation: 2
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defmodule OpenedV1 do
     use Cratis.Chronicle.Events.EventType, generation_for: OpenedV2, generation: 1
-    defstruct account: ""
+
+    schema do
+      field :account, :string
+    end
   end
 
   defp registration(module),
@@ -93,12 +108,16 @@ defmodule Cratis.Chronicle.Events.EventTypeOptionsTest do
                      defmodule Cratis.Chronicle.Events.EventTypeOptionsTest.BothIdAndGenerationFor do
                        defmodule V2 do
                          use Cratis.Chronicle.Events.EventType, id: "both-v2"
-                         defstruct [:a]
+                         schema do
+                           field :a, :string
+                         end
                        end
 
                        defmodule V1 do
                          use Cratis.Chronicle.Events.EventType, id: "both-v1", generation_for: V2, generation: 1
-                         defstruct [:a]
+                         schema do
+                           field :a, :string
+                         end
                        end
                      end
                      """)
@@ -111,12 +130,16 @@ defmodule Cratis.Chronicle.Events.EventTypeOptionsTest do
         defmodule Cratis.Chronicle.Events.EventTypeOptionsTest.MissingGeneration do
           defmodule V2 do
             use Cratis.Chronicle.Events.EventType, id: "missing-gen-v2"
-            defstruct [:a]
+            schema do
+              field :a, :string
+            end
           end
 
           defmodule V1 do
             use Cratis.Chronicle.Events.EventType, generation_for: V2
-            defstruct [:a]
+            schema do
+              field :a, :string
+            end
           end
         end
         """)
@@ -136,7 +159,9 @@ defmodule Cratis.Chronicle.Events.EventTypeOptionsTest do
               generation_for: Cratis.Chronicle.Events.EventTypeOptionsTest.NonEventTypeTarget.NotAnEventType,
               generation: 1
 
-            defstruct [:a]
+            schema do
+              field :a, :string
+            end
           end
         end
         """)

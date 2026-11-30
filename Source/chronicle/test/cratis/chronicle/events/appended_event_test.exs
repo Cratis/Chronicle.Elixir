@@ -12,10 +12,12 @@ defmodule Cratis.Chronicle.Events.AppendedEventTest do
 
   defmodule BasketUpdated do
     use Cratis.Chronicle.Events.EventType,
-      id: "basket-updated",
-      types: [line_items: {:list, Item}]
+      id: "basket-updated"
 
-    defstruct owner_name: "", line_items: []
+    schema do
+      field :owner_name, :string
+      field :line_items, {:list, Item}
+    end
   end
 
   defp wire(type_id, content) do

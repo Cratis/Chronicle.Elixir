@@ -4,6 +4,8 @@ defmodule MyApp.Events.TaggingByIntegrationTypeExample do
     id: "tagging-by-integration-type-example",
     tags: ["Notifications", "ExternalAPI", "MessageQueue", "FileSystem"]
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 ```

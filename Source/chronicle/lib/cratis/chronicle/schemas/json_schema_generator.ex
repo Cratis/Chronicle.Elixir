@@ -213,13 +213,29 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
 
   defp property_schema(_value, _key_transform), do: %{"type" => "string"}
 
-  # Honors the optional `types:` declaration of a struct module (see Cratis.Chronicle.Serialization):
-  # a struct that defaults to nil, a list of structs with an empty default, or a map.
+  # The declared type of a schema field (see Cratis.Chronicle.Schema). A struct without a schema
+  # declares no types, and its fields are described from their defaults.
   defp typed_schema(nil, default, key_transform), do: property_schema(default, key_transform)
+
+  defp typed_schema(type, _default, _key_transform) when type in [:string, :uuid],
+    do: %{"type" => "string"}
+
+  defp typed_schema(type, _default, _key_transform) when type in [:integer, :float],
+    do: %{"type" => "number"}
+
+  defp typed_schema(:boolean, _default, _key_transform), do: %{"type" => "boolean"}
+
+  defp typed_schema(type, _default, _key_transform)
+       when type in [:datetime, :naive_datetime, :date, :time],
+       do: %{"type" => "string"}
+
   defp typed_schema(:map, _default, _key_transform), do: %{"type" => "object"}
 
-  defp typed_schema({:list, module}, _default, key_transform),
-    do: %{"type" => "array", "items" => property_schema(module.__struct__(), key_transform)}
+  defp typed_schema({:map, type}, _default, key_transform),
+    do: %{"type" => "object", "additionalProperties" => typed_schema(type, nil, key_transform)}
+
+  defp typed_schema({:list, type}, _default, key_transform),
+    do: %{"type" => "array", "items" => typed_schema(type, nil, key_transform)}
 
   defp typed_schema(module, _default, key_transform) when is_atom(module),
     do: property_schema(module.__struct__(), key_transform)

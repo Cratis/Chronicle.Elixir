@@ -2,7 +2,11 @@
 defmodule MyApp.Events.CompositeProductUpdated do
   use Cratis.Chronicle.Events.EventType, id: "composite-product-updated"
 
-  defstruct [:product_id, :variant, :product_name]
+  schema do
+    field :product_id, :string
+    field :variant, :string
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.CompositeProductKey do
@@ -12,7 +16,10 @@ end
 defmodule MyApp.ReadModels.CompositeOrderLine do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:product_key, :product_name]
+  schema do
+    field :product_key, :string
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.Projections.CompositeOrderLineProjection do

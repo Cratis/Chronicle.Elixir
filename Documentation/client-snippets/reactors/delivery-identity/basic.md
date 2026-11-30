@@ -2,7 +2,10 @@
 defmodule IdempotentPaymentDue do
   use Cratis.Chronicle.Events.EventType, id: "idempotent-payment-due"
 
-  defstruct [:order_id, :amount]
+  schema do
+    field :order_id, :string
+    field :amount, :string
+  end
 end
 
 defmodule IdempotentPaymentGateway do

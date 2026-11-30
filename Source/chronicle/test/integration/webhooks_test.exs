@@ -13,7 +13,10 @@ defmodule Cratis.Chronicle.Integration.WebhooksTest do
 
   defmodule NoteAdded do
     use Cratis.Chronicle.Events.EventType, id: "wh-note-added"
-    defstruct text: ""
+
+    schema do
+      field :text, :string
+    end
   end
 
   setup_all do

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.SubjectShippingAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "subject-shipping-address-changed"
 
-  defstruct [:street]
+  schema do
+    field :street, :string
+  end
 end
 
 defmodule MyApp.SubjectShippingService do

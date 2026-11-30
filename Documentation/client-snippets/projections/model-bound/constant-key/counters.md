@@ -2,25 +2,29 @@
 defmodule MyApp.Events.ConstantKeyOrderPlacedForMetrics do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-order-placed-for-metrics-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstantKeyUserLoggedIn do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-user-logged-in-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstantKeyUserLoggedOut do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-user-logged-out-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstantKeyErrorOccurred do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-error-occurred-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.SystemMetrics do
@@ -33,7 +37,11 @@ defmodule MyApp.ReadModels.SystemMetrics do
     ConstantKeyErrorOccurred
   }
 
-  defstruct total_orders: 0, active_sessions: 0, total_errors: 0
+  schema do
+    field :total_orders, :integer
+    field :active_sessions, :integer
+    field :total_errors, :integer
+  end
 
   from ConstantKeyOrderPlacedForMetrics,
     key: "$value(metrics)",

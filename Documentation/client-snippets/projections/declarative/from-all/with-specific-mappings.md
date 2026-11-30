@@ -2,19 +2,27 @@
 defmodule MyApp.Events.OrderCreatedDeclarativeAll do
   use Cratis.Chronicle.Events.EventType, id: "order-created-declarative-all"
 
-  defstruct [:order_number]
+  schema do
+    field :order_number, :string
+  end
 end
 
 defmodule MyApp.Events.OrderShippedDeclarativeAll do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped-declarative-all"
 
-  defstruct [:tracking_number]
+  schema do
+    field :tracking_number, :string
+  end
 end
 
 defmodule MyApp.ReadModels.OrderDeclarativeAll do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:order_number, :status, :last_modified]
+  schema do
+    field :order_number, :string
+    field :status, :string
+    field :last_modified, :string
+  end
 end
 
 defmodule MyApp.Projections.OrderDeclarativeAllProjection do

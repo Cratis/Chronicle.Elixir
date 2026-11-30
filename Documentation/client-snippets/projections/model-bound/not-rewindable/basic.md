@@ -2,13 +2,20 @@
 defmodule MyApp.Events.MbNotRewindableAuditEvent do
   use Cratis.Chronicle.Events.EventType, id: "mb-not-rewindable-audit-event"
 
-  defstruct message: "", occurred_at: ""
+  schema do
+    field :message, :string
+    field :occurred_at, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbNotRewindableAuditLog do
   use Cratis.Chronicle.ReadModels.ReadModel, not_rewindable: true
 
-  defstruct id: "", message: "", timestamp: ""
+  schema do
+    field :id, :string
+    field :message, :string
+    field :timestamp, :string
+  end
 
   from MyApp.Events.MbNotRewindableAuditEvent,
     set: [id: :event_source_id, message: :message, timestamp: :occurred_at]

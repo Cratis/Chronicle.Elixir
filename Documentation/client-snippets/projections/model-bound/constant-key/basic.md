@@ -2,7 +2,10 @@
 defmodule MyApp.Events.ConstantKeyOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-order-placed-v1"
 
-  defstruct [:customer_name, :placed_at]
+  schema do
+    field :customer_name, :string
+    field :placed_at, :string
+  end
 end
 
 defmodule MyApp.ReadModels.GlobalOrderSummary do
@@ -10,7 +13,10 @@ defmodule MyApp.ReadModels.GlobalOrderSummary do
 
   alias MyApp.Events.ConstantKeyOrderPlaced
 
-  defstruct [:last_customer, :last_order_date]
+  schema do
+    field :last_customer, :string
+    field :last_order_date, :string
+  end
 
   # A literal `$value(...)` key expression routes every event to the same
   # instance, regardless of which event source produced it.

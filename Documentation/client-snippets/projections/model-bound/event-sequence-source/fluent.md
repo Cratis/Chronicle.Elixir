@@ -2,13 +2,17 @@
 defmodule MyApp.Events.MbEventSeqFluentOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "mb-event-seq-fluent-order-placed"
 
-  defstruct amount: 0.0
+  schema do
+    field :amount, :float
+  end
 end
 
 defmodule MyApp.ReadModels.MbEventSeqFluentOrderSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct total_amount: 0.0
+  schema do
+    field :total_amount, :float
+  end
 end
 
 defmodule MyApp.Projections.MbEventSeqFluentOrderProjection do

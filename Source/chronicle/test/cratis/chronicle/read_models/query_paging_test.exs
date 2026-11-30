@@ -12,7 +12,10 @@ defmodule Cratis.Chronicle.ReadModels.QueryPagingTest do
 
   defmodule PagedModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: ""
+
+    schema do
+      field :id, :string
+    end
   end
 
   defp sent_page do

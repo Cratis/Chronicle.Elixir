@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingCollectionOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.TestingCollectionShipmentScheduled do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-shipment-scheduled"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingCollectionShipmentReactor do

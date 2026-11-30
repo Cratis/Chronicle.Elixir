@@ -44,7 +44,10 @@ Use it wherever a raw value used to sit, as the **default value** of a
 defmodule MyApp.Events.EmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "employee-registered"
 
-  defstruct name: %MyApp.PersonName{}, department: ""
+  schema do
+    field :name, MyApp.PersonName, default: %MyApp.PersonName{}
+    field :department, :string
+  end
 end
 ```
 
@@ -104,18 +107,26 @@ several levels down, inside a plain value object:
 
 ```elixir
 defmodule MyApp.Address do
-  defstruct street: %MyApp.PersonName{}, postal_code: ""
+  use Cratis.Chronicle.Schema
+
+  schema do
+    field :street, MyApp.PersonName
+    field :postal_code, :string
+  end
 end
 ```
 
-and inside a **list**, where the first element's schema (including its
+and inside a **list**, where the element type's schema (including its
 compliance metadata) becomes the schema for every item:
 
 ```elixir
 defmodule MyApp.Events.EmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "employee-registered-with-aliases"
 
-  defstruct name: %MyApp.PersonName{}, aliases: [%MyApp.PersonName{}]
+  schema do
+    field :name, MyApp.PersonName
+    field :aliases, {:list, MyApp.PersonName}
+  end
 end
 ```
 

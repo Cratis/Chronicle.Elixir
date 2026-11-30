@@ -2,13 +2,18 @@
 defmodule MyApp.Events.AggOnlyArrangementSet do
   use Cratis.Chronicle.Events.EventType, id: "agg-only-arrangement-set-v1"
 
-  defstruct [:location]
+  schema do
+    field :location, :string
+  end
 end
 
 defmodule MyApp.Events.AggOnlyCandidateSubmitted do
   use Cratis.Chronicle.Events.EventType, id: "agg-only-candidate-submitted-v1"
 
-  defstruct [:name, :location]
+  schema do
+    field :name, :string
+    field :location, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AggOnlyAssignmentSummary do
@@ -16,7 +21,10 @@ defmodule MyApp.ReadModels.AggOnlyAssignmentSummary do
 
   alias MyApp.Events.{AggOnlyArrangementSet, AggOnlyCandidateSubmitted}
 
-  defstruct [:location, candidate_count: 0]
+  schema do
+    field :location, :string
+    field :candidate_count, :integer
+  end
 
   from AggOnlyArrangementSet
 

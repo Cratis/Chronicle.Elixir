@@ -2,13 +2,18 @@
 defmodule MyApp.Events.EcCqsBookCreated do
   use Cratis.Chronicle.Events.EventType, id: "ec-cqs-book-created"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.ReadModels.EcCqsBook do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", title: ""
+  schema do
+    field :id, :string
+    field :title, :string
+  end
 end
 
 # Commands — fire and forget, never return projected state

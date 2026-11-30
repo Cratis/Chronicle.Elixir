@@ -2,7 +2,9 @@
 defmodule MyApp.Events.MonthlyLimitMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "monthly-limit-money-withdrawn"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 # Names the source type and the stream, so the read and the append use the same values.
@@ -16,7 +18,10 @@ end
 defmodule MyApp.ReadModels.MonthlyLimitWithdrawnThisMonth do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, total: 0
+  schema do
+    field :id, :string
+    field :total, :integer
+  end
 
   from MyApp.Events.MonthlyLimitMoneyWithdrawn, set: [id: :event_source_id], add: [total: :amount]
 end

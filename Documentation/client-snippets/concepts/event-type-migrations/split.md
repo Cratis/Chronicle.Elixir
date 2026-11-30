@@ -2,13 +2,18 @@
 defmodule MyApp.Events.MigrationsSplitPersonRegisteredV1 do
   use Cratis.Chronicle.Events.EventType, id: "person-registered", generation: 1
 
-  defstruct [:full_name]
+  schema do
+    field :full_name, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsSplitPersonRegistered do
   use Cratis.Chronicle.Events.EventType, id: "person-registered", generation: 2
 
-  defstruct [:first_name, :last_name]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsSplitPersonRegisteredMigration do

@@ -234,6 +234,15 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
 
   @doc false
   defmacro __using__(opts) do
+    if Keyword.has_key?(opts, :types) do
+      raise CompileError,
+        file: __CALLER__.file,
+        line: __CALLER__.line,
+        description:
+          "#{inspect(__CALLER__.module)}: the types: option was removed in Chronicle 5.0. " <>
+            "Declare the fields with their types in schema do ... end; see Cratis.Chronicle.Schema"
+    end
+
     quote bind_quoted: [opts: opts] do
       Module.register_attribute(__MODULE__, :chronicle_projection_from, accumulate: true)
       Module.register_attribute(__MODULE__, :chronicle_projection_join, accumulate: true)
@@ -253,7 +262,6 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       Module.register_attribute(__MODULE__, :chronicle_variant_identity, [])
       Module.register_attribute(__MODULE__, :chronicle_variant_key, [])
 
-      @chronicle_field_types Keyword.get(opts, :types, [])
       @chronicle_read_model_id_source if Keyword.has_key?(opts, :id),
                                         do: :explicit,
                                         else: :derived
@@ -285,8 +293,8 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
         ]
 
       import Cratis.Chronicle.Projections.Children, only: [children: 2, children: 3]
-      import Cratis.Chronicle.Compliance, only: [pii: 1, pii: 2, subject: 1]
-      import Cratis.Chronicle.Confidentiality, only: [encrypted: 1, encrypted: 2, encrypted: 3]
+      import Cratis.Chronicle.Compliance, only: [subject: 1]
+      import Cratis.Chronicle.Schema, only: [schema: 1]
 
       @before_compile Cratis.Chronicle.ReadModels.ReadModel
     end
@@ -472,6 +480,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   end
 
   defmacro __before_compile__(env) do
+    Cratis.Chronicle.Schema.require_schema!(env, "a read model")
     validate_struct_fields!(env)
 
     quote do
@@ -523,9 +532,6 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       def __chronicle_read_model__(:variant_key), do: @chronicle_variant_key
 
       def __chronicle_read_model__(:enters_on), do: @chronicle_enters_on |> Enum.reverse()
-
-      @doc false
-      def __chronicle_field_types__, do: @chronicle_field_types
 
       @doc false
       def __chronicle_pii__, do: Enum.reverse(@chronicle_pii)

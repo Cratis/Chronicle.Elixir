@@ -2,7 +2,9 @@
 defmodule EventProcessingSkipItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-skip-item-added"
 
-  defstruct [:price]
+  schema do
+    field :price, :string
+  end
 end
 
 defmodule EventProcessingSkipOrderSummary do

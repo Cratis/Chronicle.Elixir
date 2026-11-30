@@ -8,12 +8,18 @@ defmodule Mix.Tasks.Chronicle.IdsTest do
 
   defmodule ModelDefined do
     use Cratis.Chronicle.Events.EventType
-    defstruct kind: ""
+
+    schema do
+      field :kind, :string
+    end
   end
 
   defmodule Model do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "Model"
-    defstruct kind: ""
+
+    schema do
+      field :kind, :string
+    end
   end
 
   test "marks a pinned id that differs from its derived id as movable" do

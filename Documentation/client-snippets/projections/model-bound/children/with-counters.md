@@ -2,13 +2,20 @@
 defmodule MyApp.Events.MbChildrenItemAddedToCart do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-item-added-to-cart"
 
-  defstruct [:cart_item_id, :product_name, :quantity]
+  schema do
+    field :cart_item_id, :string
+    field :product_name, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenQuantityIncreased do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-quantity-increased"
 
-  defstruct [:cart_item_id, :amount]
+  schema do
+    field :cart_item_id, :string
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbChildrenCartItem do
@@ -16,9 +23,12 @@ defmodule MyApp.ReadModels.MbChildrenCartItem do
 end
 
 defmodule MyApp.ReadModels.MbChildrenCart do
-  use Cratis.Chronicle.ReadModels.ReadModel, types: [items: {:list, MyApp.ReadModels.MbChildrenCartItem}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct cart_id: nil, items: []
+  schema do
+    field :cart_id, :string
+    field :items, {:list, MyApp.ReadModels.MbChildrenCartItem}
+  end
 
   children :items, identified_by: :cart_item_id do
     from MyApp.Events.MbChildrenItemAddedToCart,

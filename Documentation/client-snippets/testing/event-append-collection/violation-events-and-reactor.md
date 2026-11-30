@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingCollectionUniqueValueRecorded do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-unique-value-recorded"
 
-  defstruct [:unique_value]
+  schema do
+    field :unique_value, :string
+  end
 end
 
 defmodule MyApp.Events.TestingCollectionUniqueValueFollowUp do
@@ -10,7 +12,9 @@ defmodule MyApp.Events.TestingCollectionUniqueValueFollowUp do
 
   unique(:unique_value, name: "TestingCollectionUniqueValueFollowUp")
 
-  defstruct [:unique_value]
+  schema do
+    field :unique_value, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingCollectionUniqueValueReactor do

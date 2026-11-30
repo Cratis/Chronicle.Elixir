@@ -8,23 +8,42 @@ defmodule Cratis.Chronicle.Testing.ProjectionsDictionariesTest do
 
   defmodule PriceSet do
     use Cratis.Chronicle.Events.EventType, id: "testing-dictionaries-price-set"
-    defstruct [:sku, :price, :label]
+
+    schema do
+      field :sku, :string, default: nil
+      field :price, :string, default: nil
+      field :label, :string, default: nil
+    end
   end
 
   defmodule PriceWithdrawn do
     use Cratis.Chronicle.Events.EventType, id: "testing-dictionaries-price-withdrawn"
-    defstruct [:sku]
+
+    schema do
+      field :sku, :string, default: nil
+    end
   end
 
   defmodule ItemSold do
     use Cratis.Chronicle.Events.EventType, id: "testing-dictionaries-item-sold"
-    defstruct [:sku, :quantity]
+
+    schema do
+      field :sku, :string, default: nil
+      field :quantity, :string, default: nil
+    end
   end
 
   defmodule Catalog do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct label: nil, first_label: nil, prices: %{}, first_prices: %{}, sold: %{}, sales: %{}
+    schema do
+      field :label, :string, default: nil
+      field :first_label, :string, default: nil
+      field :prices, :map
+      field :first_prices, :map
+      field :sold, :map
+      field :sales, :map
+    end
 
     from(PriceSet,
       set: [label: :label, prices: {:entry, {:event_content, :sku}, :price}],
@@ -41,7 +60,10 @@ defmodule Cratis.Chronicle.Testing.ProjectionsDictionariesTest do
 
   defmodule ByAuthor do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct edits: %{}
+
+    schema do
+      field :edits, :map
+    end
 
     from(PriceSet, increment: [edits: {:caused_by, :subject}])
   end

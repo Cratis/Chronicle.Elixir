@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ConcurrencyStrategyAccountNameChanged do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-strategy-account-name-changed"
 
-  defstruct [:new_name]
+  schema do
+    field :new_name, :string
+  end
 end
 
 defmodule MyApp.ConcurrencyOptimisticAccountService do

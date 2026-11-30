@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingAssertionsNoViolationAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-assertions-no-violation-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingAssertionsNoConstraintViolationTest do

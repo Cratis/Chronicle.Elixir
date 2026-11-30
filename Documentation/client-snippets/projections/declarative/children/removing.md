@@ -2,19 +2,26 @@
 defmodule MyApp.Events.GroupCreatedWithRemoval do
   use Cratis.Chronicle.Events.EventType, id: "group-created-with-removal"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.UserAddedWithRemoval do
   use Cratis.Chronicle.Events.EventType, id: "user-added-with-removal"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.UserRemovedWithRemoval do
   use Cratis.Chronicle.Events.EventType, id: "user-removed-with-removal"
 
-  defstruct [:user_id]
+  schema do
+    field :user_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.GroupMemberWithRemoval do
@@ -22,10 +29,12 @@ defmodule MyApp.ReadModels.GroupMemberWithRemoval do
 end
 
 defmodule MyApp.ReadModels.GroupWithRemoval do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.GroupMemberWithRemoval}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: nil, members: []
+  schema do
+    field :name, :string
+    field :members, {:list, MyApp.ReadModels.GroupMemberWithRemoval}
+  end
 end
 
 defmodule MyApp.Projections.GroupWithRemovalProjection do

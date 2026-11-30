@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.Transactions.DecideTest do
 
   defmodule SeatBooked do
     use Cratis.Chronicle.Events.EventType, id: "decide-test-seat-booked"
-    defstruct by: ""
+
+    schema do
+      field :by, :string
+    end
   end
 
   defp recording_commit do

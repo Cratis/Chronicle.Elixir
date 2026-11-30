@@ -14,7 +14,10 @@ defmodule Cratis.Chronicle.Integration.CapturesTest do
 
   defmodule ItemStatusChanged do
     use Cratis.Chronicle.Events.EventType, id: "ItCaptureItemStatusChanged"
-    defstruct status: ""
+
+    schema do
+      field :status, :string
+    end
   end
 
   defmodule InvoiceCapture do

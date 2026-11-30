@@ -2,9 +2,11 @@
 defmodule MyApp.Events.PiiAttrEmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "pii-attr-employee-registered"
 
-  defstruct [:first_name, :last_name, :department]
+  schema do
+    field :first_name, :string, pii: true
+    field :last_name, :string, pii: true
+    field :department, :string
+  end
 
-  pii(:first_name)
-  pii(:last_name)
 end
 ```

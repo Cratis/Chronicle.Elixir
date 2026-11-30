@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.ObserversRecoveryTest do
 
   defmodule Evt do
     use Cratis.Chronicle.Events.EventType, id: "recovery-evt"
-    defstruct [:v]
+
+    schema do
+      field :v, :string, default: nil
+    end
   end
 
   defmodule SomeReactor do

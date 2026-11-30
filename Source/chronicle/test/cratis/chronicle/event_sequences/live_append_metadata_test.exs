@@ -22,7 +22,10 @@ defmodule Cratis.Chronicle.EventSequences.LiveAppendMetadataTest do
 
   defmodule Event do
     use Cratis.Chronicle.Events.EventType, id: "ElixirLiveMetadataRecorded"
-    defstruct value: ""
+
+    schema do
+      field :value, :string
+    end
   end
 
   setup_all do

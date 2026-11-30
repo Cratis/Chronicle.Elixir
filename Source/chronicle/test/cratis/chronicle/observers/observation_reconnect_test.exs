@@ -14,12 +14,18 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "observation-reconnect-event"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule SomeReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule SomeReactor do

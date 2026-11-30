@@ -2,45 +2,62 @@
 defmodule MyApp.Events.CourseSubscriptionCourseDefined do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-course-defined"
 
-  defstruct [:name, :capacity]
+  schema do
+    field :name, :string
+    field :capacity, :string
+  end
 end
 
 defmodule MyApp.Events.CourseSubscriptionCourseCapacityChanged do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-course-capacity-changed"
 
-  defstruct [:capacity]
+  schema do
+    field :capacity, :string
+  end
 end
 
 # Events of the course's own story.
 defmodule MyApp.Events.CourseSubscriptionSeatTaken do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-seat-taken"
 
-  defstruct [:student_id]
+  schema do
+    field :student_id, :string
+  end
 end
 
 defmodule MyApp.Events.CourseSubscriptionSeatReleased do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-seat-released"
 
-  defstruct [:student_id]
+  schema do
+    field :student_id, :string
+  end
 end
 
 # Events of the student's own story.
 defmodule MyApp.Events.CourseSubscriptionStudentJoinedCourse do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-student-joined-course"
 
-  defstruct [:course_id]
+  schema do
+    field :course_id, :string
+  end
 end
 
 defmodule MyApp.Events.CourseSubscriptionStudentLeftCourse do
   use Cratis.Chronicle.Events.EventType, id: "course-subscription-student-left-course"
 
-  defstruct [:course_id]
+  schema do
+    field :course_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.CourseSeats do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, capacity: 0, subscribed: 0
+  schema do
+    field :id, :string
+    field :capacity, :integer
+    field :subscribed, :integer
+  end
 
   from MyApp.Events.CourseSubscriptionCourseDefined, set: [id: :event_source_id, capacity: :capacity]
   from MyApp.Events.CourseSubscriptionCourseCapacityChanged, set: [capacity: :capacity]
@@ -51,7 +68,10 @@ end
 defmodule MyApp.ReadModels.StudentCourses do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, subscribed: 0
+  schema do
+    field :id, :string
+    field :subscribed, :integer
+  end
 
   from MyApp.Events.CourseSubscriptionStudentJoinedCourse,
     set: [id: :event_source_id],

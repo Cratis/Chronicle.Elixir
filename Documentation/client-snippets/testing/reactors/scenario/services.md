@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReactorScenarioServicesBookingCancelled do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-services-booking-cancelled"
 
-  defstruct [:booking_id]
+  schema do
+    field :booking_id, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioServicesNotifications do

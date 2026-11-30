@@ -1,17 +1,24 @@
 ```elixir
 defmodule MyApp.Events.TeamFormed do
   use Cratis.Chronicle.Events.EventType, id: "graph-team-formed"
-  defstruct team_id: "", name: ""
+  schema do
+    field :team_id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.TeamMemberJoined do
   use Cratis.Chronicle.Events.EventType, id: "graph-team-member-joined"
-  defstruct team_id: ""
+  schema do
+    field :team_id, :string
+  end
 end
 
 defmodule MyApp.Events.TeamMemberLeft do
   use Cratis.Chronicle.Events.EventType, id: "graph-team-member-left"
-  defstruct team_id: ""
+  schema do
+    field :team_id, :string
+  end
 end
 
 defmodule MyApp.Graphs.Team do

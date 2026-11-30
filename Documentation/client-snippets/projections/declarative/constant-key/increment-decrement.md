@@ -2,25 +2,32 @@
 defmodule MyApp.Events.DecConstantKeyUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-user-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.DecConstantKeyUserLoggedIn do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-user-logged-in"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.DecConstantKeyUserLoggedOut do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-user-logged-out"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.DecConstantKeySiteStatistics do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct total_users: 0, active_sessions: 0
+  schema do
+    field :total_users, :integer
+    field :active_sessions, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecConstantKeySiteStatisticsProjection do

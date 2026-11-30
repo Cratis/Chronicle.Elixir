@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.Reactors.StartAtTailTest do
 
   defmodule Charged do
     use Cratis.Chronicle.Events.EventType, id: "start-at-tail-charged"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule FromTheBeginning do

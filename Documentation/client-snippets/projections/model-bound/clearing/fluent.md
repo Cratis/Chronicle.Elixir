@@ -2,19 +2,25 @@
 defmodule MyApp.Events.MbClearingFluentNoted do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-fluent-noted"
 
-  defstruct [:note]
+  schema do
+    field :note, :string
+  end
 end
 
 defmodule MyApp.Events.MbClearingFluentCleared do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-fluent-cleared"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.MbClearingFluentProject do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct project_id: nil, note: nil
+  schema do
+    field :project_id, :string
+    field :note, :string
+  end
 end
 
 defmodule MyApp.Projections.MbClearingFluentProjectProjection do

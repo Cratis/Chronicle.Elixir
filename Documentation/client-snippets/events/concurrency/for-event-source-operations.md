@@ -2,13 +2,15 @@
 defmodule MyApp.Events.ConcurrencyAccountValidated do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-batch-account-validated"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConcurrencyAccountProcessed do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-batch-account-processed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ConcurrencyBatchAccountProcessor do

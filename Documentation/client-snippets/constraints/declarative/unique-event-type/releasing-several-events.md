@@ -1,17 +1,21 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsUniqueEventTypeSeveralLoanCheckedOut do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-several-loan-checked-out"
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueEventTypeSeveralLoanReturned do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-several-loan-returned"
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueEventTypeSeveralLoanWrittenOff do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-several-loan-written-off"
-  defstruct []
+  schema do
+  end
 end
 
 # A loan is open until it is returned or written off. Both end the cycle, so the borrower can

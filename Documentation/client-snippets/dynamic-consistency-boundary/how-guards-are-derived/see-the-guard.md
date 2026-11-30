@@ -2,14 +2,19 @@
 defmodule MyApp.Events.SeeTheGuardMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "see-the-guard-money-withdrawn"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 # Counts the withdrawals in the stream the read is scoped to.
 defmodule MyApp.ReadModels.SeeTheGuardMonthlyWithdrawals do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, count: 0
+  schema do
+    field :id, :string
+    field :count, :integer
+  end
 
   from MyApp.Events.SeeTheGuardMoneyWithdrawn, set: [id: :event_source_id], count: :count
 end

@@ -13,13 +13,20 @@ Every time the client finishes registering with the kernel it runs your seeders 
 defmodule MyApp.Events.SeededAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "seeding-account-opened"
 
-  defstruct account_id: "", owner_name: "", initial_balance: 0
+  schema do
+    field :account_id, :string
+    field :owner_name, :string
+    field :initial_balance, :integer
+  end
 end
 
 defmodule MyApp.Events.SeededFundsDeposited do
   use Cratis.Chronicle.Events.EventType, id: "seeding-funds-deposited"
 
-  defstruct account_id: "", amount: 0
+  schema do
+    field :account_id, :string
+    field :amount, :integer
+  end
 end
 ```
 

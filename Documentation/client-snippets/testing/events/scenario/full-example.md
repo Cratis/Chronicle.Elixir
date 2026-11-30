@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingScenarioFullAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-full-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.TestingScenarioFullBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-full-book-added"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.TestingScenarioFullExampleTest do

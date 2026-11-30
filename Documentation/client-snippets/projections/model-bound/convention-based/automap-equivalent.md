@@ -2,13 +2,19 @@
 defmodule MyApp.Events.ConventionEquivalentUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "convention-equivalent-user-registered-v1"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionEquivalentUser do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Projections.ConventionEquivalentProjection do

@@ -2,16 +2,23 @@
 defmodule MyApp.Events.MbSetOnceDocumentRevised do
   use Cratis.Chronicle.Events.EventType, id: "mb-set-once-document-revised"
 
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbSetOnceDocument do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [created: :datetime, last_revised: :datetime]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
   alias MyApp.Events.MbSetOnceDocumentRevised
 
-  defstruct original_title: nil, title: "", created_by: nil, created: nil, last_revised: nil
+  schema do
+    field :original_title, :string
+    field :title, :string
+    field :created_by, :string
+    field :created, :datetime
+    field :last_revised, :datetime
+  end
 
   from MbSetOnceDocumentRevised,
     set_once: [

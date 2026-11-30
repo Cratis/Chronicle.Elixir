@@ -2,19 +2,25 @@
 defmodule MyApp.Events.TestingSeqAssertFullAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-seq-assert-full-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.TestingSeqAssertFullBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-seq-assert-full-book-added"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.TestingSeqAssertFullLibraryCreated do
   use Cratis.Chronicle.Events.EventType, id: "testing-seq-assert-full-library-created"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingSeqAssertFullExampleTest do

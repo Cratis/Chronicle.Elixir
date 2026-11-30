@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingPerRunReactorEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-per-run-reactor-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingPerRunReactor do

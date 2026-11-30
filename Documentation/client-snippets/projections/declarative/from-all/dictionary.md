@@ -2,19 +2,25 @@
 defmodule MyApp.Events.UserRegisteredForEventCounts do
   use Cratis.Chronicle.Events.EventType, id: "user-registered-for-event-counts-v1"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.OrderPlacedForEventCounts do
   use Cratis.Chronicle.Events.EventType, id: "order-placed-for-event-counts-v1"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.EventTypeCountsReadModel do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:event_count_by_type]
+  schema do
+    field :event_count_by_type, :string
+  end
 end
 
 defmodule MyApp.Projections.EventTypeCountsProjection do

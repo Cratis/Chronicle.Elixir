@@ -6,12 +6,19 @@ defmodule Cratis.Chronicle.Projections.PassiveTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "passive-projection-test-some-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule SomeReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
   end
 
   defmodule ActiveProjection do

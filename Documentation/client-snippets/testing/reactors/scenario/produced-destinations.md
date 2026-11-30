@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingReactorScenarioDestinationPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-destination-payment-received"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReactorScenarioDestinationPaymentRecorded do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-destination-payment-recorded"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingReactorScenarioDestinationReactor do

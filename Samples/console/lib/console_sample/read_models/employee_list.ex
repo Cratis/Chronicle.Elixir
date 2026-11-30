@@ -6,8 +6,10 @@ defmodule ConsoleSample.ReadModels.EmployeeList do
 
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "",
-            first_name: "",
-            last_name: "",
-            title: ""
+  schema do
+    field :id, :string
+    field :first_name, :string
+    field :last_name, :string
+    field :title, :string
+  end
 end

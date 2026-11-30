@@ -2,7 +2,10 @@
 defmodule MyApp.Events.SubscriptionsExplicitStockReserved do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-explicit-stock-reserved"
 
-  defstruct [:item_id, :quantity]
+  schema do
+    field :item_id, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.SubscriptionsExplicitFiltering do

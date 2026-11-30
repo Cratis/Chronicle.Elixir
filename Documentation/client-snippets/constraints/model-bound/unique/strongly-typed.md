@@ -8,6 +8,8 @@ defmodule MyApp.Events.ConstraintsModelBoundUniqueAuthorRegistered do
 
   unique :email, name: "UniqueAuthorEmail"
 
-  defstruct email: %MyApp.Concepts.ConstraintsModelBoundUniqueEmailAddress{}
+  schema do
+    field :email, MyApp.Concepts.ConstraintsModelBoundUniqueEmailAddress, default: %MyApp.Concepts.ConstraintsModelBoundUniqueEmailAddress{}
+  end
 end
 ```

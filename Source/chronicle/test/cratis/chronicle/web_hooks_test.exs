@@ -8,12 +8,19 @@ defmodule Cratis.Chronicle.WebHooksTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "account-opened-v1"
-    defstruct [:account_id]
+
+    schema do
+      field :account_id, :string, default: nil
+    end
   end
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "funds-deposited-v1"
-    defstruct [:account_id, :amount]
+
+    schema do
+      field :account_id, :string, default: nil
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule AccountEventsWebhook do

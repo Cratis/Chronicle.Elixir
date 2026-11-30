@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ObservingAppendsSomeEvent do
   use Cratis.Chronicle.Events.EventType, id: "observing-appends-some-event"
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 
 defmodule MyApp.ObservingAppendsCompletionWaiter do

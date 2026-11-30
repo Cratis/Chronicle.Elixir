@@ -8,28 +8,43 @@ defmodule Cratis.Chronicle.Testing.ProjectionsTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "projections-account-opened"
-    defstruct [:owner_name, :initial_balance]
+
+    schema do
+      field :owner_name, :string, default: nil
+      field :initial_balance, :string, default: nil
+    end
   end
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "projections-funds-deposited"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule AccountClosed do
     use Cratis.Chronicle.Events.EventType, id: "projections-account-closed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule UnrelatedEvent do
     use Cratis.Chronicle.Events.EventType, id: "projections-unrelated"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct [:owner_name, balance: 0, deposit_count: 0]
+    schema do
+      field :owner_name, :string, default: nil
+      field :balance, :integer
+      field :deposit_count, :integer
+    end
 
     from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
     from(FundsDeposited, add: [balance: :amount], count: :deposit_count)
@@ -38,7 +53,10 @@ defmodule Cratis.Chronicle.Testing.ProjectionsTest do
 
   defmodule Joined do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
 
     from(AccountOpened, set: [value: :owner_name])
     join(FundsDeposited, on: "accountId", set: [value: :amount])

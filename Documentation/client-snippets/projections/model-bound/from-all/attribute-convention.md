@@ -2,13 +2,19 @@
 defmodule MyApp.Events.ProductRenamedFromAllConvention do
   use Cratis.Chronicle.Events.EventType, id: "product-renamed-from-all-convention-v1"
 
-  defstruct [:name, :version]
+  schema do
+    field :name, :string
+    field :version, :string
+  end
 end
 
 defmodule MyApp.Events.ProductPriceChangedFromAllConvention do
   use Cratis.Chronicle.Events.EventType, id: "product-price-changed-from-all-convention-v1"
 
-  defstruct [:price, :version]
+  schema do
+    field :price, :string
+    field :version, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ProductVersionFromAllConvention do
@@ -16,7 +22,12 @@ defmodule MyApp.ReadModels.ProductVersionFromAllConvention do
 
   alias MyApp.Events.{ProductPriceChangedFromAllConvention, ProductRenamedFromAllConvention}
 
-  defstruct [:id, :name, :price, :version]
+  schema do
+    field :id, :string
+    field :name, :string
+    field :price, :string
+    field :version, :string
+  end
 
   from ProductRenamedFromAllConvention,
     set: [id: :event_source_id, name: :name]

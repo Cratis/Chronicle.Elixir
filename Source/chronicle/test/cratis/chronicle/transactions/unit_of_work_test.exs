@@ -17,7 +17,9 @@ defmodule Cratis.Chronicle.Transactions.UnitOfWorkTest do
   defmodule TestEvent do
     use Cratis.Chronicle.Events.EventType, id: "transactions-test-event"
 
-    defstruct [:value]
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   setup do

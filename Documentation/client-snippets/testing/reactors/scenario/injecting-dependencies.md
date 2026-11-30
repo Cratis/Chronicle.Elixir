@@ -2,7 +2,10 @@
 defmodule MyApp.Events.TestingReactorScenarioOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-order-shipped"
 
-  defstruct [:order_id, :carrier]
+  schema do
+    field :order_id, :string
+    field :carrier, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioOrderRepository do

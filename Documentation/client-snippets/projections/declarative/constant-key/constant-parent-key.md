@@ -2,20 +2,27 @@
 defmodule MyApp.Events.DecConstantKeyUserJoined do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-user-joined"
 
-  defstruct [:user_id, :user_name]
+  schema do
+    field :user_id, :string
+    field :user_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecConstantKeyTeamMember do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct user_id: nil, name: nil
+  schema do
+    field :user_id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecConstantKeyTeam do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.DecConstantKeyTeamMember}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct members: []
+  schema do
+    field :members, {:list, MyApp.ReadModels.DecConstantKeyTeamMember}
+  end
 end
 
 defmodule MyApp.Projections.DecConstantKeyTeamActivityProjection do

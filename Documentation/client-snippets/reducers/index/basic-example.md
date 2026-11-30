@@ -2,13 +2,17 @@
 defmodule MyApp.Events.ReducersIndexDepositMade do
   use Cratis.Chronicle.Events.EventType, id: "reducers-index-deposit-made"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.ReducersIndexWithdrawalMade do
   use Cratis.Chronicle.Events.EventType, id: "reducers-index-withdrawal-made"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ReducersIndexAccountBalance do

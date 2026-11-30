@@ -2,6 +2,11 @@
 defmodule MyApp.ReadModels.CamelCasingUser do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct first_name: nil, last_name: nil, email_address: nil, registration_date: nil
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+    field :email_address, :string
+    field :registration_date, :string
+  end
 end
 ```

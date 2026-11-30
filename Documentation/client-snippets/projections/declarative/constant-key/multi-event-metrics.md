@@ -2,25 +2,35 @@
 defmodule MyApp.Events.DecConstantKeyPageViewed do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-page-viewed"
 
-  defstruct [:page_url]
+  schema do
+    field :page_url, :string
+  end
 end
 
 defmodule MyApp.Events.DecConstantKeyButtonClicked do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-button-clicked"
 
-  defstruct [:button_id]
+  schema do
+    field :button_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecConstantKeyFormSubmitted do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-form-submitted"
 
-  defstruct [:form_id]
+  schema do
+    field :form_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecConstantKeyEngagementMetrics do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct page_views: 0, button_clicks: 0, form_submissions: 0
+  schema do
+    field :page_views, :integer
+    field :button_clicks, :integer
+    field :form_submissions, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecConstantKeyEngagementMetricsProjection do

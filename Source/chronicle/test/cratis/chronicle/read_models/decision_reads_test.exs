@@ -8,37 +8,60 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule Booked do
     use Cratis.Chronicle.Events.EventType, id: "drt-booked"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule Joiner do
     use Cratis.Chronicle.Events.EventType, id: "drt-joiner"
-    defstruct matching_id: ""
+
+    schema do
+      field :matching_id, :string
+    end
   end
 
   defmodule PlainSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtPlainSeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
+
     from(Booked, set: [id: :event_source_id, booked: true])
   end
 
   defmodule JoinedSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtJoinedSeat"
-    defstruct id: "", joined: false
+
+    schema do
+      field :id, :string
+      field :joined, :boolean
+    end
+
     from(Booked, set: [id: :event_source_id])
     join(Joiner, on: "matchingId", set: [joined: true])
   end
 
   defmodule RemovedWithJoinSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtRemovedWithJoinSeat"
-    defstruct id: ""
+
+    schema do
+      field :id, :string
+    end
+
     from(Booked, set: [id: :event_source_id])
     removed_with_join(Joiner, key: :matching_id)
   end
 
   defmodule ChildSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtChildSeat"
-    defstruct id: "", items: []
+
+    schema do
+      field :id, :string
+      field :items, {:list, :string}
+    end
 
     from(Booked, set: [id: :event_source_id])
 
@@ -47,14 +70,23 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule OpenEndedSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtOpenEndedSeat"
-    defstruct id: "", last_activity: nil
+
+    schema do
+      field :id, :string
+      field :last_activity, :string, default: nil
+    end
+
     from(Booked, set: [id: :event_source_id])
     from_every(set: [last_activity: :occurred])
   end
 
   defmodule CompositeKeySeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtCompositeKeySeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
 
     from(Booked,
       key: {:composite, [{"Id", :event_source_id}]},
@@ -64,7 +96,11 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule ActiveReducerSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtActiveReducerSeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
   end
 
   defmodule ActiveReducer do
@@ -76,7 +112,11 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule PassiveReducerSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtPassiveReducerSeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
   end
 
   defmodule PassiveReducer do

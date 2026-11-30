@@ -8,12 +8,18 @@ defmodule Cratis.Chronicle.Reactors.ReplayTest do
 
   defmodule Charged do
     use Cratis.Chronicle.Events.EventType, id: "replay-charged"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule Shipped do
     use Cratis.Chronicle.Events.EventType, id: "replay-shipped"
-    defstruct [:id]
+
+    schema do
+      field :id, :string, default: nil
+    end
   end
 
   defmodule Plain do

@@ -4,6 +4,8 @@ defmodule MyApp.Events.ConstraintsUniqueNamedUserRegistered do
 
   unique :email, name: "UniqueEmail"
 
-  defstruct email: ""
+  schema do
+    field :email, :string
+  end
 end
 ```

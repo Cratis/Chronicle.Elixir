@@ -2,19 +2,26 @@
 defmodule MyApp.Events.TestingReadModelScenarioReducerOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-reducer-order-created"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReadModelScenarioReducerItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-reducer-item-added"
 
-  defstruct [:price_in_cents]
+  schema do
+    field :price_in_cents, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioReducerOrderSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct order_id: nil, total_in_cents: 0
+  schema do
+    field :order_id, :string
+    field :total_in_cents, :integer
+  end
 end
 
 defmodule MyApp.Reducers.TestingReadModelScenarioReducerOrderSummaryReducer do

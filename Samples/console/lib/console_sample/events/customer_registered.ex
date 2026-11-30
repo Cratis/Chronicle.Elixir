@@ -6,11 +6,12 @@ defmodule ConsoleSample.Events.CustomerRegistered do
 
   use Cratis.Chronicle.Events.EventType, id: "customer-registered"
 
-  defstruct [:customer_id, :email, :full_name, :phone_number]
-
-  pii :email, "Customer email address"
-  pii :full_name, "Customer full name"
-  pii :phone_number, "Customer phone number"
+  schema do
+    field :customer_id, :string
+    field :email, :string, pii: "Customer email address"
+    field :full_name, :string, pii: "Customer full name"
+    field :phone_number, :string, pii: "Customer phone number"
+  end
 
   unique_event_type()
 end

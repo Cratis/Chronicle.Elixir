@@ -2,7 +2,9 @@
 defmodule WelcomeEmailRequested do
   use Cratis.Chronicle.Events.EventType, id: "welcome-email-requested"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule SendWelcomeEmails do

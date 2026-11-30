@@ -43,12 +43,18 @@ so the two generations can never drift apart by a hand-typed, mismatched id stri
 ```elixir
 defmodule MyApp.Events.CustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "customer-registered", generation: 2
-  defstruct customer_id: "", full_name: ""
+  schema do
+    field :customer_id, :string
+    field :full_name, :string
+  end
 end
 
 defmodule MyApp.Events.CustomerRegisteredV1 do
   use Cratis.Chronicle.Events.EventType, generation_for: MyApp.Events.CustomerRegistered, generation: 1
-  defstruct customer_id: "", owner_name: ""
+  schema do
+    field :customer_id, :string
+    field :owner_name, :string
+  end
 end
 ```
 

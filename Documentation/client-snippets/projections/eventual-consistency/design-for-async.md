@@ -2,13 +2,20 @@
 defmodule MyApp.Events.EcBookCreated do
   use Cratis.Chronicle.Events.EventType, id: "ec-book-created"
 
-  defstruct [:title, :author]
+  schema do
+    field :title, :string
+    field :author, :string
+  end
 end
 
 defmodule MyApp.ReadModels.EcBookInventory do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", title: "", author: ""
+  schema do
+    field :id, :string
+    field :title, :string
+    field :author, :string
+  end
 end
 
 defmodule MyApp.EcBookService do

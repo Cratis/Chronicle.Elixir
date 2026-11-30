@@ -2,13 +2,18 @@
 defmodule MyApp.Events.MigrationsValidationAuthorRegisteredV1 do
   use Cratis.Chronicle.Events.EventType, id: "validation-author-registered", generation: 1
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsValidationAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "validation-author-registered", generation: 2
 
-  defstruct [:name, :status]
+  schema do
+    field :name, :string
+    field :status, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsValidationAuthorRegisteredMigration do

@@ -2,7 +2,10 @@
 defmodule EventProcessingCustomerAction do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-customer-action"
 
-  defstruct [:type, :description]
+  schema do
+    field :type, :string
+    field :description, :string
+  end
 end
 
 defmodule EventProcessingActivity do

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.AuditableInventoryChangedForEvery do
   use Cratis.Chronicle.Events.EventType, id: "auditable-inventory-changed-for-every-v1"
 
-  defstruct [:reason]
+  schema do
+    field :reason, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AuditableInventoryStatusFromEvery do
@@ -10,7 +12,12 @@ defmodule MyApp.ReadModels.AuditableInventoryStatusFromEvery do
 
   alias MyApp.Events.AuditableInventoryChangedForEvery
 
-  defstruct [:id, :last_modified, :last_event_sequence, :last_correlation_id]
+  schema do
+    field :id, :string
+    field :last_modified, :string
+    field :last_event_sequence, :string
+    field :last_correlation_id, :string
+  end
 
   from AuditableInventoryChangedForEvery,
     set: [id: :event_source_id]

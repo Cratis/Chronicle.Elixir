@@ -1,12 +1,15 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsPersonAliasedTo do
   use Cratis.Chronicle.Events.EventType, id: "constraints-person-aliased-to"
-  defstruct target: ""
+  schema do
+    field :target, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsPersonErased do
   use Cratis.Chronicle.Events.EventType, id: "constraints-person-erased"
-  defstruct []
+  schema do
+  end
 end
 
 # Both declarations share one constraint name, so they become a single constraint: at most

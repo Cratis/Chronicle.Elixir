@@ -1,12 +1,15 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsUniqueEventTypeScopedLoanCheckedOut do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-scoped-loan-checked-out"
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueEventTypeScopedLoanReturned do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-scoped-loan-returned"
-  defstruct []
+  schema do
+  end
 end
 
 # One open loan per borrower per branch. The stream the event is appended to decides which

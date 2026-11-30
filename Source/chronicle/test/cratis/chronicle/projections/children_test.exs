@@ -8,33 +8,54 @@ defmodule Cratis.Chronicle.Projections.ChildrenTest do
 
   defmodule BasketCreated do
     use Cratis.Chronicle.Events.EventType, id: "children-basket-created"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule ItemAdded do
     use Cratis.Chronicle.Events.EventType, id: "children-item-added"
-    defstruct item_id: "", name: "", quantity: 0
+
+    schema do
+      field :item_id, :string
+      field :name, :string
+      field :quantity, :integer
+    end
   end
 
   defmodule QuantityIncreased do
     use Cratis.Chronicle.Events.EventType, id: "children-quantity-increased"
-    defstruct item_id: "", amount: 0
+
+    schema do
+      field :item_id, :string
+      field :amount, :integer
+    end
   end
 
   defmodule ItemRemoved do
     use Cratis.Chronicle.Events.EventType, id: "children-item-removed"
-    defstruct item_id: ""
+
+    schema do
+      field :item_id, :string
+    end
   end
 
   defmodule NoteAdded do
     use Cratis.Chronicle.Events.EventType, id: "children-note-added"
-    defstruct item_id: "", text: ""
+
+    schema do
+      field :item_id, :string
+      field :text, :string
+    end
   end
 
   defmodule Basket do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct basket_id: "", items: []
+    schema do
+      field :basket_id, :string
+      field :items, {:list, :string}
+    end
 
     from(BasketCreated, set: [basket_id: :event_source_id])
 
@@ -100,7 +121,9 @@ defmodule Cratis.Chronicle.Projections.ChildrenTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Projections.ChildrenTest.NoIdentity do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct items: []
+        schema do
+          field :items, {:list, :string}
+        end
 
         children :items do
           from(Cratis.Chronicle.Projections.ChildrenTest.ItemAdded, set: [name: :name])
@@ -115,7 +138,9 @@ defmodule Cratis.Chronicle.Projections.ChildrenTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Projections.ChildrenTest.Bad do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct items: []
+        schema do
+          field :items, {:list, :string}
+        end
 
         children :items, identified_by: :id do
           bogus Foo

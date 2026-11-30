@@ -10,22 +10,34 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "some-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SideEffectEvent do
     use Cratis.Chronicle.Events.EventType, id: "side-effect-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule OtherSideEffectEvent do
     use Cratis.Chronicle.Events.EventType, id: "other-side-effect-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SomeEventV2 do
     use Cratis.Chronicle.Events.EventType, id: "some-event", generation: 2
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule PinnedReactor do

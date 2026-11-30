@@ -2,13 +2,13 @@
 defmodule MyApp.ReadModels.DecSetPropsAccount do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [
-    :account_number,
-    :customer_name,
-    :balance,
-    :is_active,
-    :opened_at,
-    :last_transaction
-  ]
+  schema do
+    field :account_number, :string
+    field :customer_name, :string
+    field :balance, :string
+    field :is_active, :string
+    field :opened_at, :string
+    field :last_transaction, :string
+  end
 end
 ```

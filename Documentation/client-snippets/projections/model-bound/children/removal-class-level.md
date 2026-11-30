@@ -5,13 +5,18 @@
 defmodule MyApp.Events.MbChildrenLineItemAddedForClassRemoval do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-line-item-added-for-class-removal"
 
-  defstruct [:line_item_id, :product_name]
+  schema do
+    field :line_item_id, :string
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.Events.MbChildrenLineItemRemovedClassLevel do
   use Cratis.Chronicle.Events.EventType, id: "mb-children-line-item-removed-class-level"
 
-  defstruct [:line_item_id]
+  schema do
+    field :line_item_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbChildrenRemovableLineClassLevel do
@@ -19,10 +24,12 @@ defmodule MyApp.ReadModels.MbChildrenRemovableLineClassLevel do
 end
 
 defmodule MyApp.ReadModels.MbChildrenOrderWithClassLevelRemoval do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [lines: {:list, MyApp.ReadModels.MbChildrenRemovableLineClassLevel}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct order_id: nil, lines: []
+  schema do
+    field :order_id, :string
+    field :lines, {:list, MyApp.ReadModels.MbChildrenRemovableLineClassLevel}
+  end
 
   children :lines, identified_by: :line_item_id do
     from MyApp.Events.MbChildrenLineItemAddedForClassRemoval,

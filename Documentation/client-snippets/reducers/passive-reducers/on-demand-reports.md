@@ -2,7 +2,10 @@
 defmodule PassiveReducersPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "passive-reducers-payment-received"
 
-  defstruct [:category, :amount]
+  schema do
+    field :category, :string
+    field :amount, :string
+  end
 end
 
 defmodule PassiveReducersMonthlyRevenueReport do

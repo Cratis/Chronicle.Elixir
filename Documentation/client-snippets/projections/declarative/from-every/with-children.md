@@ -2,13 +2,18 @@
 defmodule MyApp.Events.OrderCreatedDeclarativeEveryWithChildren do
   use Cratis.Chronicle.Events.EventType, id: "order-created-declarative-every-with-children-v1"
 
-  defstruct [:order_number]
+  schema do
+    field :order_number, :string
+  end
 end
 
 defmodule MyApp.Events.OrderLineAddedDeclarativeEveryWithChildren do
   use Cratis.Chronicle.Events.EventType, id: "order-line-added-declarative-every-with-children-v1"
 
-  defstruct [:line_id, :product_name]
+  schema do
+    field :line_id, :string
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.OrderLineDeclarativeEveryWithChildren do
@@ -16,10 +21,13 @@ defmodule MyApp.ReadModels.OrderLineDeclarativeEveryWithChildren do
 end
 
 defmodule MyApp.ReadModels.OrderDeclarativeEveryWithChildren do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [lines: {:list, MyApp.ReadModels.OrderLineDeclarativeEveryWithChildren}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:order_number, :last_updated, lines: []]
+  schema do
+    field :order_number, :string
+    field :last_updated, :string
+    field :lines, {:list, MyApp.ReadModels.OrderLineDeclarativeEveryWithChildren}
+  end
 end
 
 defmodule MyApp.Projections.OrderDeclarativeEveryWithChildrenProjection do

@@ -2,26 +2,36 @@
 defmodule MyApp.Events.DecisionReadsWorkshopOpened do
   use Cratis.Chronicle.Events.EventType, id: "decision-reads-workshop-opened"
 
-  defstruct [:places]
+  schema do
+    field :places, :string
+  end
 end
 
 defmodule MyApp.Events.DecisionReadsPlaceBooked do
   use Cratis.Chronicle.Events.EventType, id: "decision-reads-place-booked"
 
-  defstruct [:attendee]
+  schema do
+    field :attendee, :string
+  end
 end
 
 defmodule MyApp.Events.DecisionReadsPlaceCancelled do
   use Cratis.Chronicle.Events.EventType, id: "decision-reads-place-cancelled"
 
-  defstruct [:attendee]
+  schema do
+    field :attendee, :string
+  end
 end
 
 # The decision model: a flat projection keyed by the event source.
 defmodule MyApp.ReadModels.DecisionReadsWorkshopPlaces do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, total: 0, booked: 0
+  schema do
+    field :id, :string
+    field :total, :integer
+    field :booked, :integer
+  end
 
   from MyApp.Events.DecisionReadsWorkshopOpened, set: [id: :event_source_id, total: :places]
   from MyApp.Events.DecisionReadsPlaceBooked, add: [booked: 1]

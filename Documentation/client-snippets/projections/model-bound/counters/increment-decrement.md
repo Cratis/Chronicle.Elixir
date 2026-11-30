@@ -2,13 +2,15 @@
 defmodule MyApp.Events.CountersUserConnected do
   use Cratis.Chronicle.Events.EventType, id: "counters-user-connected-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.CountersUserDisconnected do
   use Cratis.Chronicle.Events.EventType, id: "counters-user-disconnected-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.CountersServerStatistics do
@@ -16,7 +18,10 @@ defmodule MyApp.ReadModels.CountersServerStatistics do
 
   alias MyApp.Events.{CountersUserConnected, CountersUserDisconnected}
 
-  defstruct [:server_id, active_connections: 0]
+  schema do
+    field :server_id, :string
+    field :active_connections, :integer
+  end
 
   from CountersUserConnected,
     set: [server_id: :event_source_id],

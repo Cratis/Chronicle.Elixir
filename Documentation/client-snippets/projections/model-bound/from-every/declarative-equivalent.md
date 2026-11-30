@@ -2,19 +2,27 @@
 defmodule MyApp.Events.InventoryRegisteredDeclarativeForEvery do
   use Cratis.Chronicle.Events.EventType, id: "inventory-registered-declarative-for-every-v1"
 
-  defstruct [:product_name]
+  schema do
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.Events.InventoryAdjustedDeclarativeForEvery do
   use Cratis.Chronicle.Events.EventType, id: "inventory-adjusted-declarative-for-every-v1"
 
-  defstruct [:quantity]
+  schema do
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.ReadModels.InventoryStatusDeclarativeFromEvery do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:id, :product_name, :last_updated]
+  schema do
+    field :id, :string
+    field :product_name, :string
+    field :last_updated, :string
+  end
 end
 
 defmodule MyApp.Projections.InventoryStatusDeclarativeProjection do

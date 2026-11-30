@@ -2,13 +2,17 @@
 defmodule EventProcessingOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-created"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-item-added"
 
-  defstruct [:price]
+  schema do
+    field :price, :string
+  end
 end
 
 defmodule EventProcessingOrderSummary do

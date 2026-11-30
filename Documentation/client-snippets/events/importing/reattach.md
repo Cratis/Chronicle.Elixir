@@ -2,7 +2,9 @@
 defmodule MyApp.Events.LegacyInvoiceIssued do
   use Cratis.Chronicle.Events.EventType, id: "legacy-invoice-issued"
 
-  defstruct number: ""
+  schema do
+    field :number, :string
+  end
 end
 
 defmodule MyApp.InvoiceMigration do

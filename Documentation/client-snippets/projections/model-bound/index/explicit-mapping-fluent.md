@@ -2,13 +2,19 @@
 defmodule MyApp.Events.IndexExplicitAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "index-explicit-account-opened-v1"
 
-  defstruct [:name, :initial_balance]
+  schema do
+    field :name, :string
+    field :initial_balance, :string
+  end
 end
 
 defmodule MyApp.ReadModels.IndexExplicitAccountInfo do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, balance: 0]
+  schema do
+    field :name, :string
+    field :balance, :integer
+  end
 end
 
 defmodule MyApp.Projections.IndexExplicitAccountProjection do

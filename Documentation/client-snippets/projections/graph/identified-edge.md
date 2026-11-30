@@ -1,17 +1,25 @@
 ```elixir
 defmodule MyApp.Events.CustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "graph-customer-registered"
-  defstruct customer_id: ""
+  schema do
+    field :customer_id, :string
+  end
 end
 
 defmodule MyApp.Events.ShopRegistered do
   use Cratis.Chronicle.Events.EventType, id: "graph-shop-registered"
-  defstruct shop_id: ""
+  schema do
+    field :shop_id, :string
+  end
 end
 
 defmodule MyApp.Events.ShopVisited do
   use Cratis.Chronicle.Events.EventType, id: "graph-shop-visited"
-  defstruct customer_id: "", shop_id: "", visit_id: ""
+  schema do
+    field :customer_id, :string
+    field :shop_id, :string
+    field :visit_id, :string
+  end
 end
 
 defmodule MyApp.Graphs.Customer do

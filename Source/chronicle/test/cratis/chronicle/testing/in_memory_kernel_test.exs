@@ -12,12 +12,19 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "testing-account-opened"
-    defstruct [:owner_name, :initial_balance]
+
+    schema do
+      field :owner_name, :string, default: nil
+      field :initial_balance, :string, default: nil
+    end
   end
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "testing-funds-deposited"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule UserRegistered do
@@ -25,30 +32,43 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelTest do
 
     unique([:email], name: "TestingUniqueEmail")
 
-    defstruct [:email]
+    schema do
+      field :email, :string, default: nil
+    end
   end
 
   defmodule UserRemoved do
     use Cratis.Chronicle.Events.EventType, id: "testing-user-removed"
     remove_constraint("TestingUniqueEmail")
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LoanCheckedOut do
     use Cratis.Chronicle.Events.EventType, id: "testing-loan-checked-out"
     unique_event_type(name: "TestingOneOpenLoan")
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LoanReturned do
     use Cratis.Chronicle.Events.EventType, id: "testing-loan-returned"
     remove_constraint("TestingOneOpenLoan")
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule AccountReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:account_id, :owner_name, balance: 0]
+
+    schema do
+      field :account_id, :string, default: nil
+      field :owner_name, :string, default: nil
+      field :balance, :integer
+    end
   end
 
   defmodule AccountReducer do
@@ -66,7 +86,9 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernelTest do
 
   defmodule WelcomeSentEvent do
     use Cratis.Chronicle.Events.EventType, id: "testing-welcome-sent"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule WelcomeReactor do

@@ -2,19 +2,29 @@
 defmodule MyApp.Events.NoAutoMapWorkArrangementSet do
   use Cratis.Chronicle.Events.EventType, id: "no-auto-map-work-arrangement-set"
 
-  defstruct location: "", work_mode: 0
+  schema do
+    field :location, :string
+    field :work_mode, :integer
+  end
 end
 
 defmodule MyApp.Events.NoAutoMapCandidateSubmitted do
   use Cratis.Chronicle.Events.EventType, id: "no-auto-map-candidate-submitted"
 
-  defstruct name: "", location: ""
+  schema do
+    field :name, :string
+    field :location, :string
+  end
 end
 
 defmodule MyApp.ReadModels.NoAutoMapAssignmentSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, location: nil, candidate_name: nil
+  schema do
+    field :id, :string
+    field :location, :string
+    field :candidate_name, :string
+  end
 
   no_auto_map([:location])
 

@@ -4,9 +4,12 @@ defmodule MyApp.ReadModels.GroupMember do
 end
 
 defmodule MyApp.ReadModels.GroupWithMembers do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.GroupMember}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: nil, description: nil, members: []
+  schema do
+    field :name, :string
+    field :description, :string
+    field :members, {:list, MyApp.ReadModels.GroupMember}
+  end
 end
 ```

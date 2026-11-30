@@ -6,12 +6,18 @@ defmodule Cratis.Chronicle.ReducerTest do
 
   defmodule MyEvent do
     use Cratis.Chronicle.Events.EventType, id: "my-event"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule MyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule TestReducer do
@@ -86,7 +92,10 @@ defmodule Cratis.Chronicle.ReducerTest do
   describe "inferring handled events" do
     defmodule OtherEvent do
       use Cratis.Chronicle.Events.EventType
-      defstruct [:amount]
+
+      schema do
+        field :amount, :string, default: nil
+      end
     end
 
     defmodule InferringReducer do

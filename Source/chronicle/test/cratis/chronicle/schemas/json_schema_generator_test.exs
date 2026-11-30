@@ -8,21 +8,32 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorTest do
 
   defmodule PlainEvent do
     use Cratis.Chronicle.Events.EventType, id: "plain-event"
-    defstruct first_name: "", age: 0, active: false
+
+    schema do
+      field :first_name, :string
+      field :age, :integer
+      field :active, :boolean
+    end
   end
 
   defmodule PiiEvent do
     use Cratis.Chronicle.Events.EventType, id: "pii-event"
-    defstruct [:customer_id, :email, :full_name]
 
-    pii(:email, "Customer email address")
-    pii(:full_name)
+    schema do
+      field :customer_id, :string, default: nil
+      field :email, :string, default: nil, pii: "Customer email address"
+      field :full_name, :string, default: nil, pii: true
+    end
   end
 
   defmodule PiiReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", email: "", total_orders: 0
-    pii(:email, "Personal email")
+
+    schema do
+      field :id, :string
+      field :email, :string, pii: "Personal email"
+      field :total_orders, :integer
+    end
   end
 
   defmodule PersonNameConcept do
@@ -41,23 +52,33 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorTest do
   defmodule EmployeeRegisteredWithConcept do
     use Cratis.Chronicle.Events.EventType, id: "employee-registered-with-concept"
 
-    defstruct name: %PersonNameConcept{},
-              age: %AgeConcept{},
-              department: "",
-              home_address: %AddressValueObject{},
-              aliases: [%PersonNameConcept{}]
+    schema do
+      field :name, PersonNameConcept, default: %PersonNameConcept{}
+      field :age, AgeConcept, default: %AgeConcept{}
+      field :department, :string
+      field :home_address, AddressValueObject, default: %AddressValueObject{}
+      field :aliases, {:list, PersonNameConcept}
+    end
   end
 
   defmodule EmployeeWithConcept do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", name: %PersonNameConcept{}, department: ""
+
+    schema do
+      field :id, :string
+      field :name, PersonNameConcept, default: %PersonNameConcept{}
+      field :department, :string
+    end
   end
 
   defmodule RedundantlyAnnotatedEvent do
     use Cratis.Chronicle.Events.EventType, id: "redundantly-annotated-event"
-    defstruct name: %PersonNameConcept{}
 
-    pii(:name, "declared again at the property level")
+    schema do
+      field :name, PersonNameConcept,
+        default: %PersonNameConcept{},
+        pii: "declared again at the property level"
+    end
   end
 
   describe "generate/2" do

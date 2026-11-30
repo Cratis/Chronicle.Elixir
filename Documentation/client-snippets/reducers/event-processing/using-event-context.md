@@ -2,7 +2,10 @@
 defmodule EventProcessingContextOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-context-order-placed"
 
-  defstruct [:order_id, :amount]
+  schema do
+    field :order_id, :string
+    field :amount, :string
+  end
 end
 
 defmodule EventProcessingOrderSummaryWithContext do

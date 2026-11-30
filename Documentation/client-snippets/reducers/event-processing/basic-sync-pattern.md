@@ -2,7 +2,9 @@
 defmodule EventProcessingBasicSyncPatternMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-basic-sync-pattern-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingBasicSyncPatternStats do

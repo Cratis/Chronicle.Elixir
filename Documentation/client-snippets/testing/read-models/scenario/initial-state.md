@@ -2,7 +2,8 @@
 defmodule MyApp.Events.TestingReadModelScenarioItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-item-added"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioCountingReadModel do
@@ -10,7 +11,9 @@ defmodule MyApp.ReadModels.TestingReadModelScenarioCountingReadModel do
 
   alias MyApp.Events.TestingReadModelScenarioItemAdded
 
-  defstruct count: 0
+  schema do
+    field :count, :integer
+  end
 
   from TestingReadModelScenarioItemAdded, count: :count
 end

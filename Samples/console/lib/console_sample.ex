@@ -174,7 +174,11 @@ defmodule ConsoleSample do
         loop(selected_index, user_index)
 
       "w" ->
-        promote_and_wait_for_completion(selected_employee!(selected_index), selected_user!(user_index))
+        promote_and_wait_for_completion(
+          selected_employee!(selected_index),
+          selected_user!(user_index)
+        )
+
         loop(selected_index, user_index)
 
       "d" ->
@@ -342,7 +346,9 @@ defmodule ConsoleSample do
 
         # The subject identifies the encryption key the Chronicle kernel uses for
         # PII-adorned fields. Without a subject, compliance (PII) encryption is skipped.
-        case Cratis.Chronicle.append_many(@sample_customer.id, events, subject: @sample_customer.id) do
+        case Cratis.Chronicle.append_many(@sample_customer.id, events,
+               subject: @sample_customer.id
+             ) do
           :ok ->
             IO.puts(
               "\n[pii] Registered #{@sample_customer.full_name} (#{@sample_customer.id}) with customer data events up to sequence #{tail_sequence(@sample_customer.id)}  [caused-by: #{user.user_name}]"
@@ -411,7 +417,9 @@ defmodule ConsoleSample do
         end
 
       {:error, reason} ->
-        IO.puts("\n[redact] Could not determine the tail sequence number: #{format_reason(reason)}")
+        IO.puts(
+          "\n[redact] Could not determine the tail sequence number: #{format_reason(reason)}"
+        )
     end
   end
 

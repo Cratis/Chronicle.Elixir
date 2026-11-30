@@ -2,19 +2,22 @@
 defmodule MyApp.Events.SetValueSubscriptionStarted do
   use Cratis.Chronicle.Events.EventType, id: "set-value-subscription-started-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.SetValueSubscriptionPaused do
   use Cratis.Chronicle.Events.EventType, id: "set-value-subscription-paused-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.SetValueSubscriptionCanceled do
   use Cratis.Chronicle.Events.EventType, id: "set-value-subscription-canceled-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.SetValueSubscription do
@@ -26,7 +29,10 @@ defmodule MyApp.ReadModels.SetValueSubscription do
     SetValueSubscriptionCanceled
   }
 
-  defstruct [:id, state: ""]
+  schema do
+    field :id, :string
+    field :state, :string
+  end
 
   from SetValueSubscriptionStarted,
     set: [id: :event_source_id, state: "$value(active)"]

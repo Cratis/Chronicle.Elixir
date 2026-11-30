@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.MiddlewareTest do
 
   defmodule Evt do
     use Cratis.Chronicle.Events.EventType, id: "middleware-evt"
-    defstruct [:v]
+
+    schema do
+      field :v, :string, default: nil
+    end
   end
 
   defmodule Tag do

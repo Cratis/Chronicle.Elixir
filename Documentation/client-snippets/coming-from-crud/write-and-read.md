@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ComingFromCrudWriteAndReadAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "crud-comparison-write-and-read-address-changed"
 
-  defstruct [:address]
+  schema do
+    field :address, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ComingFromCrudWriteAndReadCustomerCard do
@@ -10,7 +12,10 @@ defmodule MyApp.ReadModels.ComingFromCrudWriteAndReadCustomerCard do
 
   alias MyApp.Events.ComingFromCrudWriteAndReadAddressChanged
 
-  defstruct id: nil, address: nil
+  schema do
+    field :id, :string
+    field :address, :string
+  end
 
   from ComingFromCrudWriteAndReadAddressChanged,
     set: [id: :event_source_id, address: :address]

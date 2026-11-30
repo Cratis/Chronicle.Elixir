@@ -2,13 +2,22 @@
 defmodule MyApp.Events.ConventionCustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "convention-customer-registered-v1"
 
-  defstruct [:first_name, :last_name, :billing_address, :shipping_address]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+    field :billing_address, :string
+    field :shipping_address, :string
+  end
 end
 
 defmodule MyApp.Events.ConventionOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "convention-order-created-v1"
 
-  defstruct [:customer_email, :items, :tags]
+  schema do
+    field :customer_email, :string
+    field :items, :string
+    field :tags, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionCustomer do
@@ -18,7 +27,12 @@ defmodule MyApp.ReadModels.ConventionCustomer do
 
   # Nested maps and lists are plain Elixir terms — matching field names on the
   # event are copied across as-is, structure and all.
-  defstruct [:first_name, :last_name, :billing_address, :shipping_address]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+    field :billing_address, :string
+    field :shipping_address, :string
+  end
 
   from ConventionCustomerRegistered
 end
@@ -28,7 +42,11 @@ defmodule MyApp.ReadModels.ConventionOrder do
 
   alias MyApp.Events.ConventionOrderCreated
 
-  defstruct [:customer_email, :items, :tags]
+  schema do
+    field :customer_email, :string
+    field :items, :string
+    field :tags, :string
+  end
 
   from ConventionOrderCreated
 end

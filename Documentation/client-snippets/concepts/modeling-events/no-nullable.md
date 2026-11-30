@@ -11,19 +11,29 @@ end
 defmodule MyApp.Events.ModelingEventsOrderPlacedWithNullableDiscount do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-order-placed-with-nullable-discount"
 
-  defstruct [:id, :total, :discount]
+  schema do
+    field :id, :string
+    field :total, :string
+    field :discount, :string
+  end
 end
 
 # Two facts
 defmodule MyApp.Events.ModelingEventsOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-order-placed"
 
-  defstruct [:id, :total]
+  schema do
+    field :id, :string
+    field :total, :string
+  end
 end
 
 defmodule MyApp.Events.ModelingEventsDiscountApplied do
   use Cratis.Chronicle.Events.EventType, id: "modeling-events-discount-applied"
 
-  defstruct [:id, :amount]
+  schema do
+    field :id, :string
+    field :amount, :string
+  end
 end
 ```

@@ -147,21 +147,33 @@ COMMON_MODULES = [
     defmodule MyApp.ReadModels.AccountInfo do
       use Cratis.Chronicle.ReadModels.ReadModel
 
-      defstruct name: nil, balance: 0
+      schema do
+        field :name, :string
+        field :balance, :integer
+      end
     end
     """,
     """
     defmodule MyApp.ReadModels.Account do
       use Cratis.Chronicle.ReadModels.ReadModel
 
-      defstruct id: nil, name: nil, balance: 0, created_date: nil
+      schema do
+        field :id, :string
+        field :name, :string
+        field :balance, :integer
+        field :created_date, :datetime
+      end
     end
     """,
     """
     defmodule MyApp.ReadModels.Order do
       use Cratis.Chronicle.ReadModels.ReadModel
 
-      defstruct id: nil, status: :new, total_amount: 0
+      schema do
+        field :id, :string
+        field :status, :string, default: "new"
+        field :total_amount, :integer
+      end
     end
     """,
 ]

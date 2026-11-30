@@ -6,63 +6,91 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
   defmodule UserRegistered do
     use Cratis.Chronicle.Events.EventType, id: "user-registered-v1"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
 
     @unique :email
   end
 
   defmodule AccountCreated do
     use Cratis.Chronicle.Events.EventType, id: "account-created-v1"
-    defstruct [:email, :tenant_id]
+
+    schema do
+      field :email, :string, default: nil
+      field :tenant_id, :string, default: nil
+    end
 
     unique([:email, :tenant_id], name: "email_per_tenant")
   end
 
   defmodule CaseInsensitiveEmailSet do
     use Cratis.Chronicle.Events.EventType, id: "case-insensitive-email-set-v1"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
 
     unique(:email, ignore_casing: true, name: "email")
   end
 
   defmodule UserDeleted do
     use Cratis.Chronicle.Events.EventType, id: "user-deleted-v1"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
 
     @remove_constraint "email_per_tenant"
   end
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "account-opened-v1"
-    defstruct [:account_id]
+
+    schema do
+      field :account_id, :string, default: nil
+    end
 
     unique_event_type()
   end
 
   defmodule EmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "email-changed-v1"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
 
     unique(:email, name: "email_taken", message: "Email is already taken")
   end
 
   defmodule SubscriptionStarted do
     use Cratis.Chronicle.Events.EventType, id: "subscription-started-v1"
-    defstruct [:account_id]
+
+    schema do
+      field :account_id, :string, default: nil
+    end
 
     unique_event_type(name: "one-subscription-per-account", message: "Already subscribed")
   end
 
   defmodule UsernameClaimed do
     use Cratis.Chronicle.Events.EventType, id: "username-claimed-v1"
-    defstruct [:username]
+
+    schema do
+      field :username, :string, default: nil
+    end
 
     unique(:username, name: "username_per_source_type", scope: :per_event_source_type)
   end
 
   defmodule SlotReserved do
     use Cratis.Chronicle.Events.EventType, id: "slot-reserved-v1"
-    defstruct [:slot]
+
+    schema do
+      field :slot, :string, default: nil
+    end
 
     unique(:slot,
       name: "slot_per_stream",
@@ -257,19 +285,29 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule WireEmailRegistered do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-email-registered"
-      defstruct email: ""
+
+      schema do
+        field :email, :string
+      end
+
       unique(:email, name: "WireEmail")
     end
 
     defmodule WireEmailReleased do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-email-released"
-      defstruct []
+
+      schema do
+      end
+
       remove_constraint("WireEmail")
     end
 
     defmodule WireAccountClosed do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-account-closed"
-      defstruct []
+
+      schema do
+      end
+
       remove_constraint("WireEmail")
     end
 
@@ -301,7 +339,11 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule WireOwnerEmailSet do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-owner-email-set"
-      defstruct owner_email: ""
+
+      schema do
+        field :owner_email, :string
+      end
+
       unique(:owner_email)
     end
 
@@ -322,13 +364,19 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule WireLoanCheckedOut do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-loan-checked-out"
-      defstruct []
+
+      schema do
+      end
+
       unique_event_type(name: "WireOneOpenLoan", scope: :per_event_stream_id)
     end
 
     defmodule WireLoanReturned do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-loan-returned"
-      defstruct []
+
+      schema do
+      end
+
       remove_constraint("WireOneOpenLoan")
     end
 
@@ -359,13 +407,19 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule WirePersonAliasedTo do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-person-aliased-to"
-      defstruct []
+
+      schema do
+      end
+
       unique_event_type(name: "WirePersonTerminal")
     end
 
     defmodule WirePersonErased do
       use Cratis.Chronicle.Events.EventType, id: "constraints-wire-person-erased"
-      defstruct []
+
+      schema do
+      end
+
       unique_event_type(name: "WirePersonTerminal")
     end
 
@@ -385,7 +439,10 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule EventSequencedUniqueEventType do
       use Cratis.Chronicle.Events.EventType, id: "constraints-event-sequenced-unique-event-type"
-      defstruct []
+
+      schema do
+      end
+
       unique_event_type(name: "SequencedOneOpen", event_sequences: "outbox")
     end
 
@@ -406,19 +463,30 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule MappingVersionRegistered do
       use Cratis.Chronicle.Events.EventType, id: "constraints-mapping-version-registered"
-      defstruct version_id: ""
+
+      schema do
+        field :version_id, :string
+      end
+
       unique(:version_id, name: "UniqueMappingVersionId", mode: :per_value)
     end
 
     defmodule MappingVersionRemoved do
       use Cratis.Chronicle.Events.EventType, id: "constraints-mapping-version-removed"
-      defstruct version_id: ""
+
+      schema do
+        field :version_id, :string
+      end
+
       remove_constraint("UniqueMappingVersionId", properties: [:version_id])
     end
 
     defmodule MappingVersionsRemoved do
       use Cratis.Chronicle.Events.EventType, id: "constraints-mapping-versions-removed"
-      defstruct []
+
+      schema do
+      end
+
       remove_constraint("UniqueMappingVersionId")
     end
 
@@ -460,7 +528,10 @@ defmodule Cratis.Chronicle.ConstraintsTest do
 
     defmodule CallbackMessageProjectCreated do
       use Cratis.Chronicle.Events.EventType, id: "constraints-callback-message-project-created"
-      defstruct name: ""
+
+      schema do
+        field :name, :string
+      end
 
       unique(:name,
         name: "CallbackMessageProjectName",

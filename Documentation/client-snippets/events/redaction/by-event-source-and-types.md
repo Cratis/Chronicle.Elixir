@@ -2,13 +2,19 @@
 defmodule MyApp.Events.RedactionPersonalDetailsRecorded do
   use Cratis.Chronicle.Events.EventType, id: "redaction-personal-details-recorded"
 
-  defstruct [:name, :social_security_number]
+  schema do
+    field :name, :string
+    field :social_security_number, :string
+  end
 end
 
 defmodule MyApp.Events.RedactionAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "redaction-address-changed"
 
-  defstruct [:street, :city]
+  schema do
+    field :street, :string
+    field :city, :string
+  end
 end
 
 defmodule MyApp.RedactionByEventSourceAndTypesService do

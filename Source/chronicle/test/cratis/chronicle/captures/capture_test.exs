@@ -12,17 +12,27 @@ defmodule Cratis.Chronicle.Captures.CaptureTest do
 
   defmodule InvoiceStatusChanged do
     use Cratis.Chronicle.Events.EventType, id: "ItInvoiceStatusChanged"
-    defstruct status: "", changed_at: ""
+
+    schema do
+      field :status, :string
+      field :changed_at, :string
+    end
   end
 
   defmodule BillingAddressChanged do
     use Cratis.Chronicle.Events.EventType, id: "ItBillingAddressChanged"
-    defstruct street: ""
+
+    schema do
+      field :street, :string
+    end
   end
 
   defmodule ItemAdded do
     use Cratis.Chronicle.Events.EventType, id: "ItItemAdded"
-    defstruct line_number: 0
+
+    schema do
+      field :line_number, :integer
+    end
   end
 
   # The kernel's CDL compiler requires an append's event type to start with an uppercase letter
@@ -32,7 +42,10 @@ defmodule Cratis.Chronicle.Captures.CaptureTest do
   # source) has no such restriction - it is free-form text in the real grammar.
   defmodule HyphenatedEvent do
     use Cratis.Chronicle.Events.EventType, id: "it-hyphenated-event"
-    defstruct status: ""
+
+    schema do
+      field :status, :string
+    end
   end
 
   defmodule InvoiceCapture do

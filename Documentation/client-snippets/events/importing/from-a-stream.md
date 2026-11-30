@@ -2,7 +2,9 @@
 defmodule MyApp.Events.LegacyCustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "legacy-customer-registered"
 
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.CustomerMigration do

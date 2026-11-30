@@ -2,19 +2,26 @@
 defmodule MyApp.Events.CapturesIndexCustomerChanged do
   use Cratis.Chronicle.Events.EventType, id: "CustomerChanged"
 
-  defstruct [:first_name, :last_name]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.Events.CapturesIndexBillingAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "BillingAddressChanged"
 
-  defstruct [:street]
+  schema do
+    field :street, :string
+  end
 end
 
 defmodule MyApp.Events.CapturesIndexItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "ItemAdded"
 
-  defstruct [:line_number]
+  schema do
+    field :line_number, :string
+  end
 end
 
 defmodule MyApp.Captures.CapturesIndexCustomerCapture do

@@ -2,19 +2,26 @@
 defmodule ReactorSideEffectsMixedBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-book-reserved"
 
-  defstruct [:member_id, :isbn]
+  schema do
+    field :member_id, :string
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedActivityLogged do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-activity-logged"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedMemberActivityRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-member-activity-recorded"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedReservationReactor do

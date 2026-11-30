@@ -6,7 +6,10 @@ defmodule Cratis.Chronicle.ClientOperationsTest do
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: ""
+
+    schema do
+      field :id, :string
+    end
   end
 
   defmodule Watcher do

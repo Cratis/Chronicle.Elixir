@@ -2,13 +2,18 @@
 defmodule MyApp.Events.GroupCreatedWithDefaultParentKey do
   use Cratis.Chronicle.Events.EventType, id: "group-created-with-default-parent-key"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.UserAddedWithDefaultParentKey do
   use Cratis.Chronicle.Events.EventType, id: "user-added-with-default-parent-key"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.ReadModels.GroupMemberWithDefaultParentKey do
@@ -16,10 +21,12 @@ defmodule MyApp.ReadModels.GroupMemberWithDefaultParentKey do
 end
 
 defmodule MyApp.ReadModels.GroupWithDefaultParentKey do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.GroupMemberWithDefaultParentKey}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: nil, members: []
+  schema do
+    field :name, :string
+    field :members, {:list, MyApp.ReadModels.GroupMemberWithDefaultParentKey}
+  end
 end
 
 defmodule MyApp.Projections.GroupWithDefaultParentKeyProjection do

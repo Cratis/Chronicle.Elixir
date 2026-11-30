@@ -2,19 +2,29 @@
 defmodule MyApp.Events.AutoMapAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-account-opened"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.AutoMapAccountEmailChanged do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-account-email-changed"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AutoMapAccount do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email, :status, :created_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :status, :string
+    field :created_at, :string
+  end
 end
 
 defmodule MyApp.Projections.AutoMapAccountProjection do

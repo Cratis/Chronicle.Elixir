@@ -2,13 +2,20 @@
 defmodule MyApp.Events.DecOrderingCommentPosted do
   use Cratis.Chronicle.Events.EventType, id: "dec-ordering-comment-posted"
 
-  defstruct comment_id: "", text: ""
+  schema do
+    field :comment_id, :string
+    field :text, :string
+  end
 end
 
 defmodule MyApp.Events.DecOrderingTaskAdded do
   use Cratis.Chronicle.Events.EventType, id: "dec-ordering-task-added"
 
-  defstruct task_id: "", title: "", priority: 0
+  schema do
+    field :task_id, :string
+    field :title, :string
+    field :priority, :integer
+  end
 end
 
 defmodule MyApp.ReadModels.DecOrderingComment do
@@ -20,13 +27,12 @@ defmodule MyApp.ReadModels.DecOrderingTask do
 end
 
 defmodule MyApp.ReadModels.DecOrderingBoard do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [
-      comments: {:list, MyApp.ReadModels.DecOrderingComment},
-      tasks: {:list, MyApp.ReadModels.DecOrderingTask}
-    ]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct comments: [], tasks: []
+  schema do
+    field :comments, {:list, MyApp.ReadModels.DecOrderingComment}
+    field :tasks, {:list, MyApp.ReadModels.DecOrderingTask}
+  end
 end
 
 defmodule MyApp.Projections.DecOrderingBoardProjection do

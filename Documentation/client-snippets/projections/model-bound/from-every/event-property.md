@@ -2,13 +2,17 @@
 defmodule MyApp.Events.OrderConfirmedForEvery do
   use Cratis.Chronicle.Events.EventType, id: "order-confirmed-for-every-v1"
 
-  defstruct [:status]
+  schema do
+    field :status, :string
+  end
 end
 
 defmodule MyApp.Events.OrderShippedForEvery do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped-for-every-v1"
 
-  defstruct [:status]
+  schema do
+    field :status, :string
+  end
 end
 
 defmodule MyApp.ReadModels.OrderStatusFromEvery do
@@ -16,7 +20,10 @@ defmodule MyApp.ReadModels.OrderStatusFromEvery do
 
   alias MyApp.Events.{OrderConfirmedForEvery, OrderShippedForEvery}
 
-  defstruct [:id, :current_status]
+  schema do
+    field :id, :string
+    field :current_status, :string
+  end
 
   from OrderConfirmedForEvery,
     set: [id: :event_source_id]

@@ -2,7 +2,10 @@
 defmodule MyApp.Events.DecEventContextUserActionForKey do
   use Cratis.Chronicle.Events.EventType, id: "dec-event-context-user-action-for-key"
 
-  defstruct [:user_id, :action_type]
+  schema do
+    field :user_id, :string
+    field :action_type, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecEventContextEventLogKey do
@@ -12,7 +15,11 @@ end
 defmodule MyApp.ReadModels.DecEventContextEventLogEntry do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:id, :action_type, :user_id]
+  schema do
+    field :id, :string
+    field :action_type, :string
+    field :user_id, :string
+  end
 end
 
 defmodule MyApp.Projections.DecEventContextEventLogProjection do

@@ -13,24 +13,35 @@ defmodule Cratis.Chronicle.Testing.Given.Accounts do
       message: "The account is already open."
     )
 
-    defstruct [:owner_name, initial_balance: 0]
+    schema do
+      field :owner_name, :string, default: nil
+      field :initial_balance, :integer
+    end
   end
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "scenario-funds-deposited"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule WelcomeSent do
     use Cratis.Chronicle.Events.EventType, id: "scenario-welcome-sent"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule Account do
     @moduledoc "Built by a projection."
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct [:owner_name, balance: 0]
+    schema do
+      field :owner_name, :string, default: nil
+      field :balance, :integer
+    end
 
     from(AccountOpened, set: [owner_name: :owner_name, balance: :initial_balance])
     from(FundsDeposited, add: [balance: :amount])
@@ -39,7 +50,10 @@ defmodule Cratis.Chronicle.Testing.Given.Accounts do
   defmodule Balance do
     @moduledoc "Built by a reducer."
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct balance: 0
+
+    schema do
+      field :balance, :integer
+    end
   end
 
   defmodule BalanceReducer do

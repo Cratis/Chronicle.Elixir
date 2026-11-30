@@ -2,37 +2,54 @@
 defmodule MyApp.Events.DecRwjDeveloperOnboarded do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-developer-onboarded"
 
-  defstruct [:name, skills: []]
+  schema do
+    field :name, :string
+    field :skills, {:list, :string}
+  end
 end
 
 defmodule MyApp.Events.DecRwjDeveloperAssignedToProject do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-developer-assigned-to-project"
 
-  defstruct [:developer_id, :project_id, :role, allocation: 0]
+  schema do
+    field :developer_id, :string
+    field :project_id, :string
+    field :role, :string
+    field :allocation, :integer
+  end
 end
 
 defmodule MyApp.Events.DecRwjDeveloperUnassignedFromProject do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-developer-unassigned-from-project"
 
-  defstruct [:developer_id, :project_id]
+  schema do
+    field :developer_id, :string
+    field :project_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjProjectInitiated do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-project-initiated"
 
-  defstruct [:project_name, :priority, :deadline]
+  schema do
+    field :project_name, :string
+    field :priority, :string
+    field :deadline, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjProjectCancelled do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-project-cancelled"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.DecRwjProjectCompleted do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-project-completed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.DecRwjProjectAssignment do
@@ -46,10 +63,14 @@ defmodule MyApp.ReadModels.DecRwjProjectAssignment do
 end
 
 defmodule MyApp.ReadModels.DecRwjDeveloperProfile do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [current_projects: {:list, MyApp.ReadModels.DecRwjProjectAssignment}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct developer_id: nil, name: nil, onboarded_at: nil, current_projects: []
+  schema do
+    field :developer_id, :string
+    field :name, :string
+    field :onboarded_at, :string
+    field :current_projects, {:list, MyApp.ReadModels.DecRwjProjectAssignment}
+  end
 end
 
 defmodule MyApp.Projections.DecRwjDeveloperProjectsProjection do

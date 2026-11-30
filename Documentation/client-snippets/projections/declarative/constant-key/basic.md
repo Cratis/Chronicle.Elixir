@@ -2,13 +2,17 @@
 defmodule MyApp.Events.DecConstantKeyOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "dec-constant-key-order-placed"
 
-  defstruct [:total]
+  schema do
+    field :total, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecConstantKeyGlobalCounter do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct total_orders: 0
+  schema do
+    field :total_orders, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecConstantKeyGlobalCounterProjection do

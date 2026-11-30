@@ -4,7 +4,9 @@ defmodule MyApp.Events.ConstraintsUniqueEventTypeShiftStarted do
 
   unique_event_type(name: "OneOpenShift")
 
-  defstruct location: ""
+  schema do
+    field :location, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueEventTypeShiftEnded do
@@ -12,6 +14,7 @@ defmodule MyApp.Events.ConstraintsUniqueEventTypeShiftEnded do
 
   remove_constraint "OneOpenShift"
 
-  defstruct []
+  schema do
+  end
 end
 ```

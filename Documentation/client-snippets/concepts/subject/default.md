@@ -2,7 +2,9 @@
 defmodule MyApp.Events.SubjectAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "subject-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.SubjectAuthorService do

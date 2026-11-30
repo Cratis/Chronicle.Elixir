@@ -10,6 +10,8 @@ defmodule MyApp.Events.SchemaRepresentationAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "schema-representation-address-changed"
 
   # The default is how the schema generator learns the field is a PostalCode.
-  defstruct postal_code: %MyApp.Events.PostalCode{}
+  schema do
+    field :postal_code, MyApp.Events.PostalCode, default: %MyApp.Events.PostalCode{}
+  end
 end
 ```

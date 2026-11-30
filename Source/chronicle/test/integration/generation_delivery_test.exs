@@ -13,12 +13,19 @@ defmodule Cratis.Chronicle.Integration.GenerationDeliveryTest do
 
   defmodule AccountOpenedV1 do
     use Cratis.Chronicle.Events.EventType, id: "gd-account-opened", generation: 1
-    defstruct owner_name: ""
+
+    schema do
+      field :owner_name, :string
+    end
   end
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "gd-account-opened", generation: 2
-    defstruct full_name: "", account_tier: ""
+
+    schema do
+      field :full_name, :string
+      field :account_tier, :string
+    end
   end
 
   defmodule AccountOpenedV2Migration do

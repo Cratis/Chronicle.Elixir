@@ -2,13 +2,17 @@
 defmodule MyApp.Events.OrderPlacedForLifecycle do
   use Cratis.Chronicle.Events.EventType, id: "order-placed-for-lifecycle-v1"
 
-  defstruct [:customer_name]
+  schema do
+    field :customer_name, :string
+  end
 end
 
 defmodule MyApp.Events.OrderShippedForLifecycle do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped-for-lifecycle-v1"
 
-  defstruct [:tracking_number]
+  schema do
+    field :tracking_number, :string
+  end
 end
 
 defmodule MyApp.ReadModels.OrderLifecycle do
@@ -16,7 +20,12 @@ defmodule MyApp.ReadModels.OrderLifecycle do
 
   alias MyApp.Events.{OrderPlacedForLifecycle, OrderShippedForLifecycle}
 
-  defstruct [:id, :placed_at, :shipped_at, :last_modified]
+  schema do
+    field :id, :string
+    field :placed_at, :string
+    field :shipped_at, :string
+    field :last_modified, :string
+  end
 
   from OrderPlacedForLifecycle,
     set: [

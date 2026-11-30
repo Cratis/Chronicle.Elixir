@@ -2,14 +2,21 @@
 defmodule MyApp.Events.DecSetOnceDocumentRevised do
   use Cratis.Chronicle.Events.EventType, id: "dec-set-once-document-revised"
 
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecSetOnceDocument do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [created: :datetime, last_revised: :datetime]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct original_title: nil, title: "", created_by: nil, created: nil, last_revised: nil
+  schema do
+    field :original_title, :string
+    field :title, :string
+    field :created_by, :string
+    field :created, :datetime
+    field :last_revised, :datetime
+  end
 end
 
 defmodule MyApp.Projections.DecSetOnceDocumentProjection do

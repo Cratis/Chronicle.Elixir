@@ -16,22 +16,34 @@ defmodule Cratis.Chronicle.Observers.BatchFunctionsTest do
 
   defmodule Registered do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-registered"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule Renamed do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-renamed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule EmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-email-changed"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
   end
 
   defmodule Model do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule MixedReactor do

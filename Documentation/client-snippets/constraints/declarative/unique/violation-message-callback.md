@@ -1,7 +1,9 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsUniqueMessageCallbackProjectCreated do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-message-callback-project-created"
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Constraints.ConstraintsUniqueMessageCallbackMessages do

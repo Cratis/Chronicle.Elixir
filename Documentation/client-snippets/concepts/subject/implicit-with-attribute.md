@@ -6,10 +6,13 @@ defmodule MyApp.Events.SubjectShippingAddressChangedWithImplicitSubject do
     id: "subject-shipping-address-changed-with-implicit-subject",
     subject: :customer_id
 
-  defstruct [:order_id, :customer_id, :street, :city]
+  schema do
+    field :order_id, :string
+    field :customer_id, :string
+    field :street, :string, pii: true
+    field :city, :string, pii: true
+  end
 
-  pii(:street)
-  pii(:city)
 end
 
 defmodule MyApp.SubjectImplicitSubjectService do

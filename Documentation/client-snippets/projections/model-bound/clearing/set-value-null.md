@@ -2,19 +2,25 @@
 defmodule MyApp.Events.MbClearingSetValueNullNoted do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-set-value-null-noted"
 
-  defstruct [:note]
+  schema do
+    field :note, :string
+  end
 end
 
 defmodule MyApp.Events.MbClearingSetValueNullCleared do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-set-value-null-cleared"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.MbClearingSetValueNullProject do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct project_id: nil, note: nil
+  schema do
+    field :project_id, :string
+    field :note, :string
+  end
 
   from MyApp.Events.MbClearingSetValueNullNoted, set: [note: :note]
 

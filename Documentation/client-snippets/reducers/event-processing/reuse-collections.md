@@ -2,7 +2,10 @@
 defmodule EventProcessingReuseItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-reuse-item-added"
 
-  defstruct [:item_id, :name]
+  schema do
+    field :item_id, :string
+    field :name, :string
+  end
 end
 
 defmodule EventProcessingItem do

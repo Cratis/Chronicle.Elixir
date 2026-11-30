@@ -9,17 +9,26 @@ defmodule Cratis.Chronicle.Reducers.HandlerTest do
 
   defmodule MyEvent do
     use Cratis.Chronicle.Events.EventType, id: "my-event"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule MyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule MyEventV2 do
     use Cratis.Chronicle.Events.EventType, id: "my-event", generation: 2
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule TestReducer do

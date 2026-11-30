@@ -2,13 +2,17 @@
 defmodule MyApp.Events.MbVariantUpdatingPullRequestCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-updating-pull-request-created-v1"
 
-  defstruct [:pull_request_url]
+  schema do
+    field :pull_request_url, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantUpdatingBuildCompleted do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-updating-build-completed-v1"
 
-  defstruct [:build_status]
+  schema do
+    field :build_status, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbVariantUpdatingWorkItem do
@@ -23,7 +27,11 @@ defmodule MyApp.ReadModels.MbVariantUpdatingPullRequestItem do
   alias MyApp.Events.{MbVariantUpdatingPullRequestCreated, MbVariantUpdatingBuildCompleted}
   alias MyApp.ReadModels.MbVariantUpdatingWorkItem
 
-  defstruct [:id, :pull_request_url, :build_status]
+  schema do
+    field :id, :string
+    field :pull_request_url, :string
+    field :build_status, :string
+  end
 
   variant_of MbVariantUpdatingWorkItem, key: :id
   enters_on MbVariantUpdatingPullRequestCreated

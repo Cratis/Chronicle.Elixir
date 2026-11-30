@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ClosingEventsVersionReinstated do
   use Cratis.Chronicle.Events.EventType, id: "closing-events-version-reinstated"
 
-  defstruct [:version]
+  schema do
+    field :version, :string
+  end
 end
 
 # The Elixir client declares a closing event on the event type itself. Declarations
@@ -10,7 +12,9 @@ end
 defmodule MyApp.Events.ClosingEventsVersionSuperseded do
   use Cratis.Chronicle.Events.EventType, id: "closing-events-version-superseded"
 
-  defstruct [:version]
+  schema do
+    field :version, :string
+  end
 
   closes_stream name: "close-superseded-version",
                 dimensions: [:event_source_id],

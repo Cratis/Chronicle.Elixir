@@ -2,19 +2,27 @@
 defmodule MyApp.Events.DeclAggArrangementSet do
   use Cratis.Chronicle.Events.EventType, id: "decl-agg-arrangement-set-v1"
 
-  defstruct [:location]
+  schema do
+    field :location, :string
+  end
 end
 
 defmodule MyApp.Events.DeclAggCandidateSubmitted do
   use Cratis.Chronicle.Events.EventType, id: "decl-agg-candidate-submitted-v1"
 
-  defstruct [:name, :location]
+  schema do
+    field :name, :string
+    field :location, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DeclAggAssignmentSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:location, candidate_count: 0]
+  schema do
+    field :location, :string
+    field :candidate_count, :integer
+  end
 end
 
 defmodule MyApp.Projections.DeclAggAssignmentProjection do

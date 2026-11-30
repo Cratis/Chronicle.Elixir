@@ -20,29 +20,44 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
     use Cratis.Chronicle.Events.EventType,
       id: "pt-registered",
       subject: :user_id,
-      tags: ["parity"],
-      types: [lines: {:list, Line}, labels: :map]
+      tags: ["parity"]
 
-    defstruct user_id: "", email: "", series_name: "", parameters: %{}, labels: %{}, lines: []
+    schema do
+      field :user_id, :string
+      field :email, :string
+      field :series_name, :string
+      field :parameters, :map
+      field :labels, :map
+      field :lines, {:list, Line}
+    end
 
     unique(:email)
   end
 
   defmodule PeriodClosed do
     use Cratis.Chronicle.Events.EventType, id: "pt-period-closed"
-    defstruct period: ""
+
+    schema do
+      field :period, :string
+    end
 
     closes_stream(event_stream_id_from: :period)
   end
 
   defmodule BasketCreated do
     use Cratis.Chronicle.Events.EventType, id: "pt-basket-created"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule ItemAdded do
     use Cratis.Chronicle.Events.EventType, id: "pt-item-added"
-    defstruct item_id: "", name: ""
+
+    schema do
+      field :item_id, :string
+      field :name, :string
+    end
   end
 
   defmodule BasketItem do
@@ -50,9 +65,12 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
   end
 
   defmodule Basket do
-    use Cratis.Chronicle.ReadModels.ReadModel, id: "ptBasket", types: [items: {:list, BasketItem}]
+    use Cratis.Chronicle.ReadModels.ReadModel, id: "ptBasket"
 
-    defstruct basket_id: "", items: []
+    schema do
+      field :basket_id, :string
+      field :items, {:list, BasketItem}
+    end
 
     from(BasketCreated, set: [basket_id: :event_source_id])
 
@@ -67,27 +85,43 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule LedgerCreated do
     use Cratis.Chronicle.Events.EventType, id: "pt-ledger-created"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LedgerEntryAdded do
     use Cratis.Chronicle.Events.EventType, id: "pt-ledger-entry-added"
-    defstruct entry_id: "", name: ""
+
+    schema do
+      field :entry_id, :string
+      field :name, :string
+    end
   end
 
   defmodule LedgerEntryRemoved do
     use Cratis.Chronicle.Events.EventType, id: "pt-ledger-entry-removed"
-    defstruct entry_id: ""
+
+    schema do
+      field :entry_id, :string
+    end
   end
 
   defmodule LedgerNoteAdded do
     use Cratis.Chronicle.Events.EventType, id: "pt-ledger-note-added"
-    defstruct entry_id: "", note_id: "", text: ""
+
+    schema do
+      field :entry_id, :string
+      field :note_id, :string
+      field :text, :string
+    end
   end
 
   defmodule LedgerDiscountRemoved do
     use Cratis.Chronicle.Events.EventType, id: "pt-ledger-discount-removed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LedgerNote do
@@ -100,10 +134,14 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule Ledger do
     use Cratis.Chronicle.ReadModels.ReadModel,
-      id: "ptLedger",
-      types: [entries: {:list, LedgerEntry}]
+      id: "ptLedger"
 
-    defstruct ledger_id: "", entries: [], promo_code: nil, item_count: 0
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, LedgerEntry}
+      field :promo_code, :string, default: nil
+      field :item_count, :integer
+    end
 
     from(LedgerCreated, set: [ledger_id: :event_source_id])
     from(LedgerEntryAdded, set: [promo_code: :name], increment: [item_count: 1])
@@ -127,7 +165,11 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule EntryAddedOneLine do
     use Cratis.Chronicle.Events.EventType, id: "pt-one-line-entry-added"
-    defstruct entry_id: "", name: ""
+
+    schema do
+      field :entry_id, :string
+      field :name, :string
+    end
   end
 
   defmodule OneLineEntry do
@@ -136,10 +178,12 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule OneLineLedger do
     use Cratis.Chronicle.ReadModels.ReadModel,
-      id: "ptOneLineLedger",
-      types: [entries: {:list, OneLineEntry}]
+      id: "ptOneLineLedger"
 
-    defstruct ledger_id: "", entries: []
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, OneLineEntry}
+    end
 
     from(LedgerCreated, set: [ledger_id: :event_source_id])
 
@@ -153,7 +197,10 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
 
   defmodule SeededNote do
     use Cratis.Chronicle.Events.EventType, id: "pt-seeded-note", tags: ["seed"]
-    defstruct text: ""
+
+    schema do
+      field :text, :string
+    end
   end
 
   defmodule NoteSeeder do

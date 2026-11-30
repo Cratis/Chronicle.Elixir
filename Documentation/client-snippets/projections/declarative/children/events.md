@@ -2,24 +2,35 @@
 defmodule MyApp.Events.GroupCreatedForChildEvents do
   use Cratis.Chronicle.Events.EventType, id: "group-created-for-child-events"
 
-  defstruct [:name, :description]
+  schema do
+    field :name, :string
+    field :description, :string
+  end
 end
 
 defmodule MyApp.Events.UserAddedToGroupForChildEvents do
   use Cratis.Chronicle.Events.EventType, id: "user-added-to-group-for-child-events"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.UserRoleChangedForChildEvents do
   use Cratis.Chronicle.Events.EventType, id: "user-role-changed-for-child-events"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.UserRemovedFromGroupForChildEvents do
   use Cratis.Chronicle.Events.EventType, id: "user-removed-from-group-for-child-events"
 
-  defstruct [:user_id]
+  schema do
+    field :user_id, :string
+  end
 end
 ```

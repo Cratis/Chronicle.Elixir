@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingAssertionsHappyPathAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-assertions-happy-path-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingAssertionsHappyPathTest do

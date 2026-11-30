@@ -2,13 +2,17 @@
 defmodule MyApp.Events.RemovalWithKeyAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "removal-with-key-account-opened-v1"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.RemovalWithKeyAccountClosed do
   use Cratis.Chronicle.Events.EventType, id: "removal-with-key-account-closed-v1"
 
-  defstruct [:account_id]
+  schema do
+    field :account_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.RemovalWithKeyAccount do
@@ -16,7 +20,10 @@ defmodule MyApp.ReadModels.RemovalWithKeyAccount do
 
   alias MyApp.Events.{RemovalWithKeyAccountOpened, RemovalWithKeyAccountClosed}
 
-  defstruct [:id, :name]
+  schema do
+    field :id, :string
+    field :name, :string
+  end
 
   from RemovalWithKeyAccountOpened,
     set: [id: :event_source_id, name: :name]

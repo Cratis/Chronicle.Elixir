@@ -13,6 +13,6 @@ defmodule ConsoleSample.Projections.EmployeeListProjection do
 
   alias ConsoleSample.Events.{EmployeeHired, EmployeePromoted}
 
-  from EmployeeHired
-  from EmployeePromoted, set: [title: :new_title]
+  from(EmployeeHired)
+  from(EmployeePromoted, set: [title: :new_title])
 end

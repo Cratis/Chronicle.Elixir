@@ -11,7 +11,10 @@ defmodule Cratis.Chronicle.EventSequences.CopyWireTest do
 
   defmodule Other do
     use Cratis.Chronicle.Events.EventType, id: "copy-wire-other"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   # protobuf-net Guid carries Guid.ToByteArray() in two little-endian words.

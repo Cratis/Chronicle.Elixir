@@ -1,7 +1,8 @@
 ```elixir
 defmodule MyApp.Events.ConstraintsUniqueEventTypeNamedProjectInitialized do
   use Cratis.Chronicle.Events.EventType, id: "constraints-unique-event-type-named-project-initialized"
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Constraints.ConstraintsUniqueEventTypeNamedProjectInitialization do

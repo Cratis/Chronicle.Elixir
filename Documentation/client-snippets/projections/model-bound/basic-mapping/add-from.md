@@ -2,13 +2,17 @@
 defmodule MyApp.Events.AccountOpenedForDeposits do
   use Cratis.Chronicle.Events.EventType, id: "account-opened-for-deposits-v1"
 
-  defstruct [:initial_balance]
+  schema do
+    field :initial_balance, :string
+  end
 end
 
 defmodule MyApp.Events.DepositMadeForBalance do
   use Cratis.Chronicle.Events.EventType, id: "deposit-made-for-balance-v1"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DepositAccount do
@@ -16,7 +20,10 @@ defmodule MyApp.ReadModels.DepositAccount do
 
   alias MyApp.Events.{AccountOpenedForDeposits, DepositMadeForBalance}
 
-  defstruct [:id, balance: 0]
+  schema do
+    field :id, :string
+    field :balance, :integer
+  end
 
   from AccountOpenedForDeposits,
     set: [

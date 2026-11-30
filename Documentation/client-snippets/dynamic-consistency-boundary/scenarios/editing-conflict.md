@@ -2,7 +2,9 @@
 defmodule MyApp.Events.EditingConflictProjectRenamed do
   use Cratis.Chronicle.Events.EventType, id: "editing-conflict-project-renamed"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.EditingConflictRenameProject do

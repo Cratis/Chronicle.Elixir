@@ -2,24 +2,30 @@
 defmodule MyApp.Events.InitialValuesStockReceived do
   use Cratis.Chronicle.Events.EventType, id: "initial-values-stock-received"
 
-  defstruct [:quantity]
+  schema do
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Events.InitialValuesStockReserved do
   use Cratis.Chronicle.Events.EventType, id: "initial-values-stock-reserved"
 
-  defstruct [:quantity]
+  schema do
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.ReadModels.InitialValuesInventoryItem do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct current_stock: 0,
-            reserved_stock: 0,
-            last_updated: nil,
-            minimum_level: 10,
-            maximum_level: 1000,
-            reorder_point: 20
+  schema do
+    field :current_stock, :integer
+    field :reserved_stock, :integer
+    field :last_updated, :string
+    field :minimum_level, :integer, default: 10
+    field :maximum_level, :integer, default: 1000
+    field :reorder_point, :integer, default: 20
+  end
 end
 
 defmodule MyApp.Projections.InitialValuesInventoryProjection do

@@ -2,13 +2,17 @@
 defmodule MyApp.Events.DecisionReadsEarlyOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "decision-reads-early-order-placed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.DecisionReadsEarlyOrderEligibility do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, placed: 0
+  schema do
+    field :id, :string
+    field :placed, :integer
+  end
 
   from MyApp.Events.DecisionReadsEarlyOrderPlaced, set: [id: :event_source_id], add: [placed: 1]
 end

@@ -2,7 +2,8 @@
 defmodule MyApp.Events.GettingStateObserverProgressSomethingHappened do
   use Cratis.Chronicle.Events.EventType, id: "getting-state-observer-progress-something-happened"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Reactors.GettingStateObserverProgressReactor do

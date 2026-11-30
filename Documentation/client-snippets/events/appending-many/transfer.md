@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TransferMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "transfer-money-withdrawn-v1"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.TransferMoneyDeposited do
   use Cratis.Chronicle.Events.EventType, id: "transfer-money-deposited-v1"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.TransferService do

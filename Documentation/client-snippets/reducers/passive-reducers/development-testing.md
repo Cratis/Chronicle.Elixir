@@ -2,7 +2,9 @@
 defmodule PassiveReducersExperimentalMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "passive-reducers-experimental-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule PassiveReducersExperimentalMetrics do

@@ -2,13 +2,18 @@
 defmodule MyApp.Events.JoinsOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "joins-order-placed-v1"
 
-  defstruct [:customer_id, :amount]
+  schema do
+    field :customer_id, :string
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.JoinsCustomerCreated do
   use Cratis.Chronicle.Events.EventType, id: "joins-customer-created-v1"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.JoinsOrderSummary do
@@ -16,7 +21,12 @@ defmodule MyApp.ReadModels.JoinsOrderSummary do
 
   alias MyApp.Events.{JoinsOrderPlaced, JoinsCustomerCreated}
 
-  defstruct [:order_id, :amount, :customer_id, :customer_name]
+  schema do
+    field :order_id, :string
+    field :amount, :string
+    field :customer_id, :string
+    field :customer_name, :string
+  end
 
   from JoinsOrderPlaced,
     set: [order_id: :event_source_id, amount: :amount, customer_id: :customer_id]

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ReactorAccountClosed do
   use Cratis.Chronicle.Events.EventType, id: "reactor-account-closed"
 
-  defstruct [:account_id]
+  schema do
+    field :account_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.AuditReactor do
