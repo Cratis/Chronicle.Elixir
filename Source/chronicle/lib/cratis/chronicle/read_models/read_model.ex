@@ -33,6 +33,98 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
         end
       end
 
+  ## Declaring the projection on the type and its fields
+
+  `define/1` is the fluent form. The same projection can be declared where the read model is
+  declared, the way the .NET client does with model-bound attributes: the **type** says which events
+  create, update or remove it, and each **field** says where its value comes from.
+
+      defmodule MyApp.ReadModels.Order do
+        use Cratis.Chronicle.ReadModels.ReadModel
+
+        from_event MyApp.Events.OrderPlaced
+        from_event MyApp.Events.PaymentReceived, key: :order_id
+        removed_with_event MyApp.Events.OrderCancelled
+
+        schema do
+          field :id, :string, set_from_event_source_id: OrderPlaced
+          field :reference, :string, set_from: [{OrderPlaced, set_once: true}, {ReferenceChanged, :new_reference}]
+          field :placed_at, :datetime, set_from_context: {OrderPlaced, :occurred}
+          field :status, :string, set_value: [{OrderPlaced, "open"}, {OrderShipped, "shipped"}]
+          field :hold_reason, :string, set_from: {OrderHeld, :reason}, clear_with: OrderReleased
+          field :times_held, :integer, count: OrderHeld
+          field :charged, :integer, add_from: {AmountCharged, :amount}, subtract_from: {AmountRefunded, :amount}
+          field :last_changed, :datetime, from_every: [context: :occurred]
+          field :lines, {:list, OrderLine},
+            children_from: {LineAdded, key: :line_id, parent_key: :order_id},
+            removed_with: {LineRemoved, key: :line_id, parent_key: :order_id}
+        end
+      end
+
+  `define/1` is still available and adds to what the declarations say: an event mapped in both gets
+  both mappings. Use the declarations for what a field says in one line, and the pipeline for what
+  they do not cover (dictionary entries, composite keys, `from_all`, ...).
+
+  ### On the type
+
+  | Declaration | .NET | Effect |
+  |---|---|---|
+  | `from_event Event` | `[FromEvent<T>]` | Create or update the instance from `Event`; same-named properties are copied (AutoMap). |
+  | `from_event Event, key: :prop` | `[FromEvent<T>(key: ...)]` | The key is an event property, not the event source id. |
+  | `from_event Event, constant_key: "all"` | `[FromEvent<T>(ConstantKey = ...)]` | Every `Event` lands on one shared instance. |
+  | `from_event Event, parent_key: :prop` | `[FromEvent<T>(parentKey: ...)]` | On a child type: the parent the event belongs to. |
+  | `removed_with_event Event, key: :prop` | `[RemovedWith<T>]` | Delete the instance. |
+  | `removed_with_join_event Event` | `[RemovedWithJoin<T>]` | On a child type: remove the child from every parent that holds it. |
+  | `variant_of_identity Identity, key: :id` and `enters_on_event Event` | `[VariantOf<T>]`, `[EntersOn<T>]` | One of several mutually exclusive stages of one identity. |
+
+  ### On a field
+
+  A field names the events that feed it. An event is a module; where an option takes an event
+  property, a bare module means "the property named like the field" and `{Event, :property}` names
+  another one. Several events are a list.
+
+  | Option | .NET | Effect |
+  |---|---|---|
+  | `set_from: Event` / `{Event, :prop}` | `[SetFrom<T>]` | Set from an event property. |
+  | `set_from: {Event, set_once: true}` / `{Event, :prop, set_once: true}` | `SetOnce = true` | First value wins. The field starts without a value. |
+  | `set_value: {Event, constant}` | `[SetValue<T>]` | Set a constant (a string, number, boolean, atom, date, `nil`). |
+  | `set_from_context: {Event, :occurred}` | `[SetFromContext<T>]` | Set from the event context: `:occurred`, `:sequence_number`, `:correlation_id`, or `"Occurred.Week"`. Also takes `set_once: true`. |
+  | `set_from_event_source_id: Event` | `[SetFromEventSourceId<T>]` | Set from the event source id. |
+  | `add_from: Event` / `{Event, :prop}` | `[AddFrom<T>]` | Add a numeric event property. |
+  | `subtract_from: Event` / `{Event, :prop}` | `[SubtractFrom<T>]` | Subtract it. |
+  | `increment: Event`, `decrement: Event`, `count: Event` | `[Increment<T>]`, `[Decrement<T>]`, `[Count<T>]` | Plus one, minus one, plus one per event. |
+  | `clear_with: Event` | `[ClearWith<T>]` | Set the field back to no value. The field starts without a value. |
+  | `from_every: [context: :occurred]` / `[property: :version]` | `[FromEvery]` | Set on every event the projection handles. |
+  | `join: {Event, on: :customer_id, property: :name}` | `[Join<T>]` | Copy from an event of another event source; `on:` names the field that holds that source's id (the field itself when omitted). |
+  | `children_from: {Event, key: :line_id, parent_key: :order_id}` | `[ChildrenFrom<T>]` | The field is a `{:list, Child}`; add or update a child. Also takes `identified_by:`, `prepend: true` and `order_by:`. |
+  | `removed_with: {Event, key: ...}` | `[RemovedWith<T>]` | On a collection field: remove a child. |
+  | `removed_with_join: Event` | `[RemovedWithJoin<T>]` | On a collection field: remove the child from every parent. |
+  | `no_auto_map: true` | `[NoAutoMap]` | Keep the field out of AutoMap. |
+  | `not_projected: true` | `[NotProjected]` | A query fills the field, not the projection; AutoMap skips it. |
+
+  A child type is a `use Cratis.Chronicle.Schema` module. It carries its own `from_event` and field
+  options, which map the events of its collection:
+
+      defmodule MyApp.ReadModels.OrderLine do
+        use Cratis.Chronicle.Schema
+
+        from_event MyApp.Events.LineChanged, key: :line_id, parent_key: :order_id
+
+        schema do
+          field :line_id, :string
+          field :quantity, :integer, set_from: {LineChanged, :quantity}
+          field :changes, :integer, count: LineChanged
+        end
+      end
+
+  The collection's identity is the child's `identified_by:` (or the property named like the
+  `key:`, or `:id`). Not available as declarations, as in .NET: dictionary entries keyed by event
+  data, a composite key on the root, keys from the event context, initial values and a container
+  name. Use `define/1` for those.
+
+  A field that is set once or cleared starts without a value (`nil`) unless you give it a
+  `default:`: the kernel sets a once-field only while it has none.
+
   ## Options of `use Cratis.Chronicle.ReadModels.ReadModel`
 
     * `:id` — the read model's identifier, also the name of its container in the sink. Derived from
@@ -42,6 +134,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       projected on demand when looked up by key. Defaults to `false`.
     * `:not_rewindable` — the projection cannot be replayed.
     * `:event_sequence` — the event sequence the projection observes. Defaults to `"event-log"`.
+    * `:no_auto_map` — turn AutoMap off for the read model; only explicit mappings run (`[NoAutoMap]`).
 
   ## Mappings
 
@@ -287,8 +380,24 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       import Cratis.Chronicle.Projections.Definition,
         except: [new: 1, of: 2, check!: 2]
 
+      Cratis.Chronicle.Schema.__register_type_mappings__(__MODULE__)
+      @chronicle_no_auto_map_all Keyword.get(opts, :no_auto_map, false)
+
       import Cratis.Chronicle.Compliance, only: [subject: 1]
-      import Cratis.Chronicle.Schema, only: [schema: 1]
+
+      import Cratis.Chronicle.Schema,
+        only: [
+          schema: 1,
+          from_event: 1,
+          from_event: 2,
+          removed_with_event: 1,
+          removed_with_event: 2,
+          removed_with_join_event: 1,
+          removed_with_join_event: 2,
+          variant_of_identity: 2,
+          enters_on_event: 1,
+          enters_on_event: 2
+        ]
 
       @before_compile Cratis.Chronicle.ReadModels.ReadModel
       @after_compile Cratis.Chronicle.ReadModels.ReadModel
@@ -363,6 +472,12 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
 
       @doc false
       def __chronicle_encrypted__, do: Enum.reverse(@chronicle_encrypted)
+
+      @doc false
+      def __chronicle_type_mappings__, do: Enum.reverse(@chronicle_type_mappings)
+
+      @doc false
+      def __chronicle_type_options__, do: [no_auto_map: @chronicle_no_auto_map_all]
     end
   end
 end

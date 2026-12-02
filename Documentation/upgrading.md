@@ -109,6 +109,8 @@ end
 
 When a catch-all clause relied on `@handles`, the task turns it into a `%event_type{}` clause guarded by `event_type in [...]` with the former `@handles` list.
 
+**Projections can be declared on the read model.** `from_event`, `removed_with_event`, `variant_of_identity` and `enters_on_event` on the type, and `set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `subtract_from:`, `increment:`, `decrement:`, `count:`, `clear_with:`, `from_every:`, `join:`, `children_from:`, `removed_with:`, `no_auto_map:` and `not_projected:` on a field, are the counterpart of the .NET model-bound attributes. `define/1` adds to them. A projection mapping takes `{:value, constant}` for a constant and `{:event_context, path}` for an event context property, and the in-memory `Cratis.Chronicle.Testing.Projections` evaluates children, `from_every` and the event context.
+
 **Projections are values.** A model-bound read model, a declarative projection and a global handler implement `define/1`, which receives an empty projection and returns it through a pipeline of `from/3`, `join/3`, `removed_with/3`, `removed_with_join/3`, `clear_with/4`, `from_every/2`, `no_auto_map/2`, `children/4` (or the one-line `children/3`), `variant_of/3` and `enters_on/3`. The projection macros are removed. The definition is still checked when the module compiles. See `Cratis.Chronicle.Projections.Definition`.
 
 ```elixir

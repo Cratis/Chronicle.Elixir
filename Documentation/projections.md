@@ -13,6 +13,56 @@ Projections are shared Chronicle read-model behavior. Use the shared docs for pr
 - [Graph projections](./graph-projections.md) - project events onto nodes and edges
 - [Elixir client setup](./get-started.md)
 
+## Declaring the projection on the read model
+
+The fluent `define/1` pipeline is one way to say how events project into a read model. The other is
+the counterpart of the .NET model-bound attributes: the **type** says which events create, update
+or remove it (`from_event`, `removed_with_event`), and each **field** says where its value comes
+from (`set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `count:`, `clear_with:`,
+`from_every:`, `join:`, `children_from:`, ...). AutoMap still copies same-named properties.
+
+```elixir
+defmodule MyApp.ReadModels.OrderLedger do
+  use Cratis.Chronicle.ReadModels.ReadModel
+
+  from_event MyApp.Events.OrderPlaced
+  removed_with_event MyApp.Events.OrderCancelled
+
+  schema do
+    field :id, :string, set_from_event_source_id: MyApp.Events.OrderPlaced
+    field :reference, :string, set_from: {MyApp.Events.OrderPlaced, set_once: true}
+    field :placed_at, :datetime, set_from_context: {MyApp.Events.OrderPlaced, :occurred}
+    field :status, :string, set_value: {MyApp.Events.OrderPlaced, "open"}
+    field :times_held, :integer, count: MyApp.Events.OrderHeld
+  end
+end
+```
+
+Both forms can be used on one read model: `define/1` starts from what the declarations say and adds
+to it, and an event that both map gets both mappings. Use the declarations when a field says where
+it comes from in one line, and the pipeline for what they do not cover: dictionary entries keyed by
+event data, a composite key on the root, keys from the event context, `from_all`, initial values
+and a container name. Those are not attributes in .NET either.
+
+The tables of every declaration and its .NET counterpart are on `Cratis.Chronicle.ReadModels.ReadModel`;
+the field options are listed on `Cratis.Chronicle.Schema.Mappings`.
+
+A field that is set once (`set_once: true`) or cleared (`clear_with:`) starts without a value
+unless it has a `default:`, because the kernel only sets a once-field while it has none.
+
+### Child collections on the field
+
+A `{:list, Child}` field with `children_from:` is a child collection, and `removed_with:` on the same
+field removes a child. The child type is a `use Cratis.Chronicle.Schema` module that can carry its own
+`from_event` and field options for the events of its collection. The collection is identified by
+`identified_by:`, else the property named like `key:`, else `:id`.
+
+```elixir
+field :items, {:list, MyApp.ReadModels.BasketItem},
+  children_from: {MyApp.Events.ItemAdded, key: :item_id, parent_key: :basket_id},
+  removed_with: {MyApp.Events.ItemRemoved, key: :item_id, parent_key: :basket_id}
+```
+
 ## Child collections
 
 `children/4` declares a list on the parent that grows, changes and shrinks with events. Mirrors
