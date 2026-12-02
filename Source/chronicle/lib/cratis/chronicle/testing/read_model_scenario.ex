@@ -7,8 +7,7 @@ defmodule Cratis.Chronicle.Testing.ReadModelScenario do
 
   Events are given and the spec states the read model they produce. A read model built by a
   **projection** (`from/2`, `removed_with/2`) is evaluated in memory by
-  `Cratis.Chronicle.Testing.Projections` (the supported subset: no `join`, `children` or
-  `from_every`); one built by a **reducer** is kept by the in-memory kernel's observers. Both are
+  `Cratis.Chronicle.Testing.Projections` (the supported subset: no `join`); one built by a **reducer** is kept by the in-memory kernel's observers. Both are
   asked for the same way, by the module and the key (the event source id unless the model is keyed
   otherwise).
 
@@ -143,7 +142,7 @@ defmodule Cratis.Chronicle.Testing.ReadModelScenario do
     |> Testing.appended_events(key)
     |> Enum.reject(&is_nil(&1.event))
     |> Enum.reduce(nil, fn appended, instance ->
-      case Projections.apply_event(module, instance, appended.event, key) do
+      case Projections.apply_event(module, instance, appended.event, key, appended.context) do
         {:ok, next} -> next
         :removed -> nil
       end

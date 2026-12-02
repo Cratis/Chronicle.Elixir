@@ -26,6 +26,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   alias Cratis.Chronicle.Graphs.DefinitionBuilder
   alias Cratis.Chronicle.Projections.DictionaryKeys
   alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
+  alias Cratis.Chronicle.Serialization
   alias Cratis.Chronicle.Sinks.WellKnownSinkTypes
 
   alias Cratis.Chronicle.WireResult
@@ -569,7 +570,9 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
         module.__struct__()
         |> Map.to_list()
         |> Enum.reject(fn {k, _} -> k == :__struct__ end)
-        |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end)
+        # A value can be a nested schema struct (a read model that holds a value object), which Jason
+        # cannot encode on its own; the state is stored with the struct's own field names.
+        |> Map.new(fn {k, v} -> {Atom.to_string(k), Serialization.encode(v, :identity)} end)
 
       Jason.encode!(defaults)
     else
@@ -1071,11 +1074,51 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           "{:caused_by, #{inspect(property)}} is not supported; use :subject, :name or :user_name"
   end
 
+  # A constant of any type, the counterpart of the .NET client's `ToValue`/`SetValue`: a string, an
+  # atom (an enum member, sent as its name), a date or time (ISO 8601), a number or a boolean. A
+  # plain string is an expression, so a constant string has to be wrapped: `{:value, "Renamed"}`.
+  defp resolve_expression({:value, nil}), do: "$null"
+  defp resolve_expression({:value, value}), do: "$value(#{constant_text(value)})"
+
+  # A property of the event context, such as the sequence number or the event type id. An atom is
+  # PascalCase (`:sequence_number` is `SequenceNumber`), a string is the path as written
+  # (`"EventType.Id"`).
+  defp resolve_expression({:event_context, path}) when is_atom(path) or is_binary(path),
+    do: "$eventContext(#{context_path(path)})"
+
   defp resolve_expression(bool) when is_boolean(bool), do: "$value(#{bool})"
   defp resolve_expression(atom) when is_atom(atom), do: atom |> Atom.to_string() |> camelize()
   defp resolve_expression(int) when is_integer(int), do: "$value(#{int})"
   defp resolve_expression(float) when is_float(float), do: "$value(#{float})"
   defp resolve_expression(str) when is_binary(str), do: str
+
+  # The kernel reads the text of `$value(...)` up to the closing parenthesis and accepts letters,
+  # digits, space and `._/:*+-` only, so anything else is refused here, not when the kernel rejects
+  # the whole definition at registration.
+  @value_text ~r/\A[\w ._\/:*+\-]*\z/
+
+  defp constant_text(%DateTime{} = value), do: constant_text(DateTime.to_iso8601(value))
+  defp constant_text(%NaiveDateTime{} = value), do: constant_text(NaiveDateTime.to_iso8601(value))
+  defp constant_text(%Date{} = value), do: constant_text(Date.to_iso8601(value))
+  defp constant_text(%Time{} = value), do: constant_text(Time.to_iso8601(value))
+  defp constant_text(value) when is_atom(value), do: constant_text(Atom.to_string(value))
+  defp constant_text(value) when is_number(value), do: constant_text(to_string(value))
+
+  defp constant_text(value) when is_binary(value) do
+    if Regex.match?(@value_text, value) do
+      value
+    else
+      raise ArgumentError,
+            "the constant #{inspect(value)} cannot be set from a projection: the kernel accepts letters, " <>
+              "digits, spaces and . _ / : * + - in a constant"
+    end
+  end
+
+  defp context_path(path) when is_atom(path), do: path |> Atom.to_string() |> pascalize()
+  defp context_path(path), do: path
+
+  defp pascalize(name),
+    do: name |> String.split("_") |> Enum.map_join(&String.capitalize/1)
 
   # The kernel's AutoMap matches event and read model properties by name. Read models are stored
   # with their snake_case field names while events travel as camelCase, so AutoMap only ever matches
