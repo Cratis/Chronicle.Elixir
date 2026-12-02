@@ -207,8 +207,16 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   | `:event_source_id` | The event source identifier |
   | `:occurred` | When the event was recorded |
   | `{:caused_by, :subject \\| :name \\| :user_name}` | A property of the identity that caused the event |
-  | `1` | A literal integer constant |
+  | `{:event_context, :sequence_number}` | A property of the event context: an atom is PascalCase, a string is the path (`"EventType.Id"`) |
+  | `1`, `true` | A literal number or boolean |
+  | `{:value, "Renamed"}` | A constant of any type: a string, an enum member (`{:value, :draft}`), a date or time, a number, a boolean; `{:value, nil}` clears |
   | `"$add(amount, balance)"` | An explicit Chronicle expression |
+
+  A plain string is an expression, never a constant: `set: [title: "Renamed"]` reads the event
+  property `Renamed`. Use `{:value, "Renamed"}` for the text. The kernel accepts letters, digits,
+  spaces and `. _ / : * + -` in a constant. A value is converted to the type of the field it is
+  set on, so `{:value, :draft}` into an enum and an ISO 8601 event string into a `:datetime` both
+  work.
 
   ## Registering with Cratis.Chronicle.Client
 

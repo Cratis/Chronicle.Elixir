@@ -5,35 +5,48 @@ defmodule Cratis.Chronicle.Testing.Projections.Dictionaries do
   @moduledoc false
 
   # Dictionary entries for Cratis.Chronicle.Testing.Projections. The kernel stores a dictionary entry under
-  # the string form of its key, so the in-memory evaluator does too. Only event content keys can be
-  # resolved in memory: event context and caused-by keys need the event context, which a spec does
-  # not hand to Cratis.Chronicle.Testing.Projections.apply_event/4.
+  # the string form of its key, so the in-memory evaluator does too. A key from the event context or
+  # from who caused the event needs the context handed to Cratis.Chronicle.Testing.Projections.apply_event/5.
 
   alias Cratis.Chronicle.Projections.DictionaryKeys
+  alias Cratis.Chronicle.Testing.Projections.Expressions
   alias Cratis.Chronicle.Testing.UnsupportedProjectionOperation
 
   @doc """
   Returns the key of the entry of `field` that `key_source` names for `event`, or `nil` when the
   event has no value there — the kernel then leaves the dictionary alone.
   """
-  @spec entry(atom(), DictionaryKeys.key_source(), struct(), module()) :: String.t() | nil
-  def entry(_field, {:event_content, path}, event, _read_model) do
+  @spec entry(atom(), DictionaryKeys.key_source(), Expressions.t()) :: String.t() | nil
+  def entry(_field, {:event_content, path}, %Expressions{event: event}) do
     path
     |> path_segments()
     |> Enum.reduce(event, fn segment, value -> value && Map.get(value, segment) end)
-    |> case do
-      nil -> nil
-      key -> to_string(key)
-    end
+    |> text()
   end
 
-  def entry(field, key_source, _event, read_model) do
+  def entry(field, {:event_context, path} = key_source, %Expressions{} = env),
+    do: env |> context_key(field, key_source, {:event_context, path}) |> text()
+
+  def entry(field, {:caused_by, _property} = key_source, %Expressions{} = env),
+    do: env |> context_key(field, key_source, key_source) |> text()
+
+  defp context_key(
+         %Expressions{context: nil, read_model: read_model},
+         field,
+         key_source,
+         _expression
+       ) do
     raise UnsupportedProjectionOperation,
       read_model: read_model,
       operation:
         "a #{inspect(field)} dictionary key from #{inspect(key_source)} " <>
-          "(the event context is not available in memory)"
+          "(pass the event context to Projections.apply_event/5)"
   end
+
+  defp context_key(env, _field, _key_source, expression), do: Expressions.resolve(expression, env)
+
+  defp text(nil), do: nil
+  defp text(key), do: to_string(key)
 
   @doc """
   Tells whether a count/increment/decrement target is a plain field or a dictionary entry.
