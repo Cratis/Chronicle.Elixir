@@ -26,6 +26,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   alias Cratis.Chronicle.Graphs.DefinitionBuilder
   alias Cratis.Chronicle.Projections.DictionaryKeys
   alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
+  alias Cratis.Chronicle.Serialization
   alias Cratis.Chronicle.Sinks.WellKnownSinkTypes
 
   alias Cratis.Chronicle.WireResult
@@ -569,7 +570,9 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
         module.__struct__()
         |> Map.to_list()
         |> Enum.reject(fn {k, _} -> k == :__struct__ end)
-        |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end)
+        # A value can be a nested schema struct (a read model that holds a value object), which Jason
+        # cannot encode on its own; the state is stored with the struct's own field names.
+        |> Map.new(fn {k, v} -> {Atom.to_string(k), Serialization.encode(v, :identity)} end)
 
       Jason.encode!(defaults)
     else
