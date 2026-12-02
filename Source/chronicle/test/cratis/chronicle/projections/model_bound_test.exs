@@ -149,6 +149,7 @@ defmodule Cratis.Chronicle.Projections.ModelBoundTest do
         subtract_from: {AmountRefunded, :amount}
 
       field :last_changed, :datetime, from_every: [context: :occurred]
+      field :placed_by, :string, set_from_context: {OrderPlaced, :caused_by}
 
       field :lines, {:list, Line},
         children_from: {LineAdded, key: :line_id, parent_key: :order_id},
@@ -282,6 +283,7 @@ defmodule Cratis.Chronicle.Projections.ModelBoundTest do
       assert order.times_held == 2
       assert order.charged == 70
       assert order.last_changed == ~U[2026-03-01 12:00:00Z]
+      assert order.placed_by == "Alice"
     end
 
     test "a set once value keeps the first" do

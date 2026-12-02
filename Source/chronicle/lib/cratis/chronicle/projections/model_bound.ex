@@ -153,7 +153,12 @@ defmodule Cratis.Chronicle.Projections.ModelBound do
 
   # `:occurred` is the context's own shorthand; anything else is a context property, an atom in
   # snake_case or a path such as "Occurred.Week".
+  # `:caused_by` is the name of who caused the event; `:caused_by_subject` and `:caused_by_user_name` are
+  # the other properties of that identity.
   defp context(:occurred), do: :occurred
+  defp context(:caused_by), do: {:caused_by, :name}
+  defp context(:caused_by_subject), do: {:caused_by, :subject}
+  defp context(:caused_by_user_name), do: {:caused_by, :user_name}
   defp context(property), do: {:event_context, property}
 
   # `removed_with` on a type removes the instance. On a collection field it removes a child, which

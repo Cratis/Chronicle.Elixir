@@ -88,7 +88,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   | `set_from: Event` / `{Event, :prop}` | `[SetFrom<T>]` | Set from an event property. |
   | `set_from: {Event, set_once: true}` / `{Event, :prop, set_once: true}` | `SetOnce = true` | First value wins. The field starts without a value. |
   | `set_value: {Event, constant}` | `[SetValue<T>]` | Set a constant (a string, number, boolean, atom, date, `nil`). |
-  | `set_from_context: {Event, :occurred}` | `[SetFromContext<T>]` | Set from the event context: `:occurred`, `:sequence_number`, `:correlation_id`, or `"Occurred.Week"`. Also takes `set_once: true`. |
+  | `set_from_context: {Event, :occurred}` | `[SetFromContext<T>]` | Set from the event context: `:occurred`, `:caused_by` (who caused the event; also `:caused_by_subject`, `:caused_by_user_name`), `:sequence_number`, `:correlation_id`, or `"Occurred.Week"`. Also takes `set_once: true`. |
   | `set_from_event_source_id: Event` | `[SetFromEventSourceId<T>]` | Set from the event source id. |
   | `add_from: Event` / `{Event, :prop}` | `[AddFrom<T>]` | Add a numeric event property. |
   | `subtract_from: Event` / `{Event, :prop}` | `[SubtractFrom<T>]` | Subtract it. |
