@@ -2,19 +2,27 @@
 defmodule MyApp.Events.ReducersGettingStartedOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "reducers-getting-started-order-created"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.ReducersGettingStartedItemAddedToOrder do
   use Cratis.Chronicle.Events.EventType, id: "reducers-getting-started-item-added-to-order"
 
-  defstruct [:price, :quantity]
+  schema do
+    field :price, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Events.ReducersGettingStartedItemRemovedFromOrder do
   use Cratis.Chronicle.Events.EventType, id: "reducers-getting-started-item-removed-from-order"
 
-  defstruct [:price, :quantity]
+  schema do
+    field :price, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Reducers.ReducersGettingStartedOrderSummaryReducer do
@@ -25,10 +33,6 @@ defmodule MyApp.Reducers.ReducersGettingStartedOrderSummaryReducer do
     ReducersGettingStartedItemRemovedFromOrder,
     ReducersGettingStartedOrderCreated
   }
-
-  @handles ReducersGettingStartedOrderCreated
-  @handles ReducersGettingStartedItemAddedToOrder
-  @handles ReducersGettingStartedItemRemovedFromOrder
 
   @impl true
   def reduce(%ReducersGettingStartedOrderCreated{} = event, _model, context) do

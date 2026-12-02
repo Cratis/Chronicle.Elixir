@@ -2,12 +2,15 @@
 defmodule MyApp.Events.BookBorrowed do
   use Cratis.Chronicle.Events.EventType, id: "book-borrowed"
 
-  defstruct [:member_name]
+  schema do
+    field :member_name, :string
+  end
 end
 
 defmodule MyApp.Events.BookReturned do
   use Cratis.Chronicle.Events.EventType, id: "book-returned"
 
-  defstruct []
+  schema do
+  end
 end
 ```

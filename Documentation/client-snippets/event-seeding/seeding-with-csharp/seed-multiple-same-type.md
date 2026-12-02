@@ -2,7 +2,10 @@
 defmodule MyApp.Events.EvtSeedingMultiSameTypeUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-multi-same-type-user-registered"
 
-  defstruct [:email, :display_name]
+  schema do
+    field :email, :string
+    field :display_name, :string
+  end
 end
 
 defmodule MyApp.Seeders.EvtSeedingMultipleSameTypeSeeding do

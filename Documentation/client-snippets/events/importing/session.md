@@ -2,7 +2,9 @@
 defmodule MyApp.Events.LegacyOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "legacy-order-placed"
 
-  defstruct order_number: ""
+  schema do
+    field :order_number, :string
+  end
 end
 
 defmodule MyApp.OrderMigration do

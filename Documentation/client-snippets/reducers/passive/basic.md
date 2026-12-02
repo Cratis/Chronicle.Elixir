@@ -4,8 +4,6 @@ defmodule MyApp.Reducers.AccountReducer do
 
   alias MyApp.Events.OrderPlaced
 
-  @handles OrderPlaced
-
   @impl true
   def reduce(%OrderPlaced{}, model, _context), do: model
 end

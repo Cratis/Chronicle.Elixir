@@ -15,71 +15,84 @@ Projections are shared Chronicle read-model behavior. Use the shared docs for pr
 
 ## Child collections
 
-`children/2,3` declares a list on the parent that grows, changes and shrinks with events. Mirrors
-the .NET `[ChildrenFrom<T>]`. It works in `use Cratis.Chronicle.ReadModels.ReadModel` and
-`use Cratis.Chronicle.Projections.Projection`:
+`children/4` declares a list on the parent that grows, changes and shrinks with events. Mirrors
+the .NET `[ChildrenFrom<T>]`. It works in the `define/1` of a
+`use Cratis.Chronicle.ReadModels.ReadModel` and a `use Cratis.Chronicle.Projections.Projection`
+module:
 
 ```elixir
 defmodule MyApp.ReadModels.Basket do
-  use Cratis.Chronicle.ReadModels.ReadModel, types: [items: {:list, MyApp.ReadModels.BasketItem}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct basket_id: "", items: []
+  schema do
+    field :basket_id, :string
+    field :items, {:list, MyApp.ReadModels.BasketItem}
+  end
 
-  from MyApp.Events.BasketCreated, set: [basket_id: :event_source_id]
-
-  children :items, identified_by: :item_id do
-    from MyApp.Events.ItemAdded,
-      key: :item_id,
-      parent_key: :event_source_id,
-      set: [item_id: :item_id, name: :name, quantity: :quantity]
-
-    from MyApp.Events.QuantityIncreased,
-      key: :item_id,
-      parent_key: :event_source_id,
-      add: [quantity: :amount]
-
-    removed_with MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.BasketCreated, set: [basket_id: :event_source_id])
+    |> children(:items, [identified_by: :item_id], fn items ->
+      items
+      |> from(MyApp.Events.ItemAdded,
+        key: :item_id,
+        parent_key: :event_source_id,
+        set: [item_id: :item_id, name: :name, quantity: :quantity]
+      )
+      |> from(MyApp.Events.QuantityIncreased,
+        key: :item_id,
+        parent_key: :event_source_id,
+        add: [quantity: :amount]
+      )
+      |> removed_with(MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id)
+    end)
   end
 end
 ```
 
-`identified_by` names the property that identifies a child. Inside the block `from/2`, `join/2`,
-`removed_with/2`, `removed_with_join/2`, `clear_with/2`, `from_every/1` and a nested `children/3`
-take the options they take on the read model. `key` identifies the child an event applies to and
+`identified_by` names the property that identifies a child. The function receives an empty child
+definition and returns it; in it `from/3`, `join/3`, `removed_with/3`, `removed_with_join/3`,
+`clear_with/4`, `from_every/2` and a nested `children/4` take the options they take on the read
+model. `key` identifies the child an event applies to and
 `parent_key` the parent it belongs to.
 
 :::caution[Give nested children identifiers that are unique across read models]
-In a nested `children/3`, `parent_key` names a child of the collection one level up, not the
+In a nested `children/4`, `parent_key` names a child of the collection one level up, not the
 root. The kernel finds that child by its identifier across every instance of the read model.
 If two instances both have an entry `"e-1"`, a note for `"e-1"` can land in the wrong one.
 Use globally unique identifiers, such as UUIDs, for child collections that have children of
 their own.
 :::
 
-A collection that only ever grows from a single event does not need a `do` block:
+A collection that only ever grows from a single event can use the one-line `children/3`:
 
 ```elixir
-children :entries, from: MyApp.Events.EntryAdded,
+projection
+|> children(:entries,
+  from: MyApp.Events.EntryAdded,
   identified_by: :entry_id,
   key: :entry_id,
   set: [entry_id: :entry_id, name: :name]
+)
 ```
 
-Unlike a root `join/2`, a join inside a `children` block does not require `:on` — it defaults to
+Unlike a root `join/3`, a join inside a child collection does not require `:on` — it defaults to
 the collection's `identified_by`, since a child is always joined by its own identifying property.
 An explicit `:on` that disagrees with `identified_by` is accepted but produces a compile-time
 warning rather than an error.
 
-`removed_with_join/2` removes a child when a secondary event — from a different event source —
+`removed_with_join/3` removes a child when a secondary event — from a different event source —
 matches it by a property instead of by the collection's own key:
 
 ```elixir
-removed_with_join MyApp.Events.EntryArchivedElsewhere, key: :archived_entry_id
+entries
+|> removed_with_join(MyApp.Events.EntryArchivedElsewhere, key: :archived_entry_id)
 ```
 
-Use `clear: [:field]` in a mapping, or the `clear_with event, [:field]` sugar, to set a scalar
-back to no value. The target field must default to `nil`: a field whose default is a concrete
-value (such as `""`) is not nullable to the kernel, and clearing it writes the type default back
+Use `clear: [:field]` in a mapping, or `clear_with(event, [:field])`, to set a scalar
+back to no value. The target field must default to `nil` (`default: nil` on its `field`): a field whose default is
+a concrete value (such as `""`) is not nullable to the kernel, and clearing it writes the type default back
 instead of no value.
 
 ### Ordering new children
@@ -89,19 +102,21 @@ New children are appended by default. `prepend: true` inserts each new child fir
 `order_by: [asc: :priority]` or `order_by: [desc: :priority]`:
 
 ```elixir
-children :tasks, identified_by: :task_id, order_by: [desc: :priority] do
-  from MyApp.Events.TaskAdded, key: :task_id
-end
+projection
+|> children(:tasks, [identified_by: :task_id, order_by: [desc: :priority]], fn tasks ->
+  tasks
+  |> from(MyApp.Events.TaskAdded, key: :task_id)
+end)
 ```
 
 Ordering only places new children: updating a child never moves it. Use one of `prepend` and
 `order_by` per collection; both, or a malformed `order_by`, is a compile-time error. Children
 ordering needs Chronicle 19.150.0 or later.
 
-A few mistakes are caught at compile time rather than at registration: a `children` collection
-without `:identified_by`, a root `join/2` without `:on`, the same target property assigned twice
-by one event's mapping, and a `from`/`join` target or `children` name that is not a field of the
-read model's struct.
+A few mistakes are caught when the module compiles rather than at registration: a `children/4`
+collection without `:identified_by`, a root `join/3` without `:on`, the same target property
+assigned twice by one event's mapping, and a `from/3` or `join/3` target or `children/4` name that
+is not a field of the read model's schema.
 
 ## Dictionary entries keyed by the event
 
@@ -111,15 +126,13 @@ string such as `"customer.id"` is used as written and is case-sensitive), `{:eve
 or `{:caused_by, :subject | :name | :user_name}`.
 
 ```elixir
-from MyApp.Events.PriceSet,
-  set: [prices: {:entry, {:event_content, :sku}, :price}]
-
-from MyApp.Events.PriceWithdrawn,
-  remove: [prices: {:event_content, :sku}]
-
-from MyApp.Events.ItemSold,
+projection
+|> from(MyApp.Events.PriceSet, set: [prices: {:entry, {:event_content, :sku}, :price}])
+|> from(MyApp.Events.PriceWithdrawn, remove: [prices: {:event_content, :sku}])
+|> from(MyApp.Events.ItemSold,
   add: [units: {:entry, {:event_content, :sku}, :quantity}],
   count: [sales_by_user: {:caused_by, :subject}]
+)
 ```
 
 `:set`, `:set_once`, `:add` and `:subtract` take `{:entry, key_source, expression}`; `:count`,
@@ -132,9 +145,11 @@ registration that an event content key exists on the event.
 event wins and later ones leave it alone:
 
 ```elixir
-from MyApp.Events.DocumentRevised,
+projection
+|> from(MyApp.Events.DocumentRevised,
   set_once: [original_title: :title, created_by: {:caused_by, :subject}, created: :occurred],
   set: [title: :title]
+)
 ```
 
 ## Projection or reducer
@@ -146,18 +161,22 @@ logic a declaration cannot express. These operations need Chronicle 19.150.0 or 
 
 ## Pinning the id
 
-`use Cratis.Chronicle.Projections.Projection` defaults a declarative projection's id to the last
-segment of its module name. Renaming or moving the module then changes that id, and Chronicle
-treats it as a *different* projection — its observation position resets. Pin the id explicitly so
+`use Cratis.Chronicle.Projections.Projection` derives a declarative projection's id from its full
+module path: `MyApp.Projections.AccountSummary` becomes `"my-app-projections-account-summary"`.
+Renaming or moving the module then changes that id, and Chronicle treats it as a *different*
+projection: its observation position resets and it rebuilds its read model. Pin the id explicitly so
 the module can be renamed or moved freely:
 
 ```elixir
 use Cratis.Chronicle.Projections.Projection, id: "account-summary", model: MyApp.ReadModels.AccountSummary
 ```
 
-A projection relying on the module-name default gets a one-time warning (per module, for the life
-of the BEAM node) from [discovery](./discovery.md), naming the module and showing this fix. See
-[Discovery and artifact identity drift](./discovery.md).
+A model-bound read model derives its id from the last segment of its module name, and that id is
+also the name of its container in the sink, so renaming the read model module starts a new,
+empty container that is rebuilt from the beginning of the log.
+Pin it with `use Cratis.Chronicle.ReadModels.ReadModel, id: "..."`.
+`mix chronicle.ids --otp-app my_app` lists each projection's and read model's id and whether it is
+pinned. See [Discovery and artifact identity drift](./discovery.md).
 
 ## Ad-hoc querying with `Cratis.Chronicle.Projections`
 

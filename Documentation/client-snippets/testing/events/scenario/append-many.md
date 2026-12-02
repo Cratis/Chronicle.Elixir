@@ -2,13 +2,18 @@
 defmodule MyApp.Events.TestingScenarioManyItemAddedToCart do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-many-item-added-to-cart"
 
-  defstruct [:item_id]
+  schema do
+    field :item_id, :string
+  end
 end
 
 defmodule MyApp.Events.TestingScenarioManyItemQuantityAdjusted do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-many-item-quantity-adjusted"
 
-  defstruct [:item_id, :quantity]
+  schema do
+    field :item_id, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.TestingScenarioAppendManyTest do

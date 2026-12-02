@@ -11,5 +11,7 @@ defmodule ConsoleSample.Events.EmployeeWelcomeEmailQueued do
 
   use Cratis.Chronicle.Events.EventType, id: "employee-welcome-email-queued"
 
-  defstruct [:template]
+  schema do
+    field :template, :string
+  end
 end

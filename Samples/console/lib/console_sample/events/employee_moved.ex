@@ -6,5 +6,10 @@ defmodule ConsoleSample.Events.EmployeeMoved do
 
   use Cratis.Chronicle.Events.EventType, id: "employee-moved"
 
-  defstruct [:address, :city, :zip_code, :country]
+  schema do
+    field :address, :string
+    field :city, :string
+    field :zip_code, :string
+    field :country, :string
+  end
 end

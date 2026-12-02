@@ -8,14 +8,16 @@ defmodule Cratis.Chronicle.ObserversRecoveryTest do
 
   defmodule Evt do
     use Cratis.Chronicle.Events.EventType, id: "recovery-evt"
-    defstruct [:v]
+
+    schema do
+      field :v, :string, default: nil
+    end
   end
 
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "some-reactor-id"
-    @handles Evt
     @impl true
-    def handle(_e, _c), do: :ok
+    def handle(%Evt{}, _c), do: :ok
   end
 
   test "retry outcomes decode from atoms and numbers" do

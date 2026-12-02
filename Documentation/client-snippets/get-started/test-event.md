@@ -2,6 +2,8 @@
 defmodule MyApp.Events.TestEvent do
   use Cratis.Chronicle.Events.EventType, id: "test-event-v1"
 
-  defstruct [:message]
+  schema do
+    field :message, :string
+  end
 end
 ```

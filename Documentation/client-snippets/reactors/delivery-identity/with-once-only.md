@@ -2,7 +2,9 @@
 defmodule CustomerWelcomed do
   use Cratis.Chronicle.Events.EventType, id: "customer-welcomed"
 
-  defstruct [:customer_id]
+  schema do
+    field :customer_id, :string
+  end
 end
 
 defmodule WelcomeMail do
@@ -19,8 +21,6 @@ defmodule WelcomeMailer do
   # exactly-once: recovering a failed partition can still deliver it again,
   # so the delivery receipt guards the side effect as well.
   use Cratis.Chronicle.Reactors.Reactor, once_only: [CustomerWelcomed]
-
-  @handles CustomerWelcomed
 
   @impl true
   def handle(%CustomerWelcomed{} = event, %{delivery_id: delivery_id}) do

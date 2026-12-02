@@ -2,22 +2,34 @@
 defmodule MyApp.Events.PerStreamSavingsWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "per-stream-savings-withdrawn"
 
-  defstruct amount: 0
+  schema do
+    field :amount, :integer
+  end
 end
 
 defmodule MyApp.PerStreamSavingsAccountEventSource do
   use Cratis.Chronicle.EventSources.EventSource, name: "SavingsAccount"
 
-  stream "Transactions", description: "Withdrawals, one stream per month"
+  stream("Transactions", description: "Withdrawals, one stream per month")
 end
 
 # Passive and keyed by the account; the decision read selects the month's stream.
 defmodule MyApp.ReadModels.PerStreamWithdrawnInMonth do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, total: 0
+  schema do
+    field :id, :string
+    field :total, :integer
+  end
 
-  from MyApp.Events.PerStreamSavingsWithdrawn, set: [id: :event_source_id], add: [total: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.PerStreamSavingsWithdrawn,
+      set: [id: :event_source_id],
+      add: [total: :amount]
+    )
+  end
 end
 
 defmodule MyApp.PerStreamWithdrawSavings do

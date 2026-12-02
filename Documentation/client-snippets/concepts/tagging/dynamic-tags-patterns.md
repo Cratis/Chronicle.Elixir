@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TaggingDynamicPatternsEventOccurred do
   use Cratis.Chronicle.Events.EventType, id: "tagging-dynamic-patterns-event-occurred"
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 
 defmodule MyApp.TaggingDynamicPatternsService do

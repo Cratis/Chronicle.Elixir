@@ -4,12 +4,20 @@ defmodule MyApp.ReadModels.TestProjection do
 
   alias MyApp.Events.TestEvent
 
-  defstruct [:id, :message]
+  schema do
+    field :id, :string
+    field :message, :string
+  end
 
-  from TestEvent,
-    set: [
-      id: :event_source_id,
-      message: :message
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestEvent,
+      set: [
+        id: :event_source_id,
+        message: :message
+      ]
+    )
+  end
 end
 ```

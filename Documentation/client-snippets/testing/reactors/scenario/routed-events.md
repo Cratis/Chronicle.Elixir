@@ -2,13 +2,20 @@
 defmodule MyApp.Events.TestingReactorScenarioRoutedPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-routed-payment-received"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReactorScenarioPaymentRouteObserved do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-payment-route-observed"
 
-  defstruct [:amount, :source_type, :stream_type, :stream_id]
+  schema do
+    field :amount, :string
+    field :source_type, :string
+    field :stream_type, :string
+    field :stream_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingReactorScenarioRouteReactor do
@@ -18,8 +25,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioRouteReactor do
     TestingReactorScenarioPaymentRouteObserved,
     TestingReactorScenarioRoutedPaymentReceived
   }
-
-  @handles TestingReactorScenarioRoutedPaymentReceived
 
   @impl true
   def handle(%TestingReactorScenarioRoutedPaymentReceived{amount: amount}, context) do

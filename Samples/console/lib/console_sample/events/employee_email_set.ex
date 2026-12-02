@@ -6,7 +6,9 @@ defmodule ConsoleSample.Events.EmployeeEmailSet do
 
   use Cratis.Chronicle.Events.EventType, id: "employee-email-set"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 
   # Scoped to :per_event_source_type — email uniqueness is checked only among
   # events observed from the same event source type (employees), not globally

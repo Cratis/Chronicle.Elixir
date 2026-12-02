@@ -2,19 +2,26 @@
 defmodule MyApp.Events.MbJoinsSourcesLineItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "mb-joins-sources-line-item-added"
 
-  defstruct [:product_id]
+  schema do
+    field :product_id, :string
+  end
 end
 
 defmodule MyApp.Events.MbJoinsSourcesProductCatalogUpdated do
   use Cratis.Chronicle.Events.EventType, id: "mb-joins-sources-product-catalog-updated"
 
-  defstruct [:name, :description]
+  schema do
+    field :name, :string
+    field :description, :string
+  end
 end
 
 defmodule MyApp.Events.MbJoinsSourcesPricingUpdated do
   use Cratis.Chronicle.Events.EventType, id: "mb-joins-sources-pricing-updated"
 
-  defstruct [:current_price]
+  schema do
+    field :current_price, :string
+  end
 end
 
 defmodule MyApp.ReadModels.MbJoinsSourcesOrderLine do
@@ -22,22 +29,29 @@ defmodule MyApp.ReadModels.MbJoinsSourcesOrderLine do
 end
 
 defmodule MyApp.ReadModels.MbJoinsSourcesOrder do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [lines: {:list, MyApp.ReadModels.MbJoinsSourcesOrderLine}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct order_id: nil, lines: []
+  schema do
+    field :order_id, :string
+    field :lines, {:list, MyApp.ReadModels.MbJoinsSourcesOrderLine}
+  end
 
   # The lines are keyed by product id, so both joins below resolve implicitly through the
   # child's own key.
-  children :lines, identified_by: :product_id do
-    from MyApp.Events.MbJoinsSourcesLineItemAdded,
-      key: :product_id,
-      set: [product_id: :product_id]
-
-    join MyApp.Events.MbJoinsSourcesProductCatalogUpdated,
-      set: [product_name: :name, description: :description]
-
-    join MyApp.Events.MbJoinsSourcesPricingUpdated, set: [unit_price: :current_price]
+  @impl true
+  def define(projection) do
+    projection
+    |> children(:lines, [identified_by: :product_id], fn lines ->
+      lines
+      |> from(MyApp.Events.MbJoinsSourcesLineItemAdded,
+        key: :product_id,
+        set: [product_id: :product_id]
+      )
+      |> join(MyApp.Events.MbJoinsSourcesProductCatalogUpdated,
+        set: [product_name: :name, description: :description]
+      )
+      |> join(MyApp.Events.MbJoinsSourcesPricingUpdated, set: [unit_price: :current_price])
+    end)
   end
 end
 ```

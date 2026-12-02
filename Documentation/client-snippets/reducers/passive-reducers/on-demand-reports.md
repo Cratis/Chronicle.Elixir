@@ -2,7 +2,10 @@
 defmodule PassiveReducersPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "passive-reducers-payment-received"
 
-  defstruct [:category, :amount]
+  schema do
+    field :category, :string
+    field :amount, :string
+  end
 end
 
 defmodule PassiveReducersMonthlyRevenueReport do
@@ -13,8 +16,6 @@ defmodule PassiveReducersMonthlyRevenueReportReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducersMonthlyRevenueReport, active: false
 
   alias PassiveReducersPaymentReceived
-
-  @handles PassiveReducersPaymentReceived
 
   @impl true
   def reduce(%PassiveReducersPaymentReceived{} = event, current, context) do

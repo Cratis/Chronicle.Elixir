@@ -2,13 +2,13 @@
 defmodule MyApp.Events.InvitationSent do
   use Cratis.Chronicle.Events.EventType, id: "troubleshooting-invitation-sent"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Reactors.InvitationMailReactor do
   use Cratis.Chronicle.Reactors.Reactor
-
-  @handles MyApp.Events.InvitationSent
 
   @impl true
   def handle(%MyApp.Events.InvitationSent{}, _context), do: :ok

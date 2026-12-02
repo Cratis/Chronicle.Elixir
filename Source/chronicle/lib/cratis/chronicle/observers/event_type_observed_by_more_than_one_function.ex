@@ -4,8 +4,8 @@
 defmodule Cratis.Chronicle.Observers.EventTypeObservedByMoreThanOneFunction do
   @moduledoc """
   Raised when an event type would reach more than one function of an observer: two batch
-  functions observe it, or a batch function observes it and it is also declared with `@handles`
-  for the per-event callback. Each event type reaches exactly one function.
+  functions observe it, or a batch function observes it and a `handle/2` or `reduce/3` clause
+  also matches it. Each event type reaches exactly one function.
   """
 
   defexception [:message, :observer, :event_type]

@@ -2,13 +2,19 @@
 defmodule MyApp.Events.MigrationsDefaultValueOrderShippedV1 do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped", generation: 1
 
-  defstruct [:tracking_number]
+  schema do
+    field :tracking_number, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDefaultValueOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped", generation: 2
 
-  defstruct [:tracking_number, :retry_count, :description]
+  schema do
+    field :tracking_number, :string
+    field :retry_count, :string
+    field :description, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsDefaultValueOrderShippedMigration do

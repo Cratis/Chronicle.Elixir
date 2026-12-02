@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingAssertionsConstraintViolationAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-assertions-constraint-violation-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 
   unique(:name, name: "TestingAssertionsConstraintViolationUniqueAuthorName")
 end

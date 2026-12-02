@@ -2,13 +2,17 @@
 defmodule MyApp.Events.InventoryProductRegisteredForEvery do
   use Cratis.Chronicle.Events.EventType, id: "inventory-product-registered-for-every-v1"
 
-  defstruct [:product_name]
+  schema do
+    field :product_name, :string
+  end
 end
 
 defmodule MyApp.Events.InventoryItemsAdjustedForEvery do
   use Cratis.Chronicle.Events.EventType, id: "inventory-items-adjusted-for-every-v1"
 
-  defstruct [:quantity]
+  schema do
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.ReadModels.InventoryStatusFromEvery do
@@ -16,16 +20,23 @@ defmodule MyApp.ReadModels.InventoryStatusFromEvery do
 
   alias MyApp.Events.{InventoryItemsAdjustedForEvery, InventoryProductRegisteredForEvery}
 
-  defstruct [:id, :product_name, :last_updated]
+  schema do
+    field :id, :string
+    field :product_name, :string
+    field :last_updated, :string
+  end
 
-  from InventoryProductRegisteredForEvery,
-    set: [
-      id: :event_source_id,
-      product_name: :product_name
-    ]
-
-  from InventoryItemsAdjustedForEvery
-
-  from_every set: [last_updated: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InventoryProductRegisteredForEvery,
+      set: [
+        id: :event_source_id,
+        product_name: :product_name
+      ]
+    )
+    |> from(InventoryItemsAdjustedForEvery)
+    |> from_every(set: [last_updated: :occurred])
+  end
 end
 ```

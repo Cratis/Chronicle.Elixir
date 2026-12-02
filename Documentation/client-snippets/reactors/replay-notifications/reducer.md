@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ReplayNotifiedItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "replay-notified-item-added"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ReplayNotifiedOrderTotals do
@@ -14,8 +16,6 @@ defmodule MyApp.Reducers.ReplayNotifiedOrderTotalsReducer do
 
   alias MyApp.Events.ReplayNotifiedItemAdded
   alias MyApp.ReadModels.ReplayNotifiedOrderTotals
-
-  @handles ReplayNotifiedItemAdded
 
   @impl true
   def reduce(%ReplayNotifiedItemAdded{}, current, _context) do

@@ -138,11 +138,6 @@ defmodule Cratis.Chronicle.Client do
       of an event type, or more than one migrator bridges the same pair of generations, the
       client logs the full error at startup and continues. Set to `true` to raise at startup
       instead, before anything connects. See `Cratis.Chronicle.Events.EventTypes.validate/2`.
-    * `:warn_defaulted_ids` — defaults to `true`. A reactor, reducer or declarative
-      projection with no explicit `:id` defaults it to the module name — renaming or moving
-      the module then silently resets its observation position. Discovery logs a one-time
-      warning (per module, for the life of the BEAM node) naming the module and how to pin
-      its id; set to `false` to suppress it. See `Cratis.Chronicle.Discovery.DefaultedIdWarning`.
     * `:event_generation_delivery` — the default generation delivery
       (`:compatibility` or `:pinned`) for every reactor and reducer that
       doesn't set its own `:generation_delivery`. Defaults to `:compatibility`.
@@ -347,6 +342,17 @@ defmodule Cratis.Chronicle.Client do
     reducers = Enum.uniq(Keyword.get(opts, :reducers, []) ++ discovered.reducers)
     read_models = Enum.uniq(Keyword.get(opts, :read_models, []) ++ discovered.read_models)
     projections = Enum.uniq(Keyword.get(opts, :projections, []) ++ discovered.projections)
+
+    # Two artifacts under one id would share a position, a container or an event type; that is
+    # refused before anything connects.
+    Cratis.Chronicle.Ids.check_unique!(
+      reactors: reactors,
+      reducers: reducers,
+      projections: projections,
+      read_models: read_models,
+      event_types: event_types
+    )
+
     graphs = Enum.uniq(Keyword.get(opts, :graphs, []) ++ discovered.graphs)
 
     global_handlers =
@@ -381,8 +387,7 @@ defmodule Cratis.Chronicle.Client do
         seeders: seeders,
         migrations: migrations,
         global_handlers: global_handlers,
-        captures: captures,
-        warn_defaulted_ids: Keyword.get(opts, :warn_defaulted_ids, true)
+        captures: captures
       })
 
     Logger.info(

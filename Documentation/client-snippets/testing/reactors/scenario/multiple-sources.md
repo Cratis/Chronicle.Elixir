@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReactorScenarioTenantActivated do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-tenant-activated"
 
-  defstruct [:tenant_id]
+  schema do
+    field :tenant_id, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioSyncService do
@@ -13,8 +15,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioTenantSyncReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.TestingReactorScenarioTenantActivated
-
-  @handles TestingReactorScenarioTenantActivated
 
   @impl true
   def handle(%TestingReactorScenarioTenantActivated{tenant_id: tenant_id}, _context) do

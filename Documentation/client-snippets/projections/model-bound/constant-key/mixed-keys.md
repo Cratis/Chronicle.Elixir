@@ -2,13 +2,16 @@
 defmodule MyApp.Events.ConstantKeyUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-user-registered-v1"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.ConstantKeyOrderPlacedGlobal do
   use Cratis.Chronicle.Events.EventType, id: "constant-key-order-placed-global-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.UserDashboard do
@@ -16,16 +19,24 @@ defmodule MyApp.ReadModels.UserDashboard do
 
   alias MyApp.Events.{ConstantKeyUserRegistered, ConstantKeyOrderPlacedGlobal}
 
-  defstruct [:user_id, :name, platform_total_orders: 0]
+  schema do
+    field :user_id, :string
+    field :name, :string
+    field :platform_total_orders, :integer
+  end
 
   # Regular, per-instance key — one document per user.
-  from ConstantKeyUserRegistered,
-    set: [user_id: :event_source_id, name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConstantKeyUserRegistered, set: [user_id: :event_source_id, name: :name])
+    |> from(ConstantKeyOrderPlacedGlobal,
+      key: "$value(global-stats)",
+      count: :platform_total_orders
+    )
+  end
 
   # A literal key routes this counter to a single shared document instead —
   # "global-stats", not the per-user instance above.
-  from ConstantKeyOrderPlacedGlobal,
-    key: "$value(global-stats)",
-    count: :platform_total_orders
 end
 ```

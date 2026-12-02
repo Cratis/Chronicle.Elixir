@@ -19,12 +19,16 @@ defmodule Cratis.Chronicle.Integration.EventTypeRegistrationTest do
 
   defmodule AccountClosed do
     use Cratis.Chronicle.Events.EventType, id: "etr-account-closed", tombstone: true
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule PaymentFailed do
     use Cratis.Chronicle.Events.EventType, id: "etr-payment-failed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule PaymentReversed do
@@ -32,17 +36,22 @@ defmodule Cratis.Chronicle.Integration.EventTypeRegistrationTest do
       id: "etr-payment-reversed",
       compensation_for: PaymentFailed
 
-    defstruct []
+    schema do
+    end
   end
 
   defmodule OrderPlacedV2 do
     use Cratis.Chronicle.Events.EventType, id: "etr-order-placed", generation: 2
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OrderPlacedV1 do
     use Cratis.Chronicle.Events.EventType, generation_for: OrderPlacedV2, generation: 1
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OrderPlacedV2Migration do

@@ -2,19 +2,26 @@
 defmodule ReactorSideEffectsMixedBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-book-reserved"
 
-  defstruct [:member_id, :isbn]
+  schema do
+    field :member_id, :string
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedActivityLogged do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-activity-logged"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedMemberActivityRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-mixed-member-activity-recorded"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMixedReservationReactor do
@@ -24,8 +31,6 @@ defmodule ReactorSideEffectsMixedReservationReactor do
   alias ReactorSideEffectsMixedBookReserved
   alias ReactorSideEffectsMixedActivityLogged
   alias ReactorSideEffectsMixedMemberActivityRecorded
-
-  @handles ReactorSideEffectsMixedBookReserved
 
   # A bare event uses the triggering event's own event source id; an
   # EventForEventSourceId keeps its own explicit target. Mixing both in one

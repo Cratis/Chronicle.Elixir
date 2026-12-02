@@ -2,13 +2,17 @@
 defmodule EventProcessingOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-order-created"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule EventProcessingItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-item-added"
 
-  defstruct [:price]
+  schema do
+    field :price, :string
+  end
 end
 
 defmodule EventProcessingOrderSummary do
@@ -20,9 +24,6 @@ defmodule EventProcessingOrderSummaryReducer do
 
   alias EventProcessingOrderCreated
   alias EventProcessingItemAdded
-
-  @handles EventProcessingOrderCreated
-  @handles EventProcessingItemAdded
 
   # Dispatch matches on the event struct's type, not a method name —
   # Chronicle picks the reduce/3 clause whose first-argument pattern matches

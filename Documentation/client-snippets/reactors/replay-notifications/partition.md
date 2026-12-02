@@ -2,15 +2,15 @@
 defmodule MyApp.Events.PartitionNotifiedOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "partition-notified-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.PartitionNotifiedOrderReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.PartitionNotifiedOrderPlaced
-
-  @handles PartitionNotifiedOrderPlaced
 
   @impl true
   def handle(%PartitionNotifiedOrderPlaced{}, _context), do: :ok

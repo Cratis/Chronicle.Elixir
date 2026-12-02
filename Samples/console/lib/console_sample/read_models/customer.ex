@@ -6,22 +6,17 @@ defmodule ConsoleSample.ReadModels.Customer do
 
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "",
-            full_name: "",
-            email: "",
-            phone_number: "",
-            street_address: "",
-            city: "",
-            postal_code: "",
-            country: "",
-            customer_number: "",
-            account_status: "active",
-            total_orders: 0
-
-  pii :full_name, "Customer full name"
-  pii :email, "Customer email address"
-  pii :phone_number, "Customer phone number"
-  pii :street_address, "Customer street address"
-  pii :city, "Customer city"
-  pii :postal_code, "Customer postal code"
+  schema do
+    field :id, :string
+    field :full_name, :string, pii: "Customer full name"
+    field :email, :string, pii: "Customer email address"
+    field :phone_number, :string, pii: "Customer phone number"
+    field :street_address, :string, pii: "Customer street address"
+    field :city, :string, pii: "Customer city"
+    field :postal_code, :string, pii: "Customer postal code"
+    field :country, :string
+    field :customer_number, :string
+    field :account_status, :string, default: "active"
+    field :total_orders, :integer
+  end
 end

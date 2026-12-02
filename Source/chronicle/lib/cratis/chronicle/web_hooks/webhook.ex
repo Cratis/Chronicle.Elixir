@@ -28,7 +28,8 @@ defmodule Cratis.Chronicle.WebHooks.Webhook do
   Options for `use Cratis.Chronicle.WebHooks.Webhook`:
 
     * `:target_url` — **required** webhook target URL
-    * `:id` — stable webhook identifier. Defaults to the module's last segment.
+    * `:id` — stable webhook identifier. Derived from the module's last segment
+      when omitted (`MyApp.Webhooks.OrderFeed` becomes `"order-feed"`); see `Cratis.Chronicle.Ids`.
     * `:event_sequence_id` — optional explicit event sequence identifier
   """
 
@@ -38,7 +39,11 @@ defmodule Cratis.Chronicle.WebHooks.Webhook do
   @callback __chronicle_webhook__(:id | :target_url | :event_sequence_id) :: term()
 
   defmacro __using__(opts) do
-    webhook_id = Keyword.get(opts, :id, __CALLER__.module |> Module.split() |> List.last())
+    webhook_id =
+      Keyword.get_lazy(opts, :id, fn ->
+        Cratis.Chronicle.Ids.derive(__CALLER__.module, :webhook)
+      end)
+
     target_url = Keyword.fetch!(opts, :target_url)
     event_sequence_id = Keyword.get(opts, :event_sequence_id)
 

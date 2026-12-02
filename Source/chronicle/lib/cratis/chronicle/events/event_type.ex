@@ -14,7 +14,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.UserRegistered do
         use Cratis.Chronicle.Events.EventType, id: "user-registered-v1"
-        defstruct [:email]
+
+        schema do
+          field :email, :string
+        end
 
         @unique :email
         unique_event_type()
@@ -22,7 +25,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.UserDeleted do
         use Cratis.Chronicle.Events.EventType, id: "user-deleted-v1"
-        defstruct [:email]
+
+        schema do
+          field :email, :string
+        end
 
         @remove_constraint "email"
       end
@@ -31,14 +37,24 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.AccountOpened do
         use Cratis.Chronicle.Events.EventType, id: "account-opened-v1"
-        defstruct account_id: "", owner_name: "", initial_balance: 0
+
+        schema do
+          field :account_id, :string
+          field :owner_name, :string
+          field :initial_balance, :integer
+        end
       end
 
   With an explicit generation:
 
       defmodule MyApp.Events.FundsDeposited do
         use Cratis.Chronicle.Events.EventType, id: "funds-deposited", generation: 2
-        defstruct account_id: "", amount: 0, currency: ""
+
+        schema do
+          field :account_id, :string
+          field :amount, :integer
+          field :currency, :string
+        end
       end
 
   ## Introspection
@@ -54,7 +70,9 @@ defmodule Cratis.Chronicle.Events.EventType do
 
   ## Options
 
-    * `:id` — the stable event type identifier (required, unless `:generation_for` is given)
+    * `:id` — the stable event type identifier. Derived from the last module segment when omitted
+      (`MyApp.Events.AccountOpened` becomes `"account-opened"`); see `Cratis.Chronicle.Ids`. It is
+      stored with every event, so pin it when you rename the module.
     * `:generation` — the generation number (default `1`; required when `:generation_for` is
       given)
     * `:generation_for` — marks this module as a **previous generation** of the event type
@@ -65,7 +83,11 @@ defmodule Cratis.Chronicle.Events.EventType do
 
           defmodule MyApp.Events.AccountOpenedV1 do
             use Cratis.Chronicle.Events.EventType, generation_for: MyApp.Events.AccountOpened, generation: 1
-            defstruct account_id: "", owner_name: ""
+
+            schema do
+              field :account_id, :string
+              field :owner_name, :string
+            end
           end
     * `:subject` — the field holding the event's data subject, the person whose PII the event
       carries (`subject: :customer_id`). It is resolved on append unless an explicit `:subject`
@@ -78,13 +100,9 @@ defmodule Cratis.Chronicle.Events.EventType do
       subscriptions (mirrors `[Public]`)
     * `:compensation_for` — the event type module this event compensates for
       (mirrors `[CompensationFor<T>]`)
-    * `:types` — type hints for nested fields; see `Cratis.Chronicle.Serialization`
-
-  When you append an event, the client encodes its fields as camelCase JSON:
-  `owner_name` is stored as `ownerName`. Give every field a typed default, such
-  as `initial_balance: 0`; the JSON schema Chronicle validates appends against is
-  generated from the defaults, and a `nil` default registers the field as a
-  string.
+  The fields are declared with `schema`; see `Cratis.Chronicle.Schema`. When you append an event,
+  the client encodes its fields as camelCase JSON: `owner_name` is stored as `ownerName`. The
+  JSON schema Chronicle validates appends against is generated from the field types.
   """
 
   @doc """
@@ -146,6 +164,7 @@ defmodule Cratis.Chronicle.Events.EventType do
               key ::
                 :id
                 | :generation
+                | :id_source
                 | :generation_for
                 | :constraints
                 | :pii
@@ -172,13 +191,23 @@ defmodule Cratis.Chronicle.Events.EventType do
               "(the generation this module represents)"
     end
 
-    unless generation_for || explicit_id do
-      # Preserve the original KeyError shape for the plain, non-generation_for case.
-      Keyword.fetch!(opts, :id)
+    id_source = if generation_for || explicit_id, do: :explicit, else: :derived
+
+    explicit_id =
+      if generation_for,
+        do: nil,
+        else: explicit_id || Cratis.Chronicle.Ids.derive(__CALLER__.module, :event_type)
+
+    if Keyword.has_key?(opts, :types) do
+      raise CompileError,
+        file: __CALLER__.file,
+        line: __CALLER__.line,
+        description:
+          "#{inspect(__CALLER__.module)}: the types: option was removed in Chronicle 5.0. " <>
+            "Declare the fields with their types in schema do ... end; see Cratis.Chronicle.Schema"
     end
 
     generation = Keyword.get(opts, :generation, 1)
-    field_types = Keyword.get(opts, :types, [])
     subject = Keyword.get(opts, :subject)
     tags = Keyword.get(opts, :tags, [])
     tombstone = Keyword.get(opts, :tombstone, false)
@@ -207,13 +236,12 @@ defmodule Cratis.Chronicle.Events.EventType do
           closes_stream: 1
         ]
 
-      import Cratis.Chronicle.Compliance, only: [pii: 1, pii: 2]
-      import Cratis.Chronicle.Confidentiality, only: [encrypted: 1, encrypted: 2, encrypted: 3]
+      import Cratis.Chronicle.Schema, only: [schema: 1]
 
       @chronicle_event_type_explicit_id unquote(explicit_id)
+      @chronicle_event_type_id_source unquote(id_source)
       @chronicle_event_type_generation_for unquote(generation_for)
       @chronicle_event_type_generation unquote(generation)
-      @chronicle_field_types unquote(field_types)
       @chronicle_event_subject unquote(subject)
       @chronicle_event_tags unquote(tags)
       @chronicle_event_tombstone unquote(tombstone)
@@ -232,7 +260,9 @@ defmodule Cratis.Chronicle.Events.EventType do
   # `remove_constraint/1` macros that appear *after* `use Cratis.Chronicle.Events.EventType`.
   # Reading them at `@before_compile` time captures their final values; reading
   # them inline in `__using__` would always see empty lists.
-  defmacro __before_compile__(_env) do
+  defmacro __before_compile__(env) do
+    Cratis.Chronicle.Schema.require_schema!(env, "an event type")
+
     quote do
       @chronicle_event_type_id (case @chronicle_event_type_generation_for do
                                   nil ->
@@ -257,6 +287,7 @@ defmodule Cratis.Chronicle.Events.EventType do
       @impl Cratis.Chronicle.Events.EventType
       def __chronicle_event_type__(:id), do: @chronicle_event_type_id
       def __chronicle_event_type__(:generation), do: @chronicle_event_type_generation
+      def __chronicle_event_type__(:id_source), do: @chronicle_event_type_id_source
       def __chronicle_event_type__(:generation_for), do: @chronicle_event_type_generation_for
 
       def __chronicle_event_type__(:constraints) do
@@ -271,9 +302,6 @@ defmodule Cratis.Chronicle.Events.EventType do
           do: constraints,
           else: Map.put(constraints, :closes_stream, Enum.reverse(@closes_stream))
       end
-
-      @doc false
-      def __chronicle_field_types__, do: @chronicle_field_types
 
       def __chronicle_event_type__(:subject), do: @chronicle_event_subject
       def __chronicle_event_type__(:tags), do: @chronicle_event_tags
@@ -418,7 +446,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.PeriodClosed do
         use Cratis.Chronicle.Events.EventType, id: "period-closed"
-        defstruct period: ""
+
+        schema do
+          field :period, :string
+        end
 
         closes_stream event_stream_id_from: :period, reopened_by: [MyApp.Events.PeriodReopened]
       end
@@ -451,7 +482,10 @@ defmodule Cratis.Chronicle.Events.EventType do
 
       defmodule MyApp.Events.MappingVersionRemoved do
         use Cratis.Chronicle.Events.EventType, id: "mapping-version-removed"
-        defstruct [:version_id]
+
+        schema do
+          field :version_id, :string
+        end
 
         remove_constraint("UniqueMappingVersionId", properties: [:version_id])
       end

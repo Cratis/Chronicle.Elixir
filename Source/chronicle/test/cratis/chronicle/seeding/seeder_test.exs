@@ -6,12 +6,18 @@ defmodule Cratis.Chronicle.SeederTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "some-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule AnotherEvent do
     use Cratis.Chronicle.Events.EventType, id: "another-event"
-    defstruct [:count]
+
+    schema do
+      field :count, :string, default: nil
+    end
   end
 
   defmodule TestSeeder do
@@ -53,8 +59,8 @@ defmodule Cratis.Chronicle.SeederTest do
       assert function_exported?(TestSeeder, :__chronicle_seeder__, 1)
     end
 
-    test "defaults id to module name" do
-      assert TestSeeder.__chronicle_seeder__(:id) == to_string(TestSeeder)
+    test "derives a kebab-case id from the full module name" do
+      assert TestSeeder.__chronicle_seeder__(:id) == "cratis-chronicle-seeder-test-test-seeder"
     end
 
     test "supports explicit id" do

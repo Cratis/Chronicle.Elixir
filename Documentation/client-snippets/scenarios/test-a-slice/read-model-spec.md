@@ -2,13 +2,18 @@
 defmodule MyApp.Events.TestSliceReadModelBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "test-slice-read-model-book-added"
 
-  defstruct [:title, :isbn]
+  schema do
+    field :title, :string
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.Events.TestSliceReadModelBookBorrowed do
   use Cratis.Chronicle.Events.EventType, id: "test-slice-read-model-book-borrowed"
 
-  defstruct [:borrowed_by]
+  schema do
+    field :borrowed_by, :string, default: nil
+  end
 end
 
 defmodule MyApp.ReadModels.TestSliceReadModelBook do
@@ -16,13 +21,18 @@ defmodule MyApp.ReadModels.TestSliceReadModelBook do
 
   alias MyApp.Events.{TestSliceReadModelBookAdded, TestSliceReadModelBookBorrowed}
 
-  defstruct id: nil, title: nil, borrowed_by: nil
+  schema do
+    field :id, :string
+    field :title, :string
+    field :borrowed_by, :string, default: nil
+  end
 
-  from TestSliceReadModelBookAdded,
-    set: [id: :event_source_id, title: :title]
-
-  from TestSliceReadModelBookBorrowed,
-    set: [borrowed_by: :borrowed_by]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestSliceReadModelBookAdded, set: [id: :event_source_id, title: :title])
+    |> from(TestSliceReadModelBookBorrowed, set: [borrowed_by: :borrowed_by])
+  end
 end
 
 defmodule MyApp.TestSliceReadModelTest do

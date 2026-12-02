@@ -2,13 +2,20 @@
 defmodule MyApp.Events.ConventionUserProfileCreated do
   use Cratis.Chronicle.Events.EventType, id: "convention-user-profile-created-v1"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.ConventionUserProfileUpdated do
   use Cratis.Chronicle.Events.EventType, id: "convention-user-profile-updated-v1"
 
-  defstruct [:name, :email, :phone]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :phone, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionUserProfile do
@@ -16,9 +23,17 @@ defmodule MyApp.ReadModels.ConventionUserProfile do
 
   alias MyApp.Events.{ConventionUserProfileCreated, ConventionUserProfileUpdated}
 
-  defstruct [:name, :email, :phone]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :phone, :string
+  end
 
-  from ConventionUserProfileCreated
-  from ConventionUserProfileUpdated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionUserProfileCreated)
+    |> from(ConventionUserProfileUpdated)
+  end
 end
 ```

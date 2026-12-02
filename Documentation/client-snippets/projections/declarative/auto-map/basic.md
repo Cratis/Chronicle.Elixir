@@ -2,19 +2,27 @@
 defmodule MyApp.Events.AutoMapUserCreated do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-user-created"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.AutoMapUserRenamed do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-user-renamed"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AutoMapUser do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Projections.AutoMapUserProjection do
@@ -22,7 +30,11 @@ defmodule MyApp.Projections.AutoMapUserProjection do
 
   alias MyApp.Events.{AutoMapUserCreated, AutoMapUserRenamed}
 
-  from AutoMapUserCreated
-  from AutoMapUserRenamed
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AutoMapUserCreated)
+    |> from(AutoMapUserRenamed)
+  end
 end
 ```

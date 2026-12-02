@@ -11,14 +11,19 @@ defmodule Cratis.Chronicle.Transactions.DecisionReadEnrollmentTest do
 
   defmodule TestEvent do
     use Cratis.Chronicle.Events.EventType, id: "decision-read-enrollment-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SomeModel, do: defstruct([:id])
 
   defmodule OtherEvent do
     use Cratis.Chronicle.Events.EventType, id: "decision-read-enrollment-other-event"
-    defstruct []
+
+    schema do
+    end
   end
 
   setup do

@@ -4,10 +4,15 @@ defmodule MyApp.Projections.CompositeOrderProjection do
 
   alias MyApp.Events.{CompositeOrderCreated, CompositeOrderShipped}
 
-  from CompositeOrderCreated,
-    key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
-
-  from CompositeOrderShipped,
-    key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CompositeOrderCreated,
+      key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
+    )
+    |> from(CompositeOrderShipped,
+      key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
+    )
+  end
 end
 ```

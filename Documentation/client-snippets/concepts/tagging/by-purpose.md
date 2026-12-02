@@ -4,6 +4,8 @@ defmodule MyApp.Events.TaggingByPurposeExample do
     id: "tagging-by-purpose-example",
     tags: ["Analytics", "Reporting", "Integration", "Alerting", "Monitoring", "Automation"]
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 ```

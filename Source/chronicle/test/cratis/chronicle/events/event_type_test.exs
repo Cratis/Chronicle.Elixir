@@ -6,17 +6,27 @@ defmodule Cratis.Chronicle.EventTypeTest do
 
   defmodule TestEvent do
     use Cratis.Chronicle.Events.EventType, id: "test-event-v1"
-    defstruct [:field_a, :field_b]
+
+    schema do
+      field :field_a, :string, default: nil
+      field :field_b, :string, default: nil
+    end
   end
 
   defmodule TestEventWithGeneration do
     use Cratis.Chronicle.Events.EventType, id: "test-event-gen", generation: 3
-    defstruct [:data]
+
+    schema do
+      field :data, :string, default: nil
+    end
   end
 
   defmodule TestEventWithConstraints do
     use Cratis.Chronicle.Events.EventType, id: "test-event-constraints"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
 
     @unique :email
     unique_event_type()

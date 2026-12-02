@@ -14,18 +14,22 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "observation-reconnect-event"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule SomeReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule SomeReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles SomeEvent
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
@@ -33,8 +37,6 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
 
   defmodule SomeReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: SomeReadModel
-
-    @handles SomeEvent
 
     @impl true
     def reduce(%SomeEvent{} = event, _model, _context), do: %SomeReadModel{total: event.amount}

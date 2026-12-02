@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ScopedClosingReportApproved do
   use Cratis.Chronicle.Events.EventType, id: "scoped-closing-report-approved"
 
-  defstruct [:approver]
+  schema do
+    field :approver, :string
+  end
 end
 
 defmodule MyApp.ScopedClosingApprover do

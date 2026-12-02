@@ -2,7 +2,8 @@
 defmodule MyApp.Events.CountersUserLoggedIn do
   use Cratis.Chronicle.Events.EventType, id: "counters-user-logged-in-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.CountersUserStatistics do
@@ -10,10 +11,18 @@ defmodule MyApp.ReadModels.CountersUserStatistics do
 
   alias MyApp.Events.CountersUserLoggedIn
 
-  defstruct [:user_id, login_count: 0]
+  schema do
+    field :user_id, :string
+    field :login_count, :integer
+  end
 
-  from CountersUserLoggedIn,
-    set: [user_id: :event_source_id],
-    add: [login_count: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersUserLoggedIn,
+      set: [user_id: :event_source_id],
+      add: [login_count: 1]
+    )
+  end
 end
 ```

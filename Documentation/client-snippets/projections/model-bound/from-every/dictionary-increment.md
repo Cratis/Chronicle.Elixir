@@ -2,19 +2,28 @@
 defmodule MyApp.Events.OrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "order-created-v1"
 
-  defstruct [:order_id, :customer_id]
+  schema do
+    field :order_id, :string
+    field :customer_id, :string
+  end
 end
 
 defmodule MyApp.Events.OrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "order-shipped-v1"
 
-  defstruct [:order_id, :tracking_number]
+  schema do
+    field :order_id, :string
+    field :tracking_number, :string
+  end
 end
 
 defmodule MyApp.Events.OrderCancelled do
   use Cratis.Chronicle.Events.EventType, id: "order-cancelled-v1"
 
-  defstruct [:order_id, :reason]
+  schema do
+    field :order_id, :string
+    field :reason, :string
+  end
 end
 
 defmodule MyApp.ReadModels.CustomerActivity do
@@ -22,20 +31,30 @@ defmodule MyApp.ReadModels.CustomerActivity do
 
   alias MyApp.Events.{OrderCreated, OrderShipped, OrderCancelled}
 
-  defstruct [:customer_id, :event_counts, :last_activity]
+  schema do
+    field :customer_id, :string
+    field :event_counts, :string
+    field :last_activity, :string
+  end
 
-  from OrderCreated,
-    set: [
-      customer_id: :event_source_id
-    ]
-
-  from OrderShipped
-  from OrderCancelled
+  @impl true
+  def define(projection) do
+    projection
+    |> from(OrderCreated,
+      set: [
+        customer_id: :event_source_id
+      ]
+    )
+    |> from(OrderShipped)
+    |> from(OrderCancelled)
+    |> from_every(
+      increment: [event_counts: {:event_context, :type}],
+      set: [last_activity: :occurred]
+    )
+  end
 
   # Increment a dictionary field keyed by the event type identifier.
   # This creates one counter per distinct event type observed for this customer.
-  from_every increment: [event_counts: {:event_context, :type}],
-             set: [last_activity: :occurred]
 end
 ```
 

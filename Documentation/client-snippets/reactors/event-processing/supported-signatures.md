@@ -2,15 +2,15 @@
 defmodule ReactorSupportedSignaturesOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "reactor-supported-signatures-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule ReactorSupportedSignaturesReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias ReactorSupportedSignaturesOrderPlaced
-
-  @handles ReactorSupportedSignaturesOrderPlaced
 
   # Every reactor handler has exactly this one shape: the event, then the
   # context map. There is no family of overloads to choose between —

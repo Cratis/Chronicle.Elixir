@@ -2,7 +2,10 @@
 defmodule MyApp.Events.TestingReactorScenarioOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-order-shipped"
 
-  defstruct [:order_id, :carrier]
+  schema do
+    field :order_id, :string
+    field :carrier, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioOrderRepository do
@@ -13,8 +16,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioOrderReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.TestingReactorScenarioOrderShipped
-
-  @handles TestingReactorScenarioOrderShipped
 
   # The dependency is looked up when the event is handled, not compiled in.
   @impl true

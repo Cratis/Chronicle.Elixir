@@ -2,6 +2,10 @@
 defmodule MyApp.ReadModels.DecSimpleUser do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email, :created_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :created_at, :string
+  end
 end
 ```

@@ -2,13 +2,19 @@
 defmodule MyApp.Events.InitialValuesCustomerRegistered do
   use Cratis.Chronicle.Events.EventType, id: "initial-values-customer-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.InitialValuesCustomerRecord do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: "", addresses: [], tags: []
+  schema do
+    field :name, :string
+    field :addresses, {:list, :string}
+    field :tags, {:list, :string}
+  end
 end
 
 defmodule MyApp.Projections.InitialValuesCustomerRecordProjection do
@@ -16,6 +22,10 @@ defmodule MyApp.Projections.InitialValuesCustomerRecordProjection do
 
   alias MyApp.Events.InitialValuesCustomerRegistered
 
-  from InitialValuesCustomerRegistered
+  @impl true
+  def define(projection) do
+    projection
+    |> from(InitialValuesCustomerRegistered)
+  end
 end
 ```

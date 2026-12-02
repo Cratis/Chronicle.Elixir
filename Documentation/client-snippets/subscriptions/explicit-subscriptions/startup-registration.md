@@ -2,13 +2,18 @@
 defmodule MyApp.Events.SubscriptionsStartupShipmentDispatched do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-startup-shipment-dispatched"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.SubscriptionsStartupStockAdjusted do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-startup-stock-adjusted"
 
-  defstruct [:item_id, :delta]
+  schema do
+    field :item_id, :string
+    field :delta, :string
+  end
 end
 
 defmodule MyApp.SubscriptionsStartupApplication do

@@ -2,15 +2,24 @@
 defmodule MyApp.Events.StreamOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "stream-order-placed"
 
-  defstruct [:status]
+  schema do
+    field :status, :string
+  end
 end
 
 defmodule MyApp.ReadModels.StreamOrderEligibility do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, status: nil
+  schema do
+    field :id, :string
+    field :status, :string
+  end
 
-  from MyApp.Events.StreamOrderPlaced, set: [id: :event_source_id, status: :status]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.StreamOrderPlaced, set: [id: :event_source_id, status: :status])
+  end
 end
 
 defmodule MyApp.StreamDecisionExample do

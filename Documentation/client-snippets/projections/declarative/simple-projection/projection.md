@@ -4,6 +4,10 @@ defmodule MyApp.Projections.DecSimpleUserProjection do
 
   alias MyApp.Events.DecSimpleUserCreated
 
-  from DecSimpleUserCreated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecSimpleUserCreated)
+  end
 end
 ```

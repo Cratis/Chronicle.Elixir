@@ -2,13 +2,18 @@
 defmodule ReactorSideEffectsExplicitBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-explicit-book-reserved"
 
-  defstruct [:member_id, :isbn]
+  schema do
+    field :member_id, :string
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsExplicitMemberActivityRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-explicit-member-activity-recorded"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsExplicitMetadataReactor do
@@ -17,8 +22,6 @@ defmodule ReactorSideEffectsExplicitMetadataReactor do
   alias Cratis.Chronicle.EventSequences.EventForEventSourceId
   alias ReactorSideEffectsExplicitBookReserved
   alias ReactorSideEffectsExplicitMemberActivityRecorded
-
-  @handles ReactorSideEffectsExplicitBookReserved
 
   # An EventForEventSourceId is self-describing: alongside the target event
   # source id it carries the stream type, subject, and every other append

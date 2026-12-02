@@ -2,19 +2,28 @@
 defmodule MyApp.Events.AutoMapEmployeeHired do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-employee-hired"
 
-  defstruct [:employee_name, :department_id]
+  schema do
+    field :employee_name, :string
+    field :department_id, :string
+  end
 end
 
 defmodule MyApp.Events.AutoMapDepartmentRenamed do
   use Cratis.Chronicle.Events.EventType, id: "auto-map-department-renamed"
 
-  defstruct [:department_name]
+  schema do
+    field :department_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AutoMapEmployee do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:employee_name, :department_id, :department_name]
+  schema do
+    field :employee_name, :string
+    field :department_id, :string
+    field :department_name, :string
+  end
 end
 
 defmodule MyApp.Projections.AutoMapEmployeeProjection do
@@ -22,8 +31,11 @@ defmodule MyApp.Projections.AutoMapEmployeeProjection do
 
   alias MyApp.Events.{AutoMapEmployeeHired, AutoMapDepartmentRenamed}
 
-  from AutoMapEmployeeHired
-
-  join AutoMapDepartmentRenamed, on: :department_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AutoMapEmployeeHired)
+    |> join(AutoMapDepartmentRenamed, on: :department_id)
+  end
 end
 ```

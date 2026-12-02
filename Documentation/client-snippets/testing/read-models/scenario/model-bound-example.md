@@ -1,14 +1,20 @@
 ```elixir
 defmodule MyApp.Events.TestingReadModelScenarioModelBoundShipmentDispatched do
-  use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-model-bound-shipment-dispatched"
+  use Cratis.Chronicle.Events.EventType,
+    id: "testing-read-model-scenario-model-bound-shipment-dispatched"
 
-  defstruct [:carrier]
+  schema do
+    field :carrier, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReadModelScenarioModelBoundShipmentDelivered do
-  use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-model-bound-shipment-delivered"
+  use Cratis.Chronicle.Events.EventType,
+    id: "testing-read-model-scenario-model-bound-shipment-delivered"
 
-  defstruct [:delivered_at]
+  schema do
+    field :delivered_at, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioModelBoundDeliveryStatus do
@@ -19,12 +25,22 @@ defmodule MyApp.ReadModels.TestingReadModelScenarioModelBoundDeliveryStatus do
     TestingReadModelScenarioModelBoundShipmentDispatched
   }
 
-  defstruct shipment_id: nil, carrier: nil, delivered_at: nil
+  schema do
+    field :shipment_id, :string
+    field :carrier, :string
+    field :delivered_at, :string
+  end
 
-  from TestingReadModelScenarioModelBoundShipmentDispatched,
-    set: [shipment_id: :event_source_id, carrier: :carrier]
-
-  from TestingReadModelScenarioModelBoundShipmentDelivered, set: [delivered_at: :delivered_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestingReadModelScenarioModelBoundShipmentDispatched,
+      set: [shipment_id: :event_source_id, carrier: :carrier]
+    )
+    |> from(TestingReadModelScenarioModelBoundShipmentDelivered,
+      set: [delivered_at: :delivered_at]
+    )
+  end
 end
 
 defmodule MyApp.TestingReadModelScenarioModelBoundExampleTest do

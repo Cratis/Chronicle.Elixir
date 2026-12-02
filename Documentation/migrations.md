@@ -23,12 +23,17 @@ Events page.
 ```elixir
 defmodule MyApp.Events.AuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "author-registered", generation: 2
-  defstruct [:first_name, :last_name]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.Events.AuthorRegisteredV1 do
   use Cratis.Chronicle.Events.EventType, generation_for: MyApp.Events.AuthorRegistered, generation: 1
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Migrations.AuthorRegisteredMigration do

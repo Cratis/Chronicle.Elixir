@@ -2,7 +2,9 @@
 defmodule MyApp.Events.SubscriptionsExplicitShipmentDispatched do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-explicit-shipment-dispatched"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.SubscriptionsExplicitBasic do

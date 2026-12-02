@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingPureVibeCancelled do
   use Cratis.Chronicle.Events.EventType, id: "testing-pure-function-vibe-cancelled"
 
-  defstruct [:host]
+  schema do
+    field :host, :string
+  end
 end
 
 defmodule MyApp.Events.TestingPureCreateNotification do
   use Cratis.Chronicle.Events.EventType, id: "testing-pure-function-create-notification"
 
-  defstruct [:host]
+  schema do
+    field :host, :string
+  end
 end
 
 # The reactor returns the notification event as a side effect, so its logic is a
@@ -18,8 +22,6 @@ defmodule MyApp.Reactors.TestingPureCancellationReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.{TestingPureCreateNotification, TestingPureVibeCancelled}
-
-  @handles TestingPureVibeCancelled
 
   @impl true
   def handle(%TestingPureVibeCancelled{host: host}, _context),

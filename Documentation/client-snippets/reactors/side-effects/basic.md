@@ -2,15 +2,15 @@
 defmodule MyApp.Events.OrderConfirmationQueued do
   use Cratis.Chronicle.Events.EventType, id: "order-confirmation-queued"
 
-  defstruct [:customer_id]
+  schema do
+    field :customer_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.OrderNotifier do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.{OrderConfirmationQueued, OrderPlaced}
-
-  @handles OrderPlaced
 
   @impl true
   def handle(%OrderPlaced{} = event, _context) do

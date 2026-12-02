@@ -13,13 +13,14 @@ defmodule Cratis.Chronicle.Integration.StartAtTailTest do
 
   defmodule SomethingHappened do
     use Cratis.Chronicle.Events.EventType, id: "sat-something-happened"
-    defstruct name: ""
+
+    schema do
+      field :name, :string
+    end
   end
 
   defmodule TailReactor do
     use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true
-
-    @handles SomethingHappened
 
     def handle(%SomethingHappened{name: name}, _context) do
       send(:start_at_tail_it, {:tail, name})
@@ -30,8 +31,6 @@ defmodule Cratis.Chronicle.Integration.StartAtTailTest do
   # The control: the same registration without the option catches up on all history.
   defmodule HistoryReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles SomethingHappened
 
     def handle(%SomethingHappened{name: name}, _context) do
       send(:start_at_tail_it, {:history, name})

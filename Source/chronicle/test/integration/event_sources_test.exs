@@ -15,7 +15,10 @@ defmodule Cratis.Chronicle.Integration.EventSourcesTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "it-account-opened"
-    defstruct owner: ""
+
+    schema do
+      field :owner, :string
+    end
   end
 
   defmodule AccountEventSource do
@@ -33,8 +36,8 @@ defmodule Cratis.Chronicle.Integration.EventSourcesTest do
 
   defmodule Seen do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles AccountOpened
-    def handle(_event, context) do
+
+    def handle(%AccountOpened{}, context) do
       send(:event_source_it, {:seen, context.event_source})
       :ok
     end

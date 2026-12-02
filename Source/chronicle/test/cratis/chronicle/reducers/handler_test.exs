@@ -9,23 +9,30 @@ defmodule Cratis.Chronicle.Reducers.HandlerTest do
 
   defmodule MyEvent do
     use Cratis.Chronicle.Events.EventType, id: "my-event"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule MyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule MyEventV2 do
     use Cratis.Chronicle.Events.EventType, id: "my-event", generation: 2
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule TestReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: MyReadModel
-
-    @handles MyEvent
 
     @impl true
     def reduce(%MyEvent{} = event, nil, _context), do: %MyReadModel{total: event.amount}
@@ -37,16 +44,12 @@ defmodule Cratis.Chronicle.Reducers.HandlerTest do
   defmodule PinnedReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: MyReadModel, generation_delivery: :pinned
 
-    @handles MyEvent
-
     @impl true
     def reduce(%MyEvent{} = event, nil, _context), do: %MyReadModel{total: event.amount}
   end
 
   defmodule DefaultDeliveryReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: MyReadModel
-
-    @handles MyEvent
 
     @impl true
     def reduce(%MyEvent{} = event, nil, _context), do: %MyReadModel{total: event.amount}
@@ -55,17 +58,14 @@ defmodule Cratis.Chronicle.Reducers.HandlerTest do
   defmodule AmbiguousPinReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: MyReadModel, generation_delivery: :pinned
 
-    @handles MyEvent
-    @handles MyEventV2
-
     @impl true
-    def reduce(_event, model, _context), do: model
+    def reduce(%MyEvent{}, model, _context), do: model
+    def reduce(%MyEventV2{}, model, _context), do: model
   end
 
   defmodule ReplayAwareReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: MyReadModel
 
-    @handles MyEvent
     @receiver_name :reducer_handler_replay_test_receiver
 
     @impl true

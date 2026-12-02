@@ -4,8 +4,6 @@ defmodule MyApp.Reactors.TestReactor do
 
   alias MyApp.Events.TestEvent
 
-  @handles TestEvent
-
   @impl true
   def handle(%TestEvent{} = event, _context) do
     IO.puts("Received event with message: #{event.message}")

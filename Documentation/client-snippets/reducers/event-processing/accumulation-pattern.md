@@ -2,7 +2,9 @@
 defmodule EventProcessingMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingStatistics do
@@ -13,8 +15,6 @@ defmodule EventProcessingStatisticsReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: EventProcessingStatistics
 
   alias EventProcessingMetricRecorded
-
-  @handles EventProcessingMetricRecorded
 
   @impl true
   def reduce(%EventProcessingMetricRecorded{} = event, current, _context) do

@@ -2,7 +2,10 @@
 defmodule MyApp.Events.TestSliceConstraintBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "test-slice-constraint-book-added"
 
-  defstruct [:title, :isbn]
+  schema do
+    field :title, :string
+    field :isbn, :string
+  end
 
   unique(:isbn, name: "TestSliceConstraintUniqueIsbn")
 end

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingIndexAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-index-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingIndexAuthor do
@@ -10,9 +12,16 @@ defmodule MyApp.ReadModels.TestingIndexAuthor do
 
   alias MyApp.Events.TestingIndexAuthorRegistered
 
-  defstruct id: nil, name: nil
+  schema do
+    field :id, :string
+    field :name, :string
+  end
 
-  from TestingIndexAuthorRegistered, set: [id: :event_source_id, name: :name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(TestingIndexAuthorRegistered, set: [id: :event_source_id, name: :name])
+  end
 end
 
 defmodule MyApp.TestingIndexExampleSpecTest do

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ConcurrencySafeAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-safe-account-opened"
 
-  defstruct account_name: ""
+  schema do
+    field :account_name, :string
+  end
 end
 
 defmodule MyApp.ConcurrencySafeAccountService do

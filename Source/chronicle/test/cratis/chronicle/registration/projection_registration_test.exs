@@ -10,13 +10,25 @@ defmodule Cratis.Chronicle.Registration.ProjectionRegistrationTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "projection-registration-test-some-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule SomeReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule Interceptor do

@@ -8,18 +8,22 @@ defmodule Cratis.Chronicle.ArtifactsTest do
 
   defmodule DiscoveredEvent do
     use Cratis.Chronicle.Events.EventType, id: "discovered-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule DiscoveredReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   defmodule DiscoveredReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles DiscoveredEvent
 
     @impl true
     def handle(%DiscoveredEvent{}, _context), do: :ok
@@ -27,8 +31,6 @@ defmodule Cratis.Chronicle.ArtifactsTest do
 
   defmodule DiscoveredReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: DiscoveredReadModel
-
-    @handles DiscoveredEvent
 
     @impl true
     def reduce(%DiscoveredEvent{} = event, _model, _context),
@@ -44,7 +46,10 @@ defmodule Cratis.Chronicle.ArtifactsTest do
 
   defmodule DiscoveredCaptureEvent do
     use Cratis.Chronicle.Events.EventType, id: "DiscoveredCaptureEvent"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule DiscoveredCapture do

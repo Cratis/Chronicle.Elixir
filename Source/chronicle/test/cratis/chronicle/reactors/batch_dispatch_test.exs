@@ -10,23 +10,30 @@ defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
 
   defmodule Registered do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-registered"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule Removed do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-removed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule EmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "batch-dispatch-email-changed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule UsersReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles EmailChanged
 
     # Fails the partition of an event named "fail" from that event, defers the partition of an
     # event named "defer" and raises for an event named "raise".
@@ -61,8 +68,6 @@ defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
   defmodule PerEventReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles EmailChanged
-
     @impl true
     def handle(%EmailChanged{name: name}, context) do
       send(:persistent_term.get({UsersReactor, :test}), {:handle, name, context.sequence_number})
@@ -73,13 +78,11 @@ defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
   defmodule Confused do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles Registered
-
     @observes Registered
     def index(_batch, _context), do: :ok
 
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Registered{}, _context), do: :ok
   end
 
   setup do

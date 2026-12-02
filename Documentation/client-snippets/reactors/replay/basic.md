@@ -2,13 +2,13 @@
 defmodule ReplayAwareOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "replay-aware-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule ReplayAwareOrderReactor do
   use Cratis.Chronicle.Reactors.Reactor
-
-  @handles ReplayAwareOrderPlaced
 
   # Runs as the event happens.
   @impl true

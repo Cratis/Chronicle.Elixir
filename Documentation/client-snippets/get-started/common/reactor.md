@@ -4,8 +4,6 @@ defmodule MyApp.Reactors.GetStartedBookReturnedNotifier do
 
   alias MyApp.Events.GetStartedBookReturned
 
-  @handles GetStartedBookReturned
-
   @impl true
   def handle(%GetStartedBookReturned{}, %{event_source_id: book_id}) do
     # book_id is the id this happened to

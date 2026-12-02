@@ -7,32 +7,56 @@
 
 defmodule Cratis.Chronicle.GraphFixtures.PersonRegistered do
   use Cratis.Chronicle.Events.EventType, id: "person-registered"
-  defstruct person_id: "", name: ""
+
+  schema do
+    field :person_id, :string
+    field :name, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.PersonRemoved do
   use Cratis.Chronicle.Events.EventType, id: "person-removed"
-  defstruct person_id: ""
+
+  schema do
+    field :person_id, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.GroupCreated do
   use Cratis.Chronicle.Events.EventType, id: "group-created"
-  defstruct group_id: "", name: ""
+
+  schema do
+    field :group_id, :string
+    field :name, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.MemberAdded do
   use Cratis.Chronicle.Events.EventType, id: "member-added"
-  defstruct person_id: "", group_id: ""
+
+  schema do
+    field :person_id, :string
+    field :group_id, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.MemberRemoved do
   use Cratis.Chronicle.Events.EventType, id: "member-removed"
-  defstruct person_id: "", group_id: ""
+
+  schema do
+    field :person_id, :string
+    field :group_id, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.PlaceVisited do
   use Cratis.Chronicle.Events.EventType, id: "place-visited"
-  defstruct person_id: "", place_id: "", visit_id: ""
+
+  schema do
+    field :person_id, :string
+    field :place_id, :string
+    field :visit_id, :string
+  end
 end
 
 defmodule Cratis.Chronicle.GraphFixtures.Person do

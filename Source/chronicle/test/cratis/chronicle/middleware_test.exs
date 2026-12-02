@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.MiddlewareTest do
 
   defmodule Evt do
     use Cratis.Chronicle.Events.EventType, id: "middleware-evt"
-    defstruct [:v]
+
+    schema do
+      field :v, :string, default: nil
+    end
   end
 
   defmodule Tag do
@@ -39,9 +42,8 @@ defmodule Cratis.Chronicle.MiddlewareTest do
 
   defmodule WithMiddleware do
     use Cratis.Chronicle.Reactors.Reactor, middleware: [Tag]
-    @handles Evt
     @impl true
-    def handle(_e, _c), do: :ok
+    def handle(%Evt{}, _c), do: :ok
   end
 
   setup do

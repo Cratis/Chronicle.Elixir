@@ -2,31 +2,45 @@
 defmodule MyApp.Events.DecRwjUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-user-registered"
 
-  defstruct [:username, :email]
+  schema do
+    field :username, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjUserJoinedGroup do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-user-joined-group"
 
-  defstruct [:user_id, :group_id, :role]
+  schema do
+    field :user_id, :string
+    field :group_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjUserLeftGroup do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-user-left-group"
 
-  defstruct [:user_id, :group_id]
+  schema do
+    field :user_id, :string
+    field :group_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjGroupCreated do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-group-created"
 
-  defstruct [:group_name, :group_type]
+  schema do
+    field :group_name, :string
+    field :group_type, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjGroupDisbanded do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-group-disbanded"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.DecRwjUserGroupMembership do
@@ -34,10 +48,15 @@ defmodule MyApp.ReadModels.DecRwjUserGroupMembership do
 end
 
 defmodule MyApp.ReadModels.DecRwjUserProfile do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [memberships: {:list, MyApp.ReadModels.DecRwjUserGroupMembership}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct user_id: nil, username: nil, email: nil, registered_at: nil, memberships: []
+  schema do
+    field :user_id, :string
+    field :username, :string
+    field :email, :string
+    field :registered_at, :string
+    field :memberships, {:list, MyApp.ReadModels.DecRwjUserGroupMembership}
+  end
 end
 
 defmodule MyApp.Projections.DecRwjGroupMembershipProjection do
@@ -51,20 +70,21 @@ defmodule MyApp.Projections.DecRwjGroupMembershipProjection do
     DecRwjUserRegistered
   }
 
-  from DecRwjUserRegistered, set: [user_id: :event_source_id, registered_at: :occurred]
-
-  children :memberships, identified_by: :group_id do
-    from DecRwjUserJoinedGroup,
-      parent_key: :user_id,
-      key: :group_id,
-      set: [group_id: :group_id, role: :role, joined_at: :occurred]
-
-    join DecRwjGroupCreated, set: [group_name: :group_name, group_type: :group_type]
-
-    removed_with DecRwjUserLeftGroup, parent_key: :user_id, key: :group_id
-
-    # The group's own event source id identifies every membership entry to remove.
-    removed_with_join DecRwjGroupDisbanded
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecRwjUserRegistered, set: [user_id: :event_source_id, registered_at: :occurred])
+    |> children(:memberships, [identified_by: :group_id], fn memberships ->
+      memberships
+      |> from(DecRwjUserJoinedGroup,
+        parent_key: :user_id,
+        key: :group_id,
+        set: [group_id: :group_id, role: :role, joined_at: :occurred]
+      )
+      |> join(DecRwjGroupCreated, set: [group_name: :group_name, group_type: :group_type])
+      |> removed_with(DecRwjUserLeftGroup, parent_key: :user_id, key: :group_id)
+      |> removed_with_join(DecRwjGroupDisbanded)
+    end)
   end
 end
 ```

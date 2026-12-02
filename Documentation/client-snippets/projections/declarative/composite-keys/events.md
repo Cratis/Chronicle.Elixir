@@ -2,18 +2,31 @@
 defmodule MyApp.Events.CompositeOrderCreated do
   use Cratis.Chronicle.Events.EventType, id: "composite-order-created"
 
-  defstruct [:customer_id, :order_number, :customer_name, :order_date]
+  schema do
+    field :customer_id, :string
+    field :order_number, :string
+    field :customer_name, :string
+    field :order_date, :string
+  end
 end
 
 defmodule MyApp.Events.CompositeOrderShipped do
   use Cratis.Chronicle.Events.EventType, id: "composite-order-shipped"
 
-  defstruct [:customer_id, :order_number, :shipped_date]
+  schema do
+    field :customer_id, :string
+    field :order_number, :string
+    field :shipped_date, :string
+  end
 end
 
 defmodule MyApp.Events.CompositeUserAction do
   use Cratis.Chronicle.Events.EventType, id: "composite-user-action"
 
-  defstruct [:user_id, :action, :details]
+  schema do
+    field :user_id, :string
+    field :action, :string
+    field :details, :string
+  end
 end
 ```

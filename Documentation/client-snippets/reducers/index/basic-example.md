@@ -2,13 +2,17 @@
 defmodule MyApp.Events.ReducersIndexDepositMade do
   use Cratis.Chronicle.Events.EventType, id: "reducers-index-deposit-made"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.ReducersIndexWithdrawalMade do
   use Cratis.Chronicle.Events.EventType, id: "reducers-index-withdrawal-made"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ReducersIndexAccountBalance do
@@ -20,9 +24,6 @@ defmodule MyApp.Reducers.ReducersIndexAccountBalanceReducer do
 
   alias MyApp.Events.{ReducersIndexDepositMade, ReducersIndexWithdrawalMade}
   alias MyApp.ReadModels.ReducersIndexAccountBalance
-
-  @handles ReducersIndexDepositMade
-  @handles ReducersIndexWithdrawalMade
 
   @impl true
   def reduce(%ReducersIndexDepositMade{} = event, current, context) do

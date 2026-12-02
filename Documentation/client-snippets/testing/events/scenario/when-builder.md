@@ -4,7 +4,9 @@ defmodule MyApp.Events.TestingScenarioWhenAuthorRegistered do
 
   unique(:name, name: "TestingScenarioUniqueAuthorName")
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingScenarioWhenTest do

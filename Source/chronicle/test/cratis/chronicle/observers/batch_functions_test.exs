@@ -10,35 +10,44 @@ defmodule Cratis.Chronicle.Observers.BatchFunctionsTest do
     EventTypeObservedByMoreThanOneFunction,
     InvalidBatchFunction,
     ObservesOnlyOnBatchFunctions,
-    PerEventCallbackMissing,
     ReducerHasMoreThanOneBatchFunction,
     ReducerMixesBatchAndPerEventFunctions
   }
 
   defmodule Registered do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-registered"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule Renamed do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-renamed"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule EmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "batch-functions-email-changed"
-    defstruct [:email]
+
+    schema do
+      field :email, :string, default: nil
+    end
   end
 
   defmodule Model do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule MixedReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles EmailChanged
 
     @observes Registered
     @observes Renamed
@@ -98,13 +107,11 @@ defmodule Cratis.Chronicle.Observers.BatchFunctionsTest do
     defmodule ObservedAndHandled do
       use Cratis.Chronicle.Reactors.Reactor
 
-      @handles Registered
-
       @observes Registered
       def index(_batch, _context), do: :ok
 
       @impl true
-      def handle(_event, _context), do: :ok
+      def handle(%Registered{}, _context), do: :ok
     end
 
     defmodule ObservedTwice do
@@ -153,12 +160,6 @@ defmodule Cratis.Chronicle.Observers.BatchFunctionsTest do
       def index(_batch, _context), do: :ok
     end
 
-    defmodule HandlesWithoutHandle do
-      use Cratis.Chronicle.Reactors.Reactor
-
-      @handles Registered
-    end
-
     test "@observes on a per-event callback" do
       assert_raise ObservesOnlyOnBatchFunctions, fn ->
         BatchFunctions.validate!(:reactor, ObservesOnHandle)
@@ -174,25 +175,17 @@ defmodule Cratis.Chronicle.Observers.BatchFunctionsTest do
         BatchFunctions.validate!(:reactor, ObservesSomethingElse)
       end
     end
-
-    test "per-event event types without handle/2" do
-      assert_raise PerEventCallbackMissing, fn ->
-        BatchFunctions.validate!(:reactor, HandlesWithoutHandle)
-      end
-    end
   end
 
   describe "refusing a reducer that is not a single fold" do
     defmodule MixedReducer do
       use Cratis.Chronicle.Reducers.Reducer, model: Model
 
-      @handles Renamed
-
       @observes Registered
       def fold(_batch, current, _context), do: current
 
       @impl true
-      def reduce(_event, current, _context), do: current
+      def reduce(%Renamed{}, current, _context), do: current
     end
 
     defmodule TwoFoldReducer do

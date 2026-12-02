@@ -2,7 +2,10 @@
 defmodule MyApp.Events.DecInitialValuesUserCreated do
   use Cratis.Chronicle.Events.EventType, id: "dec-initial-values-user-created"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecInitialValuesUserProfile do
@@ -10,13 +13,15 @@ defmodule MyApp.ReadModels.DecInitialValuesUserProfile do
 
   # Elixir has no separate WithInitialValues builder call — the struct's own
   # defaults are captured as the projection's initial model state.
-  defstruct name: "Unknown user",
-            email: "",
-            status: "Inactive",
-            created_at: ~U[1970-01-01 00:00:00Z],
-            last_login: nil,
-            login_count: 0,
-            is_verified: false
+  schema do
+    field :name, :string, default: "Unknown user"
+    field :email, :string
+    field :status, :string, default: "Inactive"
+    field :created_at, :datetime, default: ~U[1970-01-01 00:00:00Z]
+    field :last_login, :string
+    field :login_count, :integer
+    field :is_verified, :boolean
+  end
 end
 
 defmodule MyApp.Projections.DecInitialValuesUserProfileProjection do
@@ -24,10 +29,15 @@ defmodule MyApp.Projections.DecInitialValuesUserProfileProjection do
 
   alias MyApp.Events.DecInitialValuesUserCreated
 
-  from DecInitialValuesUserCreated,
-    set: [
-      status: "$value(Active)",
-      created_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecInitialValuesUserCreated,
+      set: [
+        status: "$value(Active)",
+        created_at: :occurred
+      ]
+    )
+  end
 end
 ```

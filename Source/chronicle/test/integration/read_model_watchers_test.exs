@@ -16,27 +16,42 @@ defmodule Cratis.Chronicle.Integration.ReadModelWatchersTest do
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "RmwAccountOpened"
-    defstruct balance: 0
+
+    schema do
+      field :balance, :integer
+    end
   end
 
   defmodule BalanceChanged do
     use Cratis.Chronicle.Events.EventType, id: "RmwBalanceChanged"
-    defstruct amount: 0
+
+    schema do
+      field :amount, :integer
+    end
   end
 
   defmodule AccountClosed do
     use Cratis.Chronicle.Events.EventType, id: "RmwAccountClosed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "rmwAccount"
 
-    defstruct id: "", balance: 0
+    schema do
+      field :id, :string
+      field :balance, :integer
+    end
 
-    from(AccountOpened, set: [id: :event_source_id, balance: :balance])
-    from(BalanceChanged, add: [balance: :amount])
-    removed_with(AccountClosed, [])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(AccountOpened, set: [id: :event_source_id, balance: :balance])
+      |> from(BalanceChanged, add: [balance: :amount])
+      |> removed_with(AccountClosed, [])
+    end
   end
 
   defmodule NotifierReactor do

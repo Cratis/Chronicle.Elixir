@@ -9,13 +9,14 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
 
   defmodule TrackedEvent do
     use Cratis.Chronicle.Events.EventType, id: "tracked-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule TrackedReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "tracked-reactor"
-
-    @handles TrackedEvent
 
     @impl true
     def handle(%TrackedEvent{}, _context), do: :ok
@@ -23,31 +24,44 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
 
   defmodule BasketCreated do
     use Cratis.Chronicle.Events.EventType, id: "drift-basket-created"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule ItemAdded do
     use Cratis.Chronicle.Events.EventType, id: "drift-item-added"
-    defstruct item_id: ""
+
+    schema do
+      field :item_id, :string
+    end
   end
 
   defmodule NoteAdded do
     use Cratis.Chronicle.Events.EventType, id: "drift-note-added"
-    defstruct item_id: "", text: ""
+
+    schema do
+      field :item_id, :string
+      field :text, :string
+    end
   end
 
   defmodule Basket do
     use Cratis.Chronicle.Projections.Projection, id: "drift-basket", model: __MODULE__
     defstruct basket_id: "", items: []
 
-    from(BasketCreated, set: [basket_id: :event_source_id])
-
-    children :items, identified_by: :item_id do
-      from(ItemAdded, key: :item_id, parent_key: :event_source_id, set: [item_id: :item_id])
-
-      children :notes, identified_by: :note_id do
-        from(NoteAdded, key: :item_id, set: [text: :text])
-      end
+    @impl true
+    def define(projection) do
+      projection
+      |> from(BasketCreated, set: [basket_id: :event_source_id])
+      |> children(:items, [identified_by: :item_id], fn items ->
+        items
+        |> from(ItemAdded, key: :item_id, parent_key: :event_source_id, set: [item_id: :item_id])
+        |> children(:notes, [identified_by: :note_id], fn notes ->
+          notes
+          |> from(NoteAdded, key: :item_id, set: [text: :text])
+        end)
+      end)
     end
   end
 

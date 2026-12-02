@@ -2,9 +2,14 @@
 defmodule MyApp.ReadModels.ChoosingStyleBookStatusReducerModel do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, title: nil, isbn: nil, is_borrowed: false, borrowed_by: nil
+  schema do
+    field :id, :string
+    field :title, :string
+    field :isbn, :string
+    field :is_borrowed, :boolean
+    field :borrowed_by, :string, pii: true
+  end
 
-  pii :borrowed_by
 end
 
 defmodule MyApp.Reducers.ChoosingStyleBookStatusReducer do
@@ -15,10 +20,6 @@ defmodule MyApp.Reducers.ChoosingStyleBookStatusReducer do
     ChoosingStyleBookRegistered,
     ChoosingStyleBookReturned
   }
-
-  @handles ChoosingStyleBookRegistered
-  @handles ChoosingStyleBookBorrowed
-  @handles ChoosingStyleBookReturned
 
   @impl true
   def reduce(%ChoosingStyleBookRegistered{} = event, _model, context) do

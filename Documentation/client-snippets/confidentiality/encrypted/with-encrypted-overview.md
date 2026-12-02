@@ -7,6 +7,8 @@ end
 defmodule MyApp.Events.SecurityOverviewPartnerIntegrationConfigured do
   use Cratis.Chronicle.Events.EventType, id: "security-overview-partner-integration-configured"
 
-  defstruct api_key: %MyApp.Security.SecurityOverviewPartnerApiKey{}
+  schema do
+    field :api_key, MyApp.Security.SecurityOverviewPartnerApiKey, default: %MyApp.Security.SecurityOverviewPartnerApiKey{}
+  end
 end
 ```

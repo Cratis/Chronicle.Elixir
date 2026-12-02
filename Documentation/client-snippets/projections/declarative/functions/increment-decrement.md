@@ -2,19 +2,25 @@
 defmodule MyApp.Events.DecFunctionsItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-item-added"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.DecFunctionsItemRemoved do
   use Cratis.Chronicle.Events.EventType, id: "dec-functions-item-removed"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecFunctionsInventory do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct quantity: 0
+  schema do
+    field :quantity, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecFunctionsInventoryProjection do
@@ -22,10 +28,11 @@ defmodule MyApp.Projections.DecFunctionsInventoryProjection do
 
   alias MyApp.Events.{DecFunctionsItemAdded, DecFunctionsItemRemoved}
 
-  from DecFunctionsItemAdded,
-    add: [quantity: 1]
-
-  from DecFunctionsItemRemoved,
-    subtract: [quantity: 1]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecFunctionsItemAdded, add: [quantity: 1])
+    |> from(DecFunctionsItemRemoved, subtract: [quantity: 1])
+  end
 end
 ```

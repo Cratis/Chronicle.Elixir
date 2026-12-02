@@ -2,13 +2,17 @@
 defmodule MyApp.Events.RemovalAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "removal-account-opened-v1"
 
-  defstruct [:name, :balance]
+  schema do
+    field :name, :string
+    field :balance, :string
+  end
 end
 
 defmodule MyApp.Events.RemovalAccountClosed do
   use Cratis.Chronicle.Events.EventType, id: "removal-account-closed-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.RemovalAccount do
@@ -16,11 +20,17 @@ defmodule MyApp.ReadModels.RemovalAccount do
 
   alias MyApp.Events.{RemovalAccountOpened, RemovalAccountClosed}
 
-  defstruct [:id, :name, :balance]
+  schema do
+    field :id, :string
+    field :name, :string
+    field :balance, :string
+  end
 
-  from RemovalAccountOpened,
-    set: [id: :event_source_id, name: :name, balance: :balance]
-
-  removed_with RemovalAccountClosed, []
+  @impl true
+  def define(projection) do
+    projection
+    |> from(RemovalAccountOpened, set: [id: :event_source_id, name: :name, balance: :balance])
+    |> removed_with(RemovalAccountClosed, [])
+  end
 end
 ```

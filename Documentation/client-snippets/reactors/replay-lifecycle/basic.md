@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ReplayLifecycleOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "replay-lifecycle-order-placed"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Reactors.ReplayAwareNotifier do
@@ -11,8 +13,6 @@ defmodule MyApp.Reactors.ReplayAwareNotifier do
   require Logger
 
   alias MyApp.Events.ReplayLifecycleOrderPlaced
-
-  @handles ReplayLifecycleOrderPlaced
 
   @impl true
   def handle(%ReplayLifecycleOrderPlaced{}, _context), do: :ok

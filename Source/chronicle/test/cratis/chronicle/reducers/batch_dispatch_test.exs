@@ -9,12 +9,18 @@ defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
 
   defmodule Deposited do
     use Cratis.Chronicle.Events.EventType, id: "reducer-batch-deposited"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule Account do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct [:balance]
+
+    schema do
+      field :balance, :string, default: nil
+    end
   end
 
   defmodule BatchAccountReducer do
@@ -46,8 +52,6 @@ defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
 
   defmodule PerEventAccountReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: Account
-
-    @handles Deposited
 
     @impl true
     def reduce(%Deposited{amount: amount}, nil, _context), do: %Account{balance: amount}

@@ -2,11 +2,18 @@
 defmodule MyApp.ReadModels.GetStartedBorrowedBook do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", member_name: ""
+  schema do
+    field :id, :string
+    field :member_name, :string
+  end
 
-  from MyApp.Events.GetStartedBookBorrowed,
-    set: [id: :event_source_id, member_name: :member_name]
-
-  removed_with MyApp.Events.GetStartedBookReturned, []
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.GetStartedBookBorrowed,
+      set: [id: :event_source_id, member_name: :member_name]
+    )
+    |> removed_with(MyApp.Events.GetStartedBookReturned, [])
+  end
 end
 ```

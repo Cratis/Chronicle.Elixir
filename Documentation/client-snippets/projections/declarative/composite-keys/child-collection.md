@@ -2,13 +2,22 @@
 defmodule MyApp.Events.CompositeOrderCreatedForItems do
   use Cratis.Chronicle.Events.EventType, id: "composite-order-created-for-items"
 
-  defstruct [:customer_id, :order_number]
+  schema do
+    field :customer_id, :string
+    field :order_number, :string
+  end
 end
 
 defmodule MyApp.Events.CompositeItemAddedToOrder do
   use Cratis.Chronicle.Events.EventType, id: "composite-item-added-to-order"
 
-  defstruct [:customer_id, :order_number, :product_id, :variant, quantity: 0]
+  schema do
+    field :customer_id, :string
+    field :order_number, :string
+    field :product_id, :string
+    field :variant, :string
+    field :quantity, :integer
+  end
 end
 
 defmodule MyApp.ReadModels.CompositeItemKey do
@@ -20,10 +29,12 @@ defmodule MyApp.ReadModels.CompositeOrderItem do
 end
 
 defmodule MyApp.ReadModels.CompositeOrderWithItems do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [order_items: {:list, MyApp.ReadModels.CompositeOrderItem}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, order_items: []
+  schema do
+    field :id, :string
+    field :order_items, {:list, MyApp.ReadModels.CompositeOrderItem}
+  end
 end
 
 defmodule MyApp.Projections.CompositeOrderItemsProjection do
@@ -31,14 +42,20 @@ defmodule MyApp.Projections.CompositeOrderItemsProjection do
 
   alias MyApp.Events.{CompositeItemAddedToOrder, CompositeOrderCreatedForItems}
 
-  from CompositeOrderCreatedForItems,
-    key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
-
-  children :order_items, identified_by: :id do
-    from CompositeItemAddedToOrder,
-      parent_key: {:composite, [customer_id: :customer_id, order_number: :order_number]},
-      key: {:composite, [product_id: :product_id, variant: :variant]},
-      set: [product_id: :product_id, variant: :variant, quantity: :quantity]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CompositeOrderCreatedForItems,
+      key: {:composite, [customer_id: :customer_id, order_number: :order_number]}
+    )
+    |> children(:order_items, [identified_by: :id], fn order_items ->
+      order_items
+      |> from(CompositeItemAddedToOrder,
+        parent_key: {:composite, [customer_id: :customer_id, order_number: :order_number]},
+        key: {:composite, [product_id: :product_id, variant: :variant]},
+        set: [product_id: :product_id, variant: :variant, quantity: :quantity]
+      )
+    end)
   end
 end
 ```

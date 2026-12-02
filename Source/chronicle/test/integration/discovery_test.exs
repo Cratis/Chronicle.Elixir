@@ -11,25 +11,33 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
 
   defmodule OrderPlacedV1 do
     use Cratis.Chronicle.Events.EventType, id: "disco-order-placed", generation: 1
-    defstruct [:total]
+
+    schema do
+      field :total, :string, default: nil
+    end
   end
 
   # Same id and generation as OrderPlacedV1, with a field added — the struct changed shape
   # without a bumped generation.
   defmodule OrderPlacedV1Changed do
     use Cratis.Chronicle.Events.EventType, id: "disco-order-placed", generation: 1
-    defstruct [:total, :currency]
+
+    schema do
+      field :total, :string, default: nil
+      field :currency, :string, default: nil
+    end
   end
 
   defmodule TrackedEvent do
     use Cratis.Chronicle.Events.EventType, id: "disco-tracked-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule TrackedReactor do
     use Cratis.Chronicle.Reactors.Reactor, id: "disco-tracked-reactor"
-
-    @handles TrackedEvent
 
     @impl true
     def handle(%TrackedEvent{}, _context), do: :ok

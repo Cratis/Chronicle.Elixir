@@ -2,24 +2,28 @@
 defmodule MyApp.Events.ReleasingPiiSupportTicketOpened do
   use Cratis.Chronicle.Events.EventType, id: "releasing-pii-support-ticket-opened"
 
-  defstruct [:customer_id, :requester_name]
+  schema do
+    field :customer_id, :string
+    field :requester_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ReleasingPiiSupportTicket do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:id, :customer_id, :requester_name]
+  schema do
+    field :id, :string
+    field :customer_id, :string
+    field :requester_name, :string, pii: true
+  end
 
   subject :customer_id
-  pii :requester_name
 end
 
 defmodule MyApp.Reducers.ReleasingPiiSupportTicketReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: MyApp.ReadModels.ReleasingPiiSupportTicket
 
   alias MyApp.Events.ReleasingPiiSupportTicketOpened
-
-  @handles ReleasingPiiSupportTicketOpened
 
   @impl true
   def reduce(%ReleasingPiiSupportTicketOpened{} = event, _model, context) do

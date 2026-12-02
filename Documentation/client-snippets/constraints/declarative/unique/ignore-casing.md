@@ -4,6 +4,8 @@ defmodule MyApp.Events.ConstraintsUniqueCasingUserRegistered do
 
   unique :email, ignore_casing: true
 
-  defstruct email: ""
+  schema do
+    field :email, :string
+  end
 end
 ```

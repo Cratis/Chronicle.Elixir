@@ -2,19 +2,27 @@
 defmodule ReactorSideEffectsFanOutBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-fan-out-book-reserved"
 
-  defstruct [:member_id, :isbn]
+  schema do
+    field :member_id, :string
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsFanOutMemberActivityRecorded do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-fan-out-member-activity-recorded"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsFanOutStockDecreased do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-fan-out-stock-decreased"
 
-  defstruct [:isbn, :quantity]
+  schema do
+    field :isbn, :string
+    field :quantity, :string
+  end
 end
 
 defmodule ReactorSideEffectsFanOutReservationReactor do
@@ -24,8 +32,6 @@ defmodule ReactorSideEffectsFanOutReservationReactor do
   alias ReactorSideEffectsFanOutBookReserved
   alias ReactorSideEffectsFanOutMemberActivityRecorded
   alias ReactorSideEffectsFanOutStockDecreased
-
-  @handles ReactorSideEffectsFanOutBookReserved
 
   # A reservation ripples to two different event sources — the member gains
   # activity, and the book loses stock. Returning a list of

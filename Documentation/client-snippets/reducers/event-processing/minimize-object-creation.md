@@ -2,7 +2,9 @@
 defmodule EventProcessingMinimalMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-minimal-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingMinimalStats do
@@ -13,8 +15,6 @@ defmodule EventProcessingMinimalStatsReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: EventProcessingMinimalStats
 
   alias EventProcessingMinimalMetricRecorded
-
-  @handles EventProcessingMinimalMetricRecorded
 
   @impl true
   def reduce(%EventProcessingMinimalMetricRecorded{} = event, nil, _context) do

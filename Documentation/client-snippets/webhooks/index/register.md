@@ -2,7 +2,9 @@
 defmodule MyApp.Events.WebhooksIndexAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "webhooks-index-account-opened"
 
-  defstruct [:owner_name]
+  schema do
+    field :owner_name, :string
+  end
 end
 
 defmodule MyApp.WebhooksIndexRegister do

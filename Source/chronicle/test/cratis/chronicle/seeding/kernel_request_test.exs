@@ -8,12 +8,18 @@ defmodule Cratis.Chronicle.Seeding.KernelRequestTest do
 
   defmodule Opened do
     use Cratis.Chronicle.Events.EventType, id: "seed-opened", tags: ["seed"]
-    defstruct owner_name: ""
+
+    schema do
+      field :owner_name, :string
+    end
   end
 
   defmodule Deposited do
     use Cratis.Chronicle.Events.EventType, id: "seed-deposited"
-    defstruct amount: 0
+
+    schema do
+      field :amount, :integer
+    end
   end
 
   defp builder(extra \\ []) do

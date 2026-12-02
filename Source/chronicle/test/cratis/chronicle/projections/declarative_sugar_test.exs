@@ -8,36 +8,53 @@ defmodule Cratis.Chronicle.Projections.DeclarativeSugarTest do
 
   defmodule EntryAdded do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-entry-added"
-    defstruct entry_id: "", name: ""
+
+    schema do
+      field :entry_id, :string
+      field :name, :string
+    end
   end
 
   defmodule EntryArchivedElsewhere do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-entry-archived-elsewhere"
-    defstruct archived_entry_id: ""
+
+    schema do
+      field :archived_entry_id, :string
+    end
   end
 
   defmodule DiscountRemoved do
     use Cratis.Chronicle.Events.EventType, id: "declarative-sugar-discount-removed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LedgerReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct ledger_id: "", entries: [], discount_code: "discount"
+
+    schema do
+      field :ledger_id, :string
+      field :entries, {:list, :string}
+      field :discount_code, :string, default: "discount"
+    end
   end
 
   defmodule LedgerProjection do
     use Cratis.Chronicle.Projections.Projection, model: LedgerReadModel
 
-    children(:entries,
-      from: EntryAdded,
-      identified_by: :entry_id,
-      key: :entry_id,
-      set: [entry_id: :entry_id, name: :name]
-    )
-
-    removed_with_join(EntryArchivedElsewhere, key: :archived_entry_id)
-    clear_with(DiscountRemoved, [:discount_code])
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries,
+        from: EntryAdded,
+        identified_by: :entry_id,
+        key: :entry_id,
+        set: [entry_id: :entry_id, name: :name]
+      )
+      |> removed_with_join(EntryArchivedElsewhere, key: :archived_entry_id)
+      |> clear_with(DiscountRemoved, [:discount_code])
+    end
   end
 
   defp f(map, key), do: Map.fetch!(map, key)
@@ -71,7 +88,11 @@ defmodule Cratis.Chronicle.Projections.DeclarativeSugarTest do
         use Cratis.Chronicle.Projections.Projection,
           model: Cratis.Chronicle.Projections.DeclarativeSugarTest.LedgerReadModel
 
-        join(Cratis.Chronicle.Projections.DeclarativeSugarTest.EntryAdded, set: [name: :name])
+        @impl true
+        def define(projection) do
+          projection
+          |> join(Cratis.Chronicle.Projections.DeclarativeSugarTest.EntryAdded, set: [name: :name])
+        end
       end
       """)
     end

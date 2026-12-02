@@ -2,7 +2,8 @@
 defmodule MyApp.Events.ExplicitIdOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "explicit-id-order-placed"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Reactors.SendWelcomeEmail do
@@ -10,8 +11,6 @@ defmodule MyApp.Reactors.SendWelcomeEmail do
   use Cratis.Chronicle.Reactors.Reactor, id: "MyApp.Orders.SendWelcomeEmail"
 
   alias MyApp.Events.ExplicitIdOrderPlaced
-
-  @handles ExplicitIdOrderPlaced
 
   # Keep the existing event handlers unchanged.
   @impl true

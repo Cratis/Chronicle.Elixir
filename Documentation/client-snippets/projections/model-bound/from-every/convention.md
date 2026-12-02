@@ -2,25 +2,37 @@
 defmodule MyApp.Events.ProductRenamedForEveryConvention do
   use Cratis.Chronicle.Events.EventType, id: "product-renamed-for-every-convention"
 
-  defstruct name: "", version: 0
+  schema do
+    field :name, :string
+    field :version, :integer
+  end
 end
 
 defmodule MyApp.Events.ProductPriceChangedForEveryConvention do
   use Cratis.Chronicle.Events.EventType, id: "product-price-changed-for-every-convention"
 
-  defstruct price: 0.0, version: 0
+  schema do
+    field :price, :float
+    field :version, :integer
+  end
 end
 
 defmodule MyApp.ReadModels.ProductVersionFromEveryConvention do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, name: nil, price: 0.0, version: 0
+  schema do
+    field :id, :string
+    field :name, :string
+    field :price, :float
+    field :version, :integer
+  end
 
-  from MyApp.Events.ProductRenamedForEveryConvention,
-    set: [id: :event_source_id]
-
-  from MyApp.Events.ProductPriceChangedForEveryConvention
-
-  from_every set: [version: :version]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ProductRenamedForEveryConvention, set: [id: :event_source_id])
+    |> from(MyApp.Events.ProductPriceChangedForEveryConvention)
+    |> from_every(set: [version: :version])
+  end
 end
 ```

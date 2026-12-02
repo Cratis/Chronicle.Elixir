@@ -8,152 +8,351 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "projection-definition-test-some-event"
-    defstruct [:name, :balance]
+
+    schema do
+      field :name, :string, default: nil
+      field :balance, :string, default: nil
+    end
   end
 
   defmodule DefaultReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil, balance: 0
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+      field :balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule NoAutoMapReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil, balance: 0
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
-    no_auto_map()
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+      field :balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+      |> no_auto_map()
+    end
   end
 
   defmodule NoAutoMapFieldsReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil, balance: 0
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
-    no_auto_map([:balance])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+      field :balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+      |> no_auto_map([:balance])
+    end
   end
 
   defmodule NoAutoMapAccumulatedReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil, balance: 0
-    from(SomeEvent, set: [id: :event_source_id])
-    no_auto_map([:balance])
-    no_auto_map([:name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+      field :balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> no_auto_map([:balance])
+      |> no_auto_map([:name])
+    end
   end
 
   defmodule NotRewindableReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel, not_rewindable: true
-    defstruct id: nil, name: nil
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule CustomSequenceReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel, event_sequence: "inbox"
-    defstruct id: nil, name: nil
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule MultipleFromEveryReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil, occurred: nil
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(set: [name: :name])
-    from_every(set: [occurred: :occurred])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+      field :occurred, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(set: [name: :name])
+      |> from_every(set: [occurred: :occurred])
+    end
   end
 
   defmodule DictionaryIncrementReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, event_counts: %{}
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [event_counts: {:event_context, :type}])
+
+    schema do
+      field :id, :string, default: nil
+      field :event_counts, :map
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [event_counts: {:event_context, :type}])
+    end
   end
 
   defmodule DictionaryDecrementReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, event_stats: %{}
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(decrement: [event_stats: {:event_context, :type}])
+
+    schema do
+      field :id, :string, default: nil
+      field :event_stats, :map
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(decrement: [event_stats: {:event_context, :type}])
+    end
   end
 
   defmodule SimplIncrementReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, counter: 0
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [counter: 1])
+
+    schema do
+      field :id, :string, default: nil
+      field :counter, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [counter: 1])
+    end
   end
 
   defmodule SimpleDecrementReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, balance: 100
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(decrement: [balance: 1])
+
+    schema do
+      field :id, :string, default: nil
+      field :balance, :integer, default: 100
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(decrement: [balance: 1])
+    end
   end
 
   defmodule MixedDictionaryOperationsReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, increments: %{}, decrements: %{}, occurred: nil
-    from(SomeEvent, set: [id: :event_source_id])
-    from_every(increment: [increments: {:event_context, :type}])
-    from_every(decrement: [decrements: {:event_context, :type}])
-    from_every(set: [occurred: :occurred])
+
+    schema do
+      field :id, :string, default: nil
+      field :increments, :map
+      field :decrements, :map
+      field :occurred, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> from_every(increment: [increments: {:event_context, :type}])
+      |> from_every(decrement: [decrements: {:event_context, :type}])
+      |> from_every(set: [occurred: :occurred])
+    end
   end
 
   defmodule MultiWordEvent do
     use Cratis.Chronicle.Events.EventType, id: "projection-definition-test-multi-word-event"
-    defstruct owner_name: "", initial_balance: 0, name: "", account_id: ""
+
+    schema do
+      field :owner_name, :string
+      field :initial_balance, :integer
+      field :name, :string
+      field :account_id, :string
+    end
   end
 
   defmodule ExplicitMultiWordReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, owner: nil, balance: 0, on_loan: false, rate: 0.0
 
-    from(MultiWordEvent,
-      set: [id: :event_source_id, owner: :owner_name, on_loan: true, rate: 1.5],
-      add: [balance: :initial_balance]
-    )
+    schema do
+      field :id, :string, default: nil
+      field :owner, :string, default: nil
+      field :balance, :integer
+      field :on_loan, :boolean
+      field :rate, :float
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent,
+        set: [id: :event_source_id, owner: :owner_name, on_loan: true, rate: 1.5],
+        add: [balance: :initial_balance]
+      )
+    end
   end
 
   defmodule AutoMappedMultiWordReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, owner_name: nil, initial_balance: 0, name: nil
-    from(MultiWordEvent, set: [id: :event_source_id])
+
+    schema do
+      field :id, :string, default: nil
+      field :owner_name, :string, default: nil
+      field :initial_balance, :integer
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id])
+    end
   end
 
   defmodule AutoMapExclusionsReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, owner_name: nil, initial_balance: 0
-    from(MultiWordEvent, set: [id: :event_source_id, owner_name: "legacyOwner"])
-    no_auto_map([:initial_balance])
+
+    schema do
+      field :id, :string, default: nil
+      field :owner_name, :string, default: nil
+      field :initial_balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id, owner_name: "legacyOwner"])
+      |> no_auto_map([:initial_balance])
+    end
   end
 
   defmodule AutoMapDisabledReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, owner_name: nil
-    from(MultiWordEvent, set: [id: :event_source_id])
-    no_auto_map()
+
+    schema do
+      field :id, :string, default: nil
+      field :owner_name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, set: [id: :event_source_id])
+      |> no_auto_map()
+    end
   end
 
   defmodule MultiWordJoinReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, owner_name: nil
-    from(SomeEvent, set: [id: :event_source_id])
-    join(MultiWordEvent, on: :account_id, key: :account_id)
+
+    schema do
+      field :id, :string, default: nil
+      field :owner_name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> join(MultiWordEvent, on: :account_id, key: :account_id)
+    end
   end
 
   defmodule DepartmentRenamed do
     use Cratis.Chronicle.Events.EventType, id: "projection-definition-test-department-renamed"
-    defstruct display_name: "", department_id: ""
+
+    schema do
+      field :display_name, :string
+      field :department_id, :string
+    end
   end
 
   defmodule AggregateOnlyMultiWordReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct owner_name: nil, initial_balance: 0
-    from(MultiWordEvent, add: [initial_balance: :initial_balance])
+
+    schema do
+      field :owner_name, :string, default: nil
+      field :initial_balance, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(MultiWordEvent, add: [initial_balance: :initial_balance])
+    end
   end
 
   defmodule RedirectedJoinReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, display_name: nil, department_name: nil, department_id: nil
-    from(SomeEvent, set: [id: :event_source_id])
-    join(DepartmentRenamed, on: :department_id, set: [department_name: :display_name])
+
+    schema do
+      field :id, :string, default: nil
+      field :display_name, :string, default: nil
+      field :department_name, :string, default: nil
+      field :department_id, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id])
+      |> join(DepartmentRenamed, on: :department_id, set: [department_name: :display_name])
+    end
   end
 
   describe "auto map" do
@@ -340,9 +539,18 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       # Test that we can use other event context properties besides :type
       defmodule CorrelationKeyedReadModel do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct id: nil, correlation_stats: %{}
-        from(SomeEvent, set: [id: :event_source_id])
-        from_every(increment: [correlation_stats: {:event_context, :correlation_id}])
+
+        schema do
+          field :id, :string, default: nil
+          field :correlation_stats, :map
+        end
+
+        @impl true
+        def define(projection) do
+          projection
+          |> from(SomeEvent, set: [id: :event_source_id])
+          |> from_every(increment: [correlation_stats: {:event_context, :correlation_id}])
+        end
       end
 
       definition = Coordinator.build_projection_definition(CorrelationKeyedReadModel)

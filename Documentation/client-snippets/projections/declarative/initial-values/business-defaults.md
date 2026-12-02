@@ -2,28 +2,39 @@
 defmodule MyApp.Events.DecInitialValuesOrderSubmitted do
   use Cratis.Chronicle.Events.EventType, id: "dec-initial-values-order-submitted"
 
-  defstruct [:customer_name, :total_amount]
+  schema do
+    field :customer_name, :string
+    field :total_amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecInitialValuesOrderSummary do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct customer_name: "",
-            status: "Draft",
-            total_amount: 0,
-            submitted_at: ~U[1970-01-01 00:00:00Z],
-            notes: "No notes"
+  schema do
+    field :customer_name, :string
+    field :status, :string, default: "Draft"
+    field :total_amount, :integer
+    field :submitted_at, :datetime, default: ~U[1970-01-01 00:00:00Z]
+    field :notes, :string, default: "No notes"
+  end
 end
 
 defmodule MyApp.Projections.DecInitialValuesOrderSummaryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.DecInitialValuesOrderSummary
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.DecInitialValuesOrderSummary
 
   alias MyApp.Events.DecInitialValuesOrderSubmitted
 
-  from DecInitialValuesOrderSubmitted,
-    set: [
-      status: "$value(Submitted)",
-      submitted_at: :occurred
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecInitialValuesOrderSubmitted,
+      set: [
+        status: "$value(Submitted)",
+        submitted_at: :occurred
+      ]
+    )
+  end
 end
 ```

@@ -4,16 +4,20 @@ defmodule MyApp.ReadModels.DecRwjGroupMembership do
 end
 
 defmodule MyApp.ReadModels.DecRwjUserWithGroups do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [groups: {:list, MyApp.ReadModels.DecRwjGroupMembership}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct user_id: nil, groups: []
+  schema do
+    field :user_id, :string
+    field :groups, {:list, MyApp.ReadModels.DecRwjGroupMembership}
+  end
 end
 
 defmodule MyApp.ReadModels.DecRwjUserWithGroupsExplicitKey do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [groups: {:list, MyApp.ReadModels.DecRwjGroupMembership}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct user_id: nil, groups: []
+  schema do
+    field :user_id, :string
+    field :groups, {:list, MyApp.ReadModels.DecRwjGroupMembership}
+  end
 end
 ```

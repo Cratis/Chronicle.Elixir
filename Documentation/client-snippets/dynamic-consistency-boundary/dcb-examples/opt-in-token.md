@@ -2,13 +2,18 @@
 defmodule MyApp.Events.OptInSignUpInitiated do
   use Cratis.Chronicle.Events.EventType, id: "opt-in-sign-up-initiated"
 
-  defstruct [:email, :token_hash, :expires_at]
+  schema do
+    field :email, :string
+    field :token_hash, :string
+    field :expires_at, :string
+  end
 end
 
 defmodule MyApp.Events.OptInSignUpConfirmed do
   use Cratis.Chronicle.Events.EventType, id: "opt-in-sign-up-confirmed"
 
-  defstruct []
+  schema do
+  end
 end
 
 # Both events live on the sign-up's own event source. The token is checked against the sign-up
@@ -16,12 +21,21 @@ end
 defmodule MyApp.ReadModels.OptInPendingSignUp do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, token_hash: nil, expires_at: 0, confirmations: 0
+  schema do
+    field :id, :string
+    field :token_hash, :string
+    field :expires_at, :integer
+    field :confirmations, :integer
+  end
 
-  from MyApp.Events.OptInSignUpInitiated,
-    set: [id: :event_source_id, token_hash: :token_hash, expires_at: :expires_at]
-
-  from MyApp.Events.OptInSignUpConfirmed, count: :confirmations
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.OptInSignUpInitiated,
+      set: [id: :event_source_id, token_hash: :token_hash, expires_at: :expires_at]
+    )
+    |> from(MyApp.Events.OptInSignUpConfirmed, count: :confirmations)
+  end
 end
 
 defmodule MyApp.OptInConfirmSignUp do

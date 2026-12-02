@@ -2,19 +2,26 @@
 defmodule ReactorSideEffectsMultipleBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-multiple-book-reserved"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMultipleStockDecreased do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-multiple-stock-decreased"
 
-  defstruct [:isbn, :quantity]
+  schema do
+    field :isbn, :string
+    field :quantity, :string
+  end
 end
 
 defmodule ReactorSideEffectsMultipleStockLow do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-multiple-stock-low"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsMultipleInventoryReactor do
@@ -23,8 +30,6 @@ defmodule ReactorSideEffectsMultipleInventoryReactor do
   alias ReactorSideEffectsMultipleBookReserved
   alias ReactorSideEffectsMultipleStockDecreased
   alias ReactorSideEffectsMultipleStockLow
-
-  @handles ReactorSideEffectsMultipleBookReserved
 
   # Returning a list of bare event structs appends all of them, atomically,
   # to the triggering event's own event source id.

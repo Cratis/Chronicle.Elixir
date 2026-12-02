@@ -6,8 +6,15 @@ defmodule MyApp.ReadModels.IndexAutoMapMbAccountInfo do
 
   # `name` and `balance` are mapped automatically from the matching event
   # fields — no `set:` list needed.
-  defstruct [:name, balance: 0]
+  schema do
+    field :name, :string
+    field :balance, :integer
+  end
 
-  from IndexAutoMapAccountOpened
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexAutoMapAccountOpened)
+  end
 end
 ```

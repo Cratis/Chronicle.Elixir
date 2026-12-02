@@ -4,7 +4,9 @@ defmodule MyApp.Events.ConstraintsUniqueProjectCreated do
 
   unique :name, name: "ConstraintsUniqueProjectName"
 
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueProjectRemoved do
@@ -12,6 +14,7 @@ defmodule MyApp.Events.ConstraintsUniqueProjectRemoved do
 
   remove_constraint "ConstraintsUniqueProjectName"
 
-  defstruct []
+  schema do
+  end
 end
 ```

@@ -8,17 +8,25 @@ defmodule Cratis.Chronicle.Events.ConstraintTest do
 
   defmodule UserRegistered do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-user-registered"
-    defstruct email: ""
+
+    schema do
+      field :email, :string
+    end
   end
 
   defmodule UserEmailChanged do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-user-email-changed"
-    defstruct new_email: ""
+
+    schema do
+      field :new_email, :string
+    end
   end
 
   defmodule UserRemoved do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-user-removed"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule UniqueEmail do
@@ -33,12 +41,16 @@ defmodule Cratis.Chronicle.Events.ConstraintTest do
 
   defmodule LoanCheckedOut do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-loan-checked-out"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule LoanReturned do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-loan-returned"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule OneOpenLoan do
@@ -50,12 +62,16 @@ defmodule Cratis.Chronicle.Events.ConstraintTest do
 
   defmodule PersonAliasedTo do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-person-aliased-to"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule PersonErased do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-person-erased"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule PersonTerminalOutcome do
@@ -67,12 +83,18 @@ defmodule Cratis.Chronicle.Events.ConstraintTest do
 
   defmodule MappingVersionRegistered do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-mapping-version-registered"
-    defstruct version_id: ""
+
+    schema do
+      field :version_id, :string
+    end
   end
 
   defmodule MappingVersionRemoved do
     use Cratis.Chronicle.Events.EventType, id: "constraint-module-mapping-version-removed"
-    defstruct version_id: ""
+
+    schema do
+      field :version_id, :string
+    end
   end
 
   defmodule PerValueMappingVersion do

@@ -16,17 +16,26 @@ defmodule Cratis.Chronicle.Events.SubjectAndTagsTest do
       subject: :customer_id,
       tags: ["billing", :audit]
 
-    defstruct customer_id: %CustomerId{}, email: ""
+    schema do
+      field :customer_id, CustomerId, default: %CustomerId{}
+      field :email, :string
+    end
   end
 
   defmodule Plain do
     use Cratis.Chronicle.Events.EventType, id: "subject-plain"
-    defstruct customer_id: ""
+
+    schema do
+      field :customer_id, :string
+    end
   end
 
   defmodule Raw do
     use Cratis.Chronicle.Events.EventType, id: "subject-raw", subject: :who
-    defstruct who: ""
+
+    schema do
+      field :who, :string
+    end
   end
 
   test "resolves the declared subject, unwrapping concepts" do

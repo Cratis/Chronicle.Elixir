@@ -2,7 +2,10 @@
 defmodule MyApp.ReadModels.DesigningReadModelsCustomerDetail do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", name: ""
+  schema do
+    field :id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.DesigningReadModelsCustomerDetailService do

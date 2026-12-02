@@ -2,7 +2,11 @@
 defmodule MyApp.Events.MigrationsDotnetClientMultiGenPersonRegistered do
   use Cratis.Chronicle.Events.EventType, id: "dotnet-client-multi-gen-person-registered", generation: 3
 
-  defstruct [:email, :first_name, :last_name]
+  schema do
+    field :email, :string
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDotnetClientMultiGenPersonRegisteredV2 do
@@ -10,7 +14,10 @@ defmodule MyApp.Events.MigrationsDotnetClientMultiGenPersonRegisteredV2 do
     generation_for: MyApp.Events.MigrationsDotnetClientMultiGenPersonRegistered,
     generation: 2
 
-  defstruct [:email, :name]
+  schema do
+    field :email, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsDotnetClientMultiGenPersonRegisteredV1 do
@@ -18,7 +25,10 @@ defmodule MyApp.Events.MigrationsDotnetClientMultiGenPersonRegisteredV1 do
     generation_for: MyApp.Events.MigrationsDotnetClientMultiGenPersonRegistered,
     generation: 1
 
-  defstruct [:email_address, :name]
+  schema do
+    field :email_address, :string
+    field :name, :string
+  end
 end
 
 # Generation 1 -> 2: rename email_address to email

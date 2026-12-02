@@ -4,6 +4,7 @@ defmodule MyApp.Events.ConstraintsUniqueEventTypeProjectInitialized do
 
   unique_event_type()
 
-  defstruct []
+  schema do
+  end
 end
 ```

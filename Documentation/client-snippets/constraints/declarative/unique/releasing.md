@@ -4,7 +4,9 @@ defmodule MyApp.Events.ConstraintsUniqueOrderPlaced do
 
   unique :reference, name: "ConstraintsUniqueOrderReference"
 
-  defstruct reference: ""
+  schema do
+    field :reference, :string
+  end
 end
 
 defmodule MyApp.Events.ConstraintsUniqueOrderCancelled do
@@ -12,6 +14,7 @@ defmodule MyApp.Events.ConstraintsUniqueOrderCancelled do
 
   remove_constraint "ConstraintsUniqueOrderReference"
 
-  defstruct []
+  schema do
+  end
 end
 ```

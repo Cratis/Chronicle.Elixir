@@ -9,57 +9,79 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyDefinitionTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "composite-key-definition-test-some-event"
-    defstruct [:name, :account_id]
+
+    schema do
+      field :name, :string, default: nil
+      field :account_id, :string, default: nil
+    end
   end
 
   defmodule WeeklyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct count: 0
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           {"Year", {:event_context, "Occurred.Year"}},
-           {"Week", {:event_context, "Occurred.Week"}}
-         ]},
-      count: :count
-    )
+    schema do
+      field :count, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             {"Year", {:event_context, "Occurred.Year"}},
+             {"Week", {:event_context, "Occurred.Week"}}
+           ]},
+        count: :count
+      )
+    end
   end
 
   defmodule WeeklyProjection do
     use Cratis.Chronicle.Projections.Projection, model: WeeklyReadModel
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           {"Year", {:event_context, "Occurred.Year"}},
-           {"Week", {:event_context, "Occurred.Week"}}
-         ]},
-      count: :count
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             {"Year", {:event_context, "Occurred.Year"}},
+             {"Week", {:event_context, "Occurred.Week"}}
+           ]},
+        count: :count
+      )
+    end
   end
 
   defmodule MixedKeyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct count: 0
 
-    from(SomeEvent,
-      key:
-        {:composite,
-         [
-           account_id: :account_id,
-           month: {:event_context, "Occurred.Month"},
-           day: {:event_context, "Occurred.Day"},
-           source: :event_source_id,
-           occurred: :occurred,
-           name: "name",
-           category: 1,
-           active: true
-         ]},
-      count: :count
-    )
+    schema do
+      field :count, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key:
+          {:composite,
+           [
+             account_id: :account_id,
+             month: {:event_context, "Occurred.Month"},
+             day: {:event_context, "Occurred.Day"},
+             source: :event_source_id,
+             occurred: :occurred,
+             name: "name",
+             category: 1,
+             active: true
+           ]},
+        count: :count
+      )
+    end
   end
 
   test "a serialized model-bound weekly key matches the .NET composite-key spec" do

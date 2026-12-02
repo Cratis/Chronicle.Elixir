@@ -2,7 +2,10 @@
 defmodule MyApp.Events.TaggingUserLoggedIn do
   use Cratis.Chronicle.Events.EventType, id: "tagging-user-logged-in"
 
-  defstruct [:user_id, :logged_in_at]
+  schema do
+    field :user_id, :string
+    field :logged_in_at, :string
+  end
 end
 
 defmodule MyApp.TaggingUserLoginService do

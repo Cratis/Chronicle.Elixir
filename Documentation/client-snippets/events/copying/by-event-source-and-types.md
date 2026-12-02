@@ -2,13 +2,19 @@
 defmodule MyApp.Events.CopyPersonalDetailsRecorded do
   use Cratis.Chronicle.Events.EventType, id: "copy-personal-details-recorded"
 
-  defstruct [:name, :social_security_number]
+  schema do
+    field :name, :string
+    field :social_security_number, :string
+  end
 end
 
 defmodule MyApp.Events.CopyAddressChanged do
   use Cratis.Chronicle.Events.EventType, id: "copy-address-changed"
 
-  defstruct [:street, :city]
+  schema do
+    field :street, :string
+    field :city, :string
+  end
 end
 
 defmodule MyApp.CopyByEventSourceAndTypesService do

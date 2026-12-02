@@ -51,7 +51,7 @@ end
 ### Options for `use Cratis.Chronicle.EventStoreSubscriptions.Subscription`
 
 - `:source_event_store` — **required** name of the source event store to subscribe to
-- `:id` — optional stable identifier for the subscription. Defaults to the module name.
+- `:id` — optional stable identifier for the subscription. Derived from the full module path when omitted (`MyApp.Subscriptions.Orders` becomes `"my-app-subscriptions-orders"`); see `Cratis.Chronicle.Ids`.
 
 The `define/1` callback receives a `Cratis.Chronicle.EventStoreSubscriptions.DefinitionBuilder`.
 Return the builder after selecting event types.

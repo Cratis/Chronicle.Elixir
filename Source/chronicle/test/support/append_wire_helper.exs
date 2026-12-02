@@ -9,7 +9,10 @@ defmodule Cratis.Chronicle.AppendWireCase do
 
   defmodule Event do
     use Cratis.Chronicle.Events.EventType, id: "append-wire-event"
-    defstruct [:some_value]
+
+    schema do
+      field :some_value, :string, default: nil
+    end
   end
 
   defmodule Interceptor do

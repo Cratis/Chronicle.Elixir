@@ -17,17 +17,23 @@ defmodule ConsoleSample.Projections.EmployeeDetails do
     EmployeePromoted
   }
 
-  defstruct id: "",
-            first_name: "",
-            last_name: "",
-            title: "",
-            address: "",
-            city: "",
-            zip_code: "",
-            country: ""
+  schema do
+    field :id, :string
+    field :first_name, :string
+    field :last_name, :string
+    field :title, :string
+    field :address, :string
+    field :city, :string
+    field :zip_code, :string
+    field :country, :string
+  end
 
-  from EmployeeHired
-  from EmployeePromoted, set: [title: :new_title]
-  from EmployeeAddressSet
-  from EmployeeMoved
+  @impl true
+  def define(projection) do
+    projection
+    |> from(EmployeeHired)
+    |> from(EmployeePromoted, set: [title: :new_title])
+    |> from(EmployeeAddressSet)
+    |> from(EmployeeMoved)
+  end
 end

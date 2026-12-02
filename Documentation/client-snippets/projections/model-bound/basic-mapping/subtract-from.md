@@ -2,19 +2,25 @@
 defmodule MyApp.Events.BalanceAccountOpened do
   use Cratis.Chronicle.Events.EventType, id: "balance-account-opened-v1"
 
-  defstruct [:initial_balance]
+  schema do
+    field :initial_balance, :string
+  end
 end
 
 defmodule MyApp.Events.BalanceDepositMade do
   use Cratis.Chronicle.Events.EventType, id: "balance-deposit-made-v1"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.BalanceWithdrawalMade do
   use Cratis.Chronicle.Events.EventType, id: "balance-withdrawal-made-v1"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.BalanceAccount do
@@ -22,18 +28,22 @@ defmodule MyApp.ReadModels.BalanceAccount do
 
   alias MyApp.Events.{BalanceAccountOpened, BalanceDepositMade, BalanceWithdrawalMade}
 
-  defstruct [:id, balance: 0]
+  schema do
+    field :id, :string
+    field :balance, :integer
+  end
 
-  from BalanceAccountOpened,
-    set: [
-      id: :event_source_id,
-      balance: :initial_balance
-    ]
-
-  from BalanceDepositMade,
-    add: [balance: :amount]
-
-  from BalanceWithdrawalMade,
-    subtract: [balance: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(BalanceAccountOpened,
+      set: [
+        id: :event_source_id,
+        balance: :initial_balance
+      ]
+    )
+    |> from(BalanceDepositMade, add: [balance: :amount])
+    |> from(BalanceWithdrawalMade, subtract: [balance: :amount])
+  end
 end
 ```

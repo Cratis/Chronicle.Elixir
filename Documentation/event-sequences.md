@@ -146,7 +146,7 @@ Mirrors the C# and TypeScript clients' `GetNextSequenceNumber()`.
 Leaving `:event_source_type` and `:event_stream_type` out looks across every source and stream type. Version 3.5.0 narrowed an omitted value to `"Default"` and returned `{:ok, 0}` however many events were stored; upgrade to 3.5.1 or later.
 
 `get_tail_sequence_number_for_observer/2` scopes the tail lookup to only the event types a
-reactor or reducer module subscribes to (its `@handles` declarations), instead of every
+reactor or reducer module handles (the events its clauses match), instead of every
 event type. Mirrors the C# client's `GetTailSequenceNumberForObserver()`.
 
 ```elixir

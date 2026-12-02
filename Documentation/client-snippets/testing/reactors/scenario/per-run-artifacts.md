@@ -2,15 +2,15 @@
 defmodule MyApp.Events.TestingPerRunReactorEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-per-run-reactor-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingPerRunReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.TestingPerRunReactorEvent
-
-  @handles TestingPerRunReactorEvent
 
   @impl true
   def handle(%TestingPerRunReactorEvent{}, _context), do: :ok

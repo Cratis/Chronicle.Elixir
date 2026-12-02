@@ -2,13 +2,17 @@
 defmodule MyApp.Events.MbVariantIssueCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-issue-created-v1"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Events.MbVariantPullRequestCreated do
   use Cratis.Chronicle.Events.EventType, id: "mb-variant-pull-request-created-v1"
 
-  defstruct [:pull_request_url]
+  schema do
+    field :pull_request_url, :string
+  end
 end
 
 # Anchors the logical identity shared by every variant. It does not need to be a read model
@@ -22,13 +26,18 @@ defmodule MyApp.ReadModels.MbVariantBacklogItem do
   alias MyApp.Events.MbVariantIssueCreated
   alias MyApp.ReadModels.MbVariantWorkItem
 
-  defstruct [:id, :title]
+  schema do
+    field :id, :string
+    field :title, :string
+  end
 
-  variant_of MbVariantWorkItem, key: :id
-  enters_on MbVariantIssueCreated
-
-  from MbVariantIssueCreated,
-    set: [id: :event_source_id, title: :title]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantWorkItem, key: :id)
+    |> enters_on(MbVariantIssueCreated)
+    |> from(MbVariantIssueCreated, set: [id: :event_source_id, title: :title])
+  end
 end
 
 defmodule MyApp.ReadModels.MbVariantPullRequestItem do
@@ -37,12 +46,19 @@ defmodule MyApp.ReadModels.MbVariantPullRequestItem do
   alias MyApp.Events.MbVariantPullRequestCreated
   alias MyApp.ReadModels.MbVariantWorkItem
 
-  defstruct [:id, :pull_request_url]
+  schema do
+    field :id, :string
+    field :pull_request_url, :string
+  end
 
-  variant_of MbVariantWorkItem, key: :id
-  enters_on MbVariantPullRequestCreated
-
-  from MbVariantPullRequestCreated,
-    set: [id: :event_source_id, pull_request_url: :pull_request_url]
+  @impl true
+  def define(projection) do
+    projection
+    |> variant_of(MbVariantWorkItem, key: :id)
+    |> enters_on(MbVariantPullRequestCreated)
+    |> from(MbVariantPullRequestCreated,
+      set: [id: :event_source_id, pull_request_url: :pull_request_url]
+    )
+  end
 end
 ```

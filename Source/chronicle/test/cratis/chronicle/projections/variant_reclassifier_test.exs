@@ -11,22 +11,34 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule IssueCreated do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-issue-created"
-    defstruct [:title]
+
+    schema do
+      field :title, :string, default: nil
+    end
   end
 
   defmodule PullRequestCreated do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-pull-request-created"
-    defstruct [:pull_request_url]
+
+    schema do
+      field :pull_request_url, :string, default: nil
+    end
   end
 
   defmodule BuildCompleted do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-build-completed"
-    defstruct [:build_status]
+
+    schema do
+      field :build_status, :string, default: nil
+    end
   end
 
   defmodule TitleChanged do
     use Cratis.Chronicle.Events.EventType, id: "variant-reclassifier-test-title-changed"
-    defstruct [:title]
+
+    schema do
+      field :title, :string, default: nil
+    end
   end
 
   # Anchors the logical identity shared by every variant below. Never itself a read model.
@@ -35,41 +47,77 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule BacklogItem do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
 
-    variant_of(WorkItem, key: :id)
-    enters_on(IssueCreated)
-    from(IssueCreated, set: [id: :event_source_id, title: :title])
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> variant_of(WorkItem, key: :id)
+      |> enters_on(IssueCreated)
+      |> from(IssueCreated, set: [id: :event_source_id, title: :title])
+    end
   end
 
   defmodule PullRequestItem do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil, pull_request_url: nil, build_status: nil
 
-    variant_of(WorkItem, key: :id)
-    enters_on(PullRequestCreated)
-    from(PullRequestCreated, set: [id: :event_source_id, pull_request_url: :pull_request_url])
-    from(BuildCompleted, set: [build_status: :build_status])
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+      field :pull_request_url, :string, default: nil
+      field :build_status, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> variant_of(WorkItem, key: :id)
+      |> enters_on(PullRequestCreated)
+      |> from(PullRequestCreated,
+        set: [id: :event_source_id, pull_request_url: :pull_request_url]
+      )
+      |> from(BuildCompleted, set: [build_status: :build_status])
+    end
   end
 
   defmodule UndeclaredVariant do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
 
-    variant_of(WorkItem, key: :id)
-    from(IssueCreated, set: [id: :event_source_id, title: :title])
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> variant_of(WorkItem, key: :id)
+      |> from(IssueCreated, set: [id: :event_source_id, title: :title])
+    end
   end
 
   defmodule TitleHandler do
     use Cratis.Chronicle.Projections.GlobalHandler, identity: WorkItem
 
-    from(TitleChanged, set: [title: :title])
+    @impl true
+    def define(handler) do
+      handler
+      |> from(TitleChanged, set: [title: :title])
+    end
   end
 
   defmodule MismatchedHandler do
     use Cratis.Chronicle.Projections.GlobalHandler, identity: WorkItem
 
-    from(TitleChanged, set: [unrelated_property: :title])
+    @impl true
+    def define(handler) do
+      handler
+      |> from(TitleChanged, set: [unrelated_property: :title])
+    end
   end
 
   # Declarative equivalent of BacklogItem/PullRequestItem - the read model is a pure struct and
@@ -79,33 +127,48 @@ defmodule Cratis.Chronicle.Projections.VariantReclassifierTest do
 
   defmodule DecBacklogItemModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, title: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :title, :string, default: nil
+    end
   end
 
   defmodule DecBacklogItemProjection do
     use Cratis.Chronicle.Projections.Projection, model: DecBacklogItemModel
 
-    variant_of(DecWorkItem, key: :id)
-    enters_on(IssueCreated)
-    from(IssueCreated, set: [id: :event_source_id, title: :title])
+    @impl true
+    def define(projection) do
+      projection
+      |> variant_of(DecWorkItem, key: :id)
+      |> enters_on(IssueCreated)
+      |> from(IssueCreated, set: [id: :event_source_id, title: :title])
+    end
   end
 
   defmodule DecPullRequestItemModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, pull_request_url: nil, build_status: nil
+
+    schema do
+      field :id, :string, default: nil
+      field :pull_request_url, :string, default: nil
+      field :build_status, :string, default: nil
+    end
   end
 
   defmodule DecPullRequestItemProjection do
     use Cratis.Chronicle.Projections.Projection, model: DecPullRequestItemModel
 
-    variant_of(DecWorkItem, key: :id)
-    enters_on(PullRequestCreated)
-
-    from(PullRequestCreated,
-      set: [id: :event_source_id, pull_request_url: :pull_request_url]
-    )
-
-    from(BuildCompleted, set: [build_status: :build_status])
+    @impl true
+    def define(projection) do
+      projection
+      |> variant_of(DecWorkItem, key: :id)
+      |> enters_on(PullRequestCreated)
+      |> from(PullRequestCreated,
+        set: [id: :event_source_id, pull_request_url: :pull_request_url]
+      )
+      |> from(BuildCompleted, set: [build_status: :build_status])
+    end
   end
 
   defp entry_for(module) do

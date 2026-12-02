@@ -2,7 +2,10 @@
 defmodule MyApp.ReadModels.MaterializedPaginationOrder do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct customer_name: "", total: 0.0
+  schema do
+    field :customer_name, :string
+    field :total, :float
+  end
 end
 
 defmodule MyApp.MaterializedPaginationAccessingApi do

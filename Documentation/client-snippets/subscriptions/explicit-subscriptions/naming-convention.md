@@ -2,7 +2,10 @@
 defmodule MyApp.Events.SubscriptionsExplicitStockAdjusted do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-explicit-stock-adjusted"
 
-  defstruct [:item_id, :delta]
+  schema do
+    field :item_id, :string
+    field :delta, :string
+  end
 end
 
 defmodule MyApp.SubscriptionsExplicitNamingConvention do

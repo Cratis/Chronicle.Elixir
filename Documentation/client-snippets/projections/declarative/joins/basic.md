@@ -9,13 +9,16 @@ defmodule MyApp.Projections.DecJoinsUserProjection do
     DecJoinsGroupRenamed
   }
 
-  from DecJoinsUserCreated
-
-  from DecJoinsUserAssignedToGroup,
-    key: :user_id,
-    set: [group_id: :event_source_id]
-
-  join DecJoinsGroupCreated, on: :group_id
-  join DecJoinsGroupRenamed, on: :group_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecJoinsUserCreated)
+    |> from(DecJoinsUserAssignedToGroup,
+      key: :user_id,
+      set: [group_id: :event_source_id]
+    )
+    |> join(DecJoinsGroupCreated, on: :group_id)
+    |> join(DecJoinsGroupRenamed, on: :group_id)
+  end
 end
 ```

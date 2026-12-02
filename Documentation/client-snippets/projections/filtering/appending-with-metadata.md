@@ -2,7 +2,10 @@
 defmodule MyApp.Events.FilteringMetadataOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "filtering-metadata-order-placed"
 
-  defstruct [:customer_id, :total_amount]
+  schema do
+    field :customer_id, :string
+    field :total_amount, :string
+  end
 end
 
 defmodule MyApp.FilteringAppendService do

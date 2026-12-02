@@ -2,7 +2,10 @@
 defmodule MyApp.ReadModels.WatchingBasicOrder do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", status: ""
+  schema do
+    field :id, :string
+    field :status, :string
+  end
 end
 
 defmodule MyApp.WatchingReadModelsBasicMonitor do

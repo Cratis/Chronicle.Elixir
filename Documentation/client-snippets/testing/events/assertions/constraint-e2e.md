@@ -8,7 +8,9 @@ defmodule MyApp.Events.TestingAssertionsAuthorRegisteredWithEmail do
 
   unique(:email, name: "TestingAssertionsUniqueAuthorEmail")
 
-  defstruct email: %MyApp.Concepts.TestingAssertionsEmail{}
+  schema do
+    field :email, MyApp.Concepts.TestingAssertionsEmail, default: %MyApp.Concepts.TestingAssertionsEmail{}
+  end
 end
 
 defmodule MyApp.TestingAssertionsConstraintE2eTest do

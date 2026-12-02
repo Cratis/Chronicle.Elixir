@@ -2,19 +2,26 @@
 defmodule MyApp.Events.EvtSeedingMixedTypesUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-mixed-types-user-registered"
 
-  defstruct [:email, :display_name]
+  schema do
+    field :email, :string
+    field :display_name, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingMixedTypesEmailVerified do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-mixed-types-email-verified"
 
-  defstruct [:email]
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule MyApp.Events.EvtSeedingMixedTypesProfileUpdated do
   use Cratis.Chronicle.Events.EventType, id: "evt-seeding-mixed-types-profile-updated"
 
-  defstruct [:display_name]
+  schema do
+    field :display_name, :string
+  end
 end
 
 defmodule MyApp.Seeders.EvtSeedingMixedTypesSeeding do

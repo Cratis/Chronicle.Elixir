@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingScenarioReopeningBooksReopened do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-reopening-books-reopened"
 
-  defstruct [:period]
+  schema do
+    field :period, :string
+  end
 end
 
 defmodule MyApp.Events.TestingScenarioReopeningBooksClosed do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-reopening-books-closed"
 
-  defstruct [:period]
+  schema do
+    field :period, :string
+  end
 
   closes_stream event_stream_id_from: :period,
                 dimensions: [:event_source_id],
@@ -18,7 +22,9 @@ end
 defmodule MyApp.Events.TestingScenarioReopeningEntryPosted do
   use Cratis.Chronicle.Events.EventType, id: "testing-scenario-reopening-entry-posted"
 
-  defstruct [:description]
+  schema do
+    field :description, :string
+  end
 end
 
 # The in-memory kernel does not model closing events, so this spec needs a real kernel.

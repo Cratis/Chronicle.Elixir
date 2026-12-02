@@ -4,8 +4,6 @@ defmodule MyApp.Reactors.NamedOrderNotificationsReactor do
 
   alias MyApp.Events.ReactorOrderPlaced
 
-  @handles ReactorOrderPlaced
-
   @impl true
   def handle(%ReactorOrderPlaced{}, _context), do: :ok
 end

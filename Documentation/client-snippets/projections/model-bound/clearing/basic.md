@@ -2,22 +2,31 @@
 defmodule MyApp.Events.MbClearingProjectNoted do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-project-noted"
 
-  defstruct [:note]
+  schema do
+    field :note, :string
+  end
 end
 
 defmodule MyApp.Events.MbClearingProjectNoteCleared do
   use Cratis.Chronicle.Events.EventType, id: "mb-clearing-project-note-cleared"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.MbClearingProject do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct project_id: nil, note: nil
+  schema do
+    field :project_id, :string
+    field :note, :string
+  end
 
-  from MyApp.Events.MbClearingProjectNoted, set: [note: :note]
-
-  clear_with MyApp.Events.MbClearingProjectNoteCleared, [:note]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MbClearingProjectNoted, set: [note: :note])
+    |> clear_with(MyApp.Events.MbClearingProjectNoteCleared, [:note])
+  end
 end
 ```

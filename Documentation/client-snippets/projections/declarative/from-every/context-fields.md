@@ -2,26 +2,38 @@
 defmodule MyApp.Events.AccountTouchedDeclarativeEvery do
   use Cratis.Chronicle.Events.EventType, id: "account-touched-declarative-every-v1"
 
-  defstruct [:reason]
+  schema do
+    field :reason, :string
+  end
 end
 
 defmodule MyApp.ReadModels.AccountAuditDeclarativeEvery do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:last_updated, :last_event_sequence, :last_correlation_id]
+  schema do
+    field :last_updated, :string
+    field :last_event_sequence, :string
+    field :last_correlation_id, :string
+  end
 end
 
 defmodule MyApp.Projections.AccountAuditDeclarativeEveryProjection do
-  use Cratis.Chronicle.Projections.Projection, model: MyApp.ReadModels.AccountAuditDeclarativeEvery
+  use Cratis.Chronicle.Projections.Projection,
+    model: MyApp.ReadModels.AccountAuditDeclarativeEvery
 
   alias MyApp.Events.AccountTouchedDeclarativeEvery
 
-  from AccountTouchedDeclarativeEvery
-
-  from_every set: [
-    last_updated: :occurred,
-    last_event_sequence: "$context.sequenceNumber",
-    last_correlation_id: "$context.correlationId"
-  ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AccountTouchedDeclarativeEvery)
+    |> from_every(
+      set: [
+        last_updated: :occurred,
+        last_event_sequence: "$context.sequenceNumber",
+        last_correlation_id: "$context.correlationId"
+      ]
+    )
+  end
 end
 ```

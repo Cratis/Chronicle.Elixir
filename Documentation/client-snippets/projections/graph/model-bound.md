@@ -1,27 +1,41 @@
 ```elixir
 defmodule MyApp.Events.PersonRegistered do
   use Cratis.Chronicle.Events.EventType, id: "graph-person-registered"
-  defstruct person_id: "", name: ""
+  schema do
+    field :person_id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.PersonRemoved do
   use Cratis.Chronicle.Events.EventType, id: "graph-person-removed"
-  defstruct person_id: ""
+  schema do
+    field :person_id, :string
+  end
 end
 
 defmodule MyApp.Events.GroupCreated do
   use Cratis.Chronicle.Events.EventType, id: "graph-group-created"
-  defstruct group_id: "", name: ""
+  schema do
+    field :group_id, :string
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.MemberAdded do
   use Cratis.Chronicle.Events.EventType, id: "graph-member-added"
-  defstruct person_id: "", group_id: ""
+  schema do
+    field :person_id, :string
+    field :group_id, :string
+  end
 end
 
 defmodule MyApp.Events.MemberRemoved do
   use Cratis.Chronicle.Events.EventType, id: "graph-member-removed"
-  defstruct person_id: "", group_id: ""
+  schema do
+    field :person_id, :string
+    field :group_id, :string
+  end
 end
 
 defmodule MyApp.Graphs.Person do

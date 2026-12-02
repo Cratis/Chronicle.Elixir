@@ -2,7 +2,8 @@
 defmodule MyApp.Events.ConstraintsModelBoundUniqueSeveralInvitationAccepted do
   use Cratis.Chronicle.Events.EventType, id: "constraints-model-bound-unique-several-invitation-accepted"
 
-  defstruct []
+  schema do
+  end
 
   remove_constraint("UniqueInvitedEmail")
 end
@@ -10,7 +11,8 @@ end
 defmodule MyApp.Events.ConstraintsModelBoundUniqueSeveralInvitationRevoked do
   use Cratis.Chronicle.Events.EventType, id: "constraints-model-bound-unique-several-invitation-revoked"
 
-  defstruct []
+  schema do
+  end
 
   remove_constraint("UniqueInvitedEmail")
 end
@@ -18,7 +20,8 @@ end
 defmodule MyApp.Events.ConstraintsModelBoundUniqueSeveralInvitationExpired do
   use Cratis.Chronicle.Events.EventType, id: "constraints-model-bound-unique-several-invitation-expired"
 
-  defstruct []
+  schema do
+  end
 
   remove_constraint("UniqueInvitedEmail")
 end

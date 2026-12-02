@@ -2,17 +2,20 @@
 # Property-level: requires repeating pii/1,2 on every event.
 defmodule MyApp.Compliance.PiiWithConcepts.EmployeeRegisteredComparison do
   use Cratis.Chronicle.Events.EventType, id: "pii-with-concepts-employee-registered-comparison"
-  defstruct [:name, :department]
+  schema do
+    field :name, :string, pii: true
+    field :department, :string
+  end
 
-  pii(:name)
 end
 
 defmodule MyApp.Compliance.PiiWithConcepts.EmployeeNameChangedComparison do
   use Cratis.Chronicle.Events.EventType, id: "pii-with-concepts-employee-name-changed-comparison"
-  defstruct [:new_name]
+  schema do
+    field :new_name, :string, pii: true
+  end
 
   # Easy to forget — a plaintext value would be written with no warning.
-  pii(:new_name)
 end
 
 # Concept-level: declare once, apply everywhere automatically.
@@ -24,13 +27,18 @@ end
 defmodule MyApp.Compliance.PiiWithConcepts.EmployeeRegisteredComparisonGood do
   use Cratis.Chronicle.Events.EventType, id: "pii-with-concepts-employee-registered-comparison-good"
 
-  defstruct name: %MyApp.Compliance.PiiWithConcepts.PersonNameComparison{}, department: ""
+  schema do
+    field :name, MyApp.Compliance.PiiWithConcepts.PersonNameComparison, default: %MyApp.Compliance.PiiWithConcepts.PersonNameComparison{}
+    field :department, :string
+  end
 end
 
 defmodule MyApp.Compliance.PiiWithConcepts.EmployeeNameChangedComparisonGood do
   use Cratis.Chronicle.Events.EventType, id: "pii-with-concepts-employee-name-changed-comparison-good"
 
   # Also encrypted — no extra annotation needed.
-  defstruct new_name: %MyApp.Compliance.PiiWithConcepts.PersonNameComparison{}
+  schema do
+    field :new_name, MyApp.Compliance.PiiWithConcepts.PersonNameComparison, default: %MyApp.Compliance.PiiWithConcepts.PersonNameComparison{}
+  end
 end
 ```

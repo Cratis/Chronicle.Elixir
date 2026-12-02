@@ -2,7 +2,10 @@
 defmodule MyApp.Events.EventsIndexEmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "events-index-employee-registered"
 
-  defstruct [:first_name, :last_name]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+  end
 end
 
 defmodule MyApp.EventsIndexEmployeesService do

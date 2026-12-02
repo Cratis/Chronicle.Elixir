@@ -18,7 +18,9 @@ end
 defmodule MyApp.Compliance.PiiWithConcepts.SurrogateEmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "pii-with-concepts-surrogate-employee-registered"
 
-  defstruct national_id: %MyApp.Compliance.PiiWithConcepts.SurrogateNationalId{},
-            name: %MyApp.Compliance.PiiWithConcepts.SurrogatePersonName{}
+  schema do
+    field :national_id, MyApp.Compliance.PiiWithConcepts.SurrogateNationalId, default: %MyApp.Compliance.PiiWithConcepts.SurrogateNationalId{}
+    field :name, MyApp.Compliance.PiiWithConcepts.SurrogatePersonName, default: %MyApp.Compliance.PiiWithConcepts.SurrogatePersonName{}
+  end
 end
 ```

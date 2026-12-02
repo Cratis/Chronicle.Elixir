@@ -8,69 +8,126 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule Booked do
     use Cratis.Chronicle.Events.EventType, id: "drt-booked"
-    defstruct []
+
+    schema do
+    end
   end
 
   defmodule Joiner do
     use Cratis.Chronicle.Events.EventType, id: "drt-joiner"
-    defstruct matching_id: ""
+
+    schema do
+      field :matching_id, :string
+    end
   end
 
   defmodule PlainSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtPlainSeat"
-    defstruct id: "", booked: false
-    from(Booked, set: [id: :event_source_id, booked: true])
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id, booked: true])
+    end
   end
 
   defmodule JoinedSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtJoinedSeat"
-    defstruct id: "", joined: false
-    from(Booked, set: [id: :event_source_id])
-    join(Joiner, on: "matchingId", set: [joined: true])
+
+    schema do
+      field :id, :string
+      field :joined, :boolean
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> join(Joiner, on: "matchingId", set: [joined: true])
+    end
   end
 
   defmodule RemovedWithJoinSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtRemovedWithJoinSeat"
-    defstruct id: ""
-    from(Booked, set: [id: :event_source_id])
-    removed_with_join(Joiner, key: :matching_id)
+
+    schema do
+      field :id, :string
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> removed_with_join(Joiner, key: :matching_id)
+    end
   end
 
   defmodule ChildSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtChildSeat"
-    defstruct id: "", items: []
 
-    from(Booked, set: [id: :event_source_id])
+    schema do
+      field :id, :string
+      field :items, {:list, :string}
+    end
 
-    children(:items, from: Joiner, identified_by: :matching_id)
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> children(:items, from: Joiner, identified_by: :matching_id)
+    end
   end
 
   defmodule OpenEndedSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtOpenEndedSeat"
-    defstruct id: "", last_activity: nil
-    from(Booked, set: [id: :event_source_id])
-    from_every(set: [last_activity: :occurred])
+
+    schema do
+      field :id, :string
+      field :last_activity, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked, set: [id: :event_source_id])
+      |> from_every(set: [last_activity: :occurred])
+    end
   end
 
   defmodule CompositeKeySeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtCompositeKeySeat"
-    defstruct id: "", booked: false
 
-    from(Booked,
-      key: {:composite, [{"Id", :event_source_id}]},
-      set: [booked: true]
-    )
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(Booked,
+        key: {:composite, [{"Id", :event_source_id}]},
+        set: [booked: true]
+      )
+    end
   end
 
   defmodule ActiveReducerSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtActiveReducerSeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
   end
 
   defmodule ActiveReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: ActiveReducerSeat
-
-    @handles Booked
 
     @impl true
     def reduce(%Booked{}, model, _context), do: model
@@ -78,13 +135,15 @@ defmodule Cratis.Chronicle.ReadModels.DecisionReadsTest do
 
   defmodule PassiveReducerSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drtPassiveReducerSeat"
-    defstruct id: "", booked: false
+
+    schema do
+      field :id, :string
+      field :booked, :boolean
+    end
   end
 
   defmodule PassiveReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducerSeat, active: false
-
-    @handles Booked
 
     @impl true
     def reduce(%Booked{}, model, _context), do: model

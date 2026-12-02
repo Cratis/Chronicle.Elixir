@@ -2,7 +2,10 @@
 defmodule MyApp.ReadModels.ScenariosQueryPagedBook do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct title: "", on_loan: false
+  schema do
+    field :title, :string
+    field :on_loan, :boolean
+  end
 end
 
 defmodule MyApp.ScenariosQueryBookPageService do

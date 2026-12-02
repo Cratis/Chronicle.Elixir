@@ -2,13 +2,17 @@
 defmodule MyApp.Events.ConcurrencyMoneyWithdrawnForTransfer do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-money-withdrawn-for-transfer"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.ConcurrencyMoneyDepositedForTransfer do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-money-deposited-for-transfer"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ConcurrencyTransferService do

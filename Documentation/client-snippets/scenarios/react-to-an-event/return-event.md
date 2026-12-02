@@ -2,13 +2,18 @@
 defmodule MyApp.Events.ScenariosReactReturnBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "scenarios-react-return-book-reserved"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.Events.ScenariosReactReturnStockDecreased do
   use Cratis.Chronicle.Events.EventType, id: "scenarios-react-return-stock-decreased"
 
-  defstruct [:isbn, :quantity]
+  schema do
+    field :isbn, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.Reactors.ScenariosReactReturnStockKeeping do
@@ -17,8 +22,6 @@ defmodule MyApp.Reactors.ScenariosReactReturnStockKeeping do
     once_only: [MyApp.Events.ScenariosReactReturnBookReserved]
 
   alias MyApp.Events.{ScenariosReactReturnBookReserved, ScenariosReactReturnStockDecreased}
-
-  @handles ScenariosReactReturnBookReserved
 
   # The returned event is appended to the same event source as a side effect.
   @impl true

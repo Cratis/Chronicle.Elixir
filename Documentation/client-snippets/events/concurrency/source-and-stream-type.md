@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ConcurrencyAccountSettingsUpdated do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-account-settings-updated"
 
-  defstruct [:settings]
+  schema do
+    field :settings, :string
+  end
 end
 
 defmodule MyApp.ConcurrencyAccountManagementService do

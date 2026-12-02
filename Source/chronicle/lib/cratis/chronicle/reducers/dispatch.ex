@@ -415,7 +415,12 @@ defmodule Cratis.Chronicle.Reducers.Dispatch do
 
                   {:ok,
                    Cratis.Chronicle.Middleware.run(middleware, event, ctx, fn event, ctx ->
-                     state.module.reduce(event, model, ctx)
+                     Cratis.Chronicle.Reducers.Reducer.apply_event(
+                       state.module,
+                       event,
+                       model,
+                       ctx
+                     )
                    end)}
                 rescue
                   e -> {:error, e}

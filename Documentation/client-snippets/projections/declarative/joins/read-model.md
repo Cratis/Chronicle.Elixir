@@ -2,6 +2,12 @@
 defmodule MyApp.ReadModels.DecJoinsUser do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:name, :email, :group_id, :group_name, :group_description]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :group_id, :string
+    field :group_name, :string
+    field :group_description, :string
+  end
 end
 ```

@@ -9,13 +9,14 @@ defmodule Cratis.Chronicle.Reactors.ConcurrentPartitionsTest do
 
   defmodule Started do
     use Cratis.Chronicle.Events.EventType, id: "concurrent-partitions-started"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule BlockingReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles Started
 
     @impl true
     def handle(%Started{value: value}, context) do

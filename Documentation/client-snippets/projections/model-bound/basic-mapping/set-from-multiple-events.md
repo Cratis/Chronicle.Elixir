@@ -2,13 +2,17 @@
 defmodule MyApp.Events.AccountOpenedForRename do
   use Cratis.Chronicle.Events.EventType, id: "account-opened-for-rename-v1"
 
-  defstruct [:account_name]
+  schema do
+    field :account_name, :string
+  end
 end
 
 defmodule MyApp.Events.AccountRenamedForRename do
   use Cratis.Chronicle.Events.EventType, id: "account-renamed-for-rename-v1"
 
-  defstruct [:new_name]
+  schema do
+    field :new_name, :string
+  end
 end
 
 defmodule MyApp.ReadModels.RenameableAccount do
@@ -16,15 +20,21 @@ defmodule MyApp.ReadModels.RenameableAccount do
 
   alias MyApp.Events.{AccountOpenedForRename, AccountRenamedForRename}
 
-  defstruct [:id, :name]
+  schema do
+    field :id, :string
+    field :name, :string
+  end
 
-  from AccountOpenedForRename,
-    set: [
-      id: :event_source_id,
-      name: :account_name
-    ]
-
-  from AccountRenamedForRename,
-    set: [name: :new_name]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(AccountOpenedForRename,
+      set: [
+        id: :event_source_id,
+        name: :account_name
+      ]
+    )
+    |> from(AccountRenamedForRename, set: [name: :new_name])
+  end
 end
 ```

@@ -21,17 +21,18 @@ defmodule Cratis.Chronicle.SerializationTest do
 
   defmodule Recorded do
     use Cratis.Chronicle.Events.EventType,
-      id: "serialization-recorded",
-      types: [entries: {:list, Entry}, address: Address, labels: :map]
+      id: "serialization-recorded"
 
-    defstruct title: %Title{},
-              series_name: "",
-              parameters: %{},
-              labels: %{},
-              entries: [],
-              address: nil,
-              recorded_at: ~U[2000-01-01 00:00:00Z],
-              quantity: 0
+    schema do
+      field :title, Title, default: %Title{}
+      field :series_name, :string
+      field :parameters, :map
+      field :labels, :map
+      field :entries, {:list, Entry}
+      field :address, Address
+      field :recorded_at, :datetime, default: ~U[2000-01-01 00:00:00Z]
+      field :quantity, :integer
+    end
   end
 
   defp sample do

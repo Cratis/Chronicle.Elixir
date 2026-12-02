@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingCollectionScopeItemRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-scope-item-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingCollectionScopeTest do

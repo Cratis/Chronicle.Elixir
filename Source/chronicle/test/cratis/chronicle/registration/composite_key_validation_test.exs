@@ -8,26 +8,40 @@ defmodule Cratis.Chronicle.Registration.CompositeKeyValidationTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "composite-key-validation-test-some-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule InvalidKeyReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct count: 0
 
-    from(SomeEvent,
-      key: {:composite, [week: {:event_context, :occurred}]},
-      count: :count
-    )
+    schema do
+      field :count, :integer
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key: {:composite, [week: {:event_context, :occurred}]},
+        count: :count
+      )
+    end
   end
 
   defmodule InvalidKeyProjection do
     use Cratis.Chronicle.Projections.Projection, model: InvalidKeyReadModel
 
-    from(SomeEvent,
-      key: {:composite, [week: {:event_context, "Occurred.Week1"}]},
-      count: :count
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent,
+        key: {:composite, [week: {:event_context, "Occurred.Week1"}]},
+        count: :count
+      )
+    end
   end
 
   test "atom event-context key paths raise a clear argument error" do

@@ -15,7 +15,10 @@ defmodule Cratis.Chronicle.Integration.DecisionReadsTest do
 
   defmodule SeatBooked do
     use Cratis.Chronicle.Events.EventType, id: "dr-seat-booked"
-    defstruct by: ""
+
+    schema do
+      field :by, :string
+    end
   end
 
   # A unique-seat-booking model: a decision read on it guards "is this seat still free" the way
@@ -23,36 +26,54 @@ defmodule Cratis.Chronicle.Integration.DecisionReadsTest do
   defmodule Seat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drSeat"
 
-    defstruct id: "", booked_by: ""
+    schema do
+      field :id, :string
+      field :booked_by, :string
+    end
 
-    from(SeatBooked, set: [id: :event_source_id, booked_by: :by])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SeatBooked, set: [id: :event_source_id, booked_by: :by])
+    end
   end
 
   # Refused: `join/2` means a match can come from outside the guarded event source.
   defmodule JoinSource do
     use Cratis.Chronicle.Events.EventType, id: "dr-join-source"
-    defstruct matching_id: ""
+
+    schema do
+      field :matching_id, :string
+    end
   end
 
   defmodule Joined do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drJoined"
 
-    defstruct id: "", matching_id: ""
+    schema do
+      field :id, :string
+      field :matching_id, :string
+    end
 
-    from(SeatBooked, set: [id: :event_source_id])
-    join(JoinSource, on: "matchingId", set: [matching_id: :matching_id])
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SeatBooked, set: [id: :event_source_id])
+      |> join(JoinSource, on: "matchingId", set: [matching_id: :matching_id])
+    end
   end
 
   defmodule WithdrawalsSeat do
     use Cratis.Chronicle.ReadModels.ReadModel, id: "drWithdrawalsSeat"
 
-    defstruct id: "", booked_by: ""
+    schema do
+      field :id, :string
+      field :booked_by, :string
+    end
   end
 
   defmodule PassiveSeatReducer do
     use Cratis.Chronicle.Reducers.Reducer, model: WithdrawalsSeat, active: false
-
-    @handles SeatBooked
 
     @impl true
     def reduce(%SeatBooked{by: by}, _model, context) do

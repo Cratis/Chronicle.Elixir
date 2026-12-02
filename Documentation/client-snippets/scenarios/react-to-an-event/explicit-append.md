@@ -2,13 +2,18 @@
 defmodule MyApp.Events.ScenariosReactBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "scenarios-react-book-reserved"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.Events.ScenariosReactStockDecreased do
   use Cratis.Chronicle.Events.EventType, id: "scenarios-react-stock-decreased"
 
-  defstruct [:isbn, :quantity]
+  schema do
+    field :isbn, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.ScenariosReactStockCouldNotBeDecreased do
@@ -24,8 +29,6 @@ defmodule MyApp.Reactors.ScenariosReactStockKeepingExplicit do
 
   alias MyApp.Events.{ScenariosReactBookReserved, ScenariosReactStockDecreased}
   alias MyApp.ScenariosReactStockCouldNotBeDecreased
-
-  @handles ScenariosReactBookReserved
 
   @impl true
   def handle(%ScenariosReactBookReserved{isbn: isbn}, %{event_source_id: event_source_id}) do

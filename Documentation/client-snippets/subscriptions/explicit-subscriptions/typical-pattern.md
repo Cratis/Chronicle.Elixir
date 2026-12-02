@@ -2,19 +2,27 @@
 defmodule MyApp.Events.SubscriptionsTypicalShipmentDispatched do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-typical-shipment-dispatched"
 
-  defstruct [:order_id]
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.SubscriptionsTypicalStockAdjusted do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-typical-stock-adjusted"
 
-  defstruct [:item_id, :delta]
+  schema do
+    field :item_id, :string
+    field :delta, :string
+  end
 end
 
 defmodule MyApp.Events.SubscriptionsTypicalStockReserved do
   use Cratis.Chronicle.Events.EventType, id: "subscriptions-typical-stock-reserved"
 
-  defstruct [:item_id, :quantity]
+  schema do
+    field :item_id, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.SubscriptionsTypicalRegistration do

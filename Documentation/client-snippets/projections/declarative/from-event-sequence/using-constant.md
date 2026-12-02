@@ -8,6 +8,10 @@ defmodule MyApp.Projections.DecFromEventSequenceOrderProjectionWithConstant do
     model: MyApp.ReadModels.DecFromEventSequenceOrder,
     event_sequence: MyApp.DecFromEventSequenceEventSequences.order_management()
 
-  from MyApp.Events.DecFromEventSequenceOrderCreated
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.DecFromEventSequenceOrderCreated)
+  end
 end
 ```

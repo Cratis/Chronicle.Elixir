@@ -108,6 +108,24 @@ defmodule Cratis.Chronicle.ObserversTest do
              } = Observers.decode_observer_information(wire)
     end
 
+    test "an active observer past the tail of its sequence is caught up" do
+      wire = %{Id: "x", EventSequenceId: "event-log", Type: :Reducer, RunningState: :Active}
+
+      caught_up = Map.merge(wire, %{NextEventSequenceNumber: 8, TailEventSequenceNumber: 7})
+      behind = Map.merge(wire, %{NextEventSequenceNumber: 3, TailEventSequenceNumber: 7})
+      replaying = Map.merge(caught_up, %{RunningState: :Replaying})
+
+      assert caught_up
+             |> Observers.decode_observer_information()
+             |> ObserverInformation.caught_up?()
+
+      refute behind |> Observers.decode_observer_information() |> ObserverInformation.caught_up?()
+
+      refute replaying
+             |> Observers.decode_observer_information()
+             |> ObserverInformation.caught_up?()
+    end
+
     # OBSERVER_RUNNING_STATE_Disconnected is how the wire enum actually names it - protoc
     # prefixes the literal to dodge a collision elsewhere in the file - so a clause matching
     # the plain atom would never fire and every disconnected observer would silently decode

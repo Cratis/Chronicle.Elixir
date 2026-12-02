@@ -2,25 +2,36 @@
 defmodule MyApp.Events.GroupCreatedForChildren do
   use Cratis.Chronicle.Events.EventType, id: "group-created-for-children"
 
-  defstruct [:name, :description]
+  schema do
+    field :name, :string
+    field :description, :string
+  end
 end
 
 defmodule MyApp.Events.UserAddedToGroupForChildren do
   use Cratis.Chronicle.Events.EventType, id: "user-added-to-group-for-children"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.UserRoleChangedForChildren do
   use Cratis.Chronicle.Events.EventType, id: "user-role-changed-for-children"
 
-  defstruct [:user_id, :role]
+  schema do
+    field :user_id, :string
+    field :role, :string
+  end
 end
 
 defmodule MyApp.Events.UserRemovedFromGroupForChildren do
   use Cratis.Chronicle.Events.EventType, id: "user-removed-from-group-for-children"
 
-  defstruct [:user_id]
+  schema do
+    field :user_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.GroupMemberForChildren do
@@ -28,10 +39,13 @@ defmodule MyApp.ReadModels.GroupMemberForChildren do
 end
 
 defmodule MyApp.ReadModels.GroupForChildren do
-  use Cratis.Chronicle.ReadModels.ReadModel,
-    types: [members: {:list, MyApp.ReadModels.GroupMemberForChildren}]
+  use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct name: nil, description: nil, members: []
+  schema do
+    field :name, :string
+    field :description, :string
+    field :members, {:list, MyApp.ReadModels.GroupMemberForChildren}
+  end
 end
 
 defmodule MyApp.Projections.GroupProjectionForChildren do
@@ -44,18 +58,22 @@ defmodule MyApp.Projections.GroupProjectionForChildren do
     UserRoleChangedForChildren
   }
 
-  from GroupCreatedForChildren
-
-  children :members, identified_by: :user_id do
-    from UserAddedToGroupForChildren,
-      key: :user_id,
-      set: [user_id: :user_id, role: :role]
-
-    from UserRoleChangedForChildren,
-      key: :user_id,
-      set: [role: :role]
-
-    removed_with UserRemovedFromGroupForChildren, key: :user_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(GroupCreatedForChildren)
+    |> children(:members, [identified_by: :user_id], fn members ->
+      members
+      |> from(UserAddedToGroupForChildren,
+        key: :user_id,
+        set: [user_id: :user_id, role: :role]
+      )
+      |> from(UserRoleChangedForChildren,
+        key: :user_id,
+        set: [role: :role]
+      )
+      |> removed_with(UserRemovedFromGroupForChildren, key: :user_id)
+    end)
   end
 end
 ```

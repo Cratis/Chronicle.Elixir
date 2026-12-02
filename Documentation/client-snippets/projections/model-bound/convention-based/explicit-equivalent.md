@@ -2,7 +2,11 @@
 defmodule MyApp.Events.ExplicitConventionUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "explicit-convention-user-registered-v1"
 
-  defstruct [:name, :email, :registered_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :registered_at, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ExplicitConventionUser do
@@ -10,9 +14,18 @@ defmodule MyApp.ReadModels.ExplicitConventionUser do
 
   alias MyApp.Events.ExplicitConventionUserRegistered
 
-  defstruct [:name, :email, :registered_at]
+  schema do
+    field :name, :string
+    field :email, :string
+    field :registered_at, :string
+  end
 
-  from ExplicitConventionUserRegistered,
-    set: [name: :name, email: :email, registered_at: :registered_at]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ExplicitConventionUserRegistered,
+      set: [name: :name, email: :email, registered_at: :registered_at]
+    )
+  end
 end
 ```

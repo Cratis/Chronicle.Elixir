@@ -4,9 +4,15 @@ defmodule MyApp.ReadModels.IndexExplicitMbAccountInfo do
 
   alias MyApp.Events.IndexExplicitAccountOpened
 
-  defstruct [:name, balance: 0]
+  schema do
+    field :name, :string
+    field :balance, :integer
+  end
 
-  from IndexExplicitAccountOpened,
-    set: [name: :name, balance: :initial_balance]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(IndexExplicitAccountOpened, set: [name: :name, balance: :initial_balance])
+  end
 end
 ```

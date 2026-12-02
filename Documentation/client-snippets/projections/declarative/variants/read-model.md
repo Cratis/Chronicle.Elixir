@@ -7,12 +7,18 @@ end
 defmodule MyApp.ReadModels.DecVariantBacklogItem do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:id, :title]
+  schema do
+    field :id, :string
+    field :title, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecVariantPullRequestItem do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct [:id, :pull_request_url]
+  schema do
+    field :id, :string
+    field :pull_request_url, :string
+  end
 end
 ```

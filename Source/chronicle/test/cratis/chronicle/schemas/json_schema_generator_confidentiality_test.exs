@@ -9,16 +9,22 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorConfidentialityTest do
 
   defmodule EncryptedEvent do
     use Cratis.Chronicle.Events.EventType, id: "encrypted-event"
-    defstruct [:partner_name, :api_key, :webhook_secret]
 
-    encrypted(:api_key, :subject, "Partner API key")
-    encrypted(:webhook_secret, :namespace)
+    schema do
+      field :partner_name, :string, default: nil
+      field :api_key, :string, default: nil, encrypted: {:subject, "Partner API key"}
+      field :webhook_secret, :string, default: nil, encrypted: :namespace
+    end
   end
 
   defmodule EncryptedReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: "", license_token: "", partner_name: ""
-    encrypted(:license_token, :global)
+
+    schema do
+      field :id, :string
+      field :license_token, :string, encrypted: :global
+      field :partner_name, :string
+    end
   end
 
   defmodule ApiKeyConcept do
@@ -38,26 +44,23 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorConfidentialityTest do
   defmodule VendorRegisteredWithConcept do
     use Cratis.Chronicle.Events.EventType, id: "vendor-registered-with-concept"
 
-    defstruct api_key: %ApiKeyConcept{},
-              webhook_secret: %WebhookSecretConcept{},
-              vendor_name: "",
-              contact: %ContactDetailsValueObject{},
-              tokens: [%ApiKeyConcept{}]
+    schema do
+      field :api_key, ApiKeyConcept, default: %ApiKeyConcept{}
+      field :webhook_secret, WebhookSecretConcept, default: %WebhookSecretConcept{}
+      field :vendor_name, :string
+      field :contact, ContactDetailsValueObject, default: %ContactDetailsValueObject{}
+      field :tokens, {:list, ApiKeyConcept}
+    end
   end
 
   defmodule RedundantlyAnnotatedEncryptedEvent do
     use Cratis.Chronicle.Events.EventType, id: "redundantly-annotated-encrypted-event"
-    defstruct api_key: %ApiKeyConcept{}
 
-    encrypted(:api_key, :subject, "declared again at the property level")
-  end
-
-  defmodule ConflictedEvent do
-    use Cratis.Chronicle.Events.EventType, id: "conflicted-event"
-    defstruct [:value]
-
-    pii(:value)
-    encrypted(:value)
+    schema do
+      field :api_key, ApiKeyConcept,
+        default: %ApiKeyConcept{},
+        encrypted: {:subject, "declared again at the property level"}
+    end
   end
 
   defmodule EncryptedOnlyConcept do
@@ -67,13 +70,15 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorConfidentialityTest do
 
   defmodule EventWithCrossSourceConflict do
     use Cratis.Chronicle.Events.EventType, id: "event-with-cross-source-conflict"
-    defstruct value: %EncryptedOnlyConcept{}
+
+    schema do
+      field :value, EncryptedOnlyConcept, default: %EncryptedOnlyConcept{}, pii: true
+    end
 
     # Neither this module's own pii/1,2 nor EncryptedOnlyConcept's own
     # encrypted/0,1 conflicts with itself - the conflict only exists in the
     # union once the concept's type-level encrypted metadata and this
     # property's own pii metadata land on the same leaf.
-    pii(:value)
   end
 
   describe "generate/2 - security metadata" do
@@ -192,9 +197,15 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorConfidentialityTest do
              ]
     end
 
-    test "raises PiiAndEncryptedCombinedNotSupported for a property carrying both pii and encrypted" do
+    test "refuses a field declared both pii and encrypted when the module compiles" do
       assert_raise PiiAndEncryptedCombinedNotSupported, fn ->
-        JsonSchemaGenerator.generate(ConflictedEvent, key_transform: :camel)
+        defmodule ConflictedEvent do
+          use Cratis.Chronicle.Events.EventType
+
+          schema do
+            field :value, :string, pii: true, encrypted: true
+          end
+        end
       end
     end
 

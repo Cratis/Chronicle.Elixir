@@ -2,7 +2,10 @@
 defmodule EventProcessingCustomerAction do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-customer-action"
 
-  defstruct [:type, :description]
+  schema do
+    field :type, :string
+    field :description, :string
+  end
 end
 
 defmodule EventProcessingActivity do
@@ -18,8 +21,6 @@ defmodule EventProcessingCustomerActivityLogReducer do
 
   alias EventProcessingCustomerAction
   alias EventProcessingActivity
-
-  @handles EventProcessingCustomerAction
 
   @impl true
   def reduce(%EventProcessingCustomerAction{} = event, current, context) do

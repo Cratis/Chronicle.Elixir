@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingReactorScenarioSomeEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-some-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReactorScenarioSomeOtherEvent do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-some-other-event"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioService do
@@ -21,8 +25,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioMyReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.TestingReactorScenarioSomeEvent
-
-  @handles TestingReactorScenarioSomeEvent
 
   @impl true
   def handle(%TestingReactorScenarioSomeEvent{value: value}, _context) do

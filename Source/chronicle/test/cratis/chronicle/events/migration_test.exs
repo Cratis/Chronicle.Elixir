@@ -8,12 +8,23 @@ defmodule Cratis.Chronicle.MigrationTest do
 
   defmodule AccountOpenedV1 do
     use Cratis.Chronicle.Events.EventType, id: "account-opened", generation: 1
-    defstruct [:account_id, :owner_name, :initial_balance]
+
+    schema do
+      field :account_id, :string, default: nil
+      field :owner_name, :string, default: nil
+      field :initial_balance, :string, default: nil
+    end
   end
 
   defmodule AccountOpened do
     use Cratis.Chronicle.Events.EventType, id: "account-opened", generation: 2
-    defstruct [:account_id, :full_name, :initial_balance, :account_tier]
+
+    schema do
+      field :account_id, :string, default: nil
+      field :full_name, :string, default: nil
+      field :initial_balance, :string, default: nil
+      field :account_tier, :string, default: nil
+    end
   end
 
   defmodule AccountOpenedV2Migration do
@@ -100,7 +111,8 @@ defmodule Cratis.Chronicle.MigrationTest do
         """
         defmodule #{root}.#{name} do
           use Cratis.Chronicle.Events.EventType, id: "parallel-#{unique}", generation: #{generation}
-          defstruct []
+          schema do
+          end
           Process.sleep(500)
         end
         """
@@ -193,12 +205,14 @@ defmodule Cratis.Chronicle.MigrationTest do
     Code.compile_string("""
     defmodule Cratis.Chronicle.MigrationTest.#{name}#{unique}.FromEvent do
       use Cratis.Chronicle.Events.EventType, id: #{inspect(from_id)}, generation: #{from_generation}
-      defstruct []
+      schema do
+      end
     end
 
     defmodule Cratis.Chronicle.MigrationTest.#{name}#{unique}.ToEvent do
       use Cratis.Chronicle.Events.EventType, id: #{inspect(to_id)}, generation: #{to_generation}
-      defstruct []
+      schema do
+      end
     end
 
     defmodule Cratis.Chronicle.MigrationTest.#{name}#{unique} do

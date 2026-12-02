@@ -4,6 +4,8 @@ defmodule MyApp.Events.TaggingByDomainExample do
     id: "tagging-by-domain-example",
     tags: ["Sales", "Inventory", "Customer", "Shipping"]
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 ```

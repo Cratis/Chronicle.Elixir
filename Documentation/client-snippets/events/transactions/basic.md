@@ -2,13 +2,19 @@
 defmodule MyApp.Events.TransactionalOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "TransactionalOrderPlaced"
 
-  defstruct [:order_id, :total_amount]
+  schema do
+    field :order_id, :string
+    field :total_amount, :string
+  end
 end
 
 defmodule MyApp.Events.TransactionalInventoryReserved do
   use Cratis.Chronicle.Events.EventType, id: "TransactionalInventoryReserved"
 
-  defstruct [:sku, :quantity]
+  schema do
+    field :sku, :string
+    field :quantity, :string
+  end
 end
 
 defmodule MyApp.TransactionalOrderWorkflow do

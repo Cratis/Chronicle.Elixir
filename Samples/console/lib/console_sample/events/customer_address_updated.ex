@@ -6,9 +6,11 @@ defmodule ConsoleSample.Events.CustomerAddressUpdated do
 
   use Cratis.Chronicle.Events.EventType, id: "customer-address-updated"
 
-  defstruct [:customer_id, :street_address, :city, :postal_code, :country]
-
-  pii :street_address, "Customer street address"
-  pii :city, "Customer city"
-  pii :postal_code, "Customer postal code"
+  schema do
+    field :customer_id, :string
+    field :street_address, :string, pii: "Customer street address"
+    field :city, :string, pii: "Customer city"
+    field :postal_code, :string, pii: "Customer postal code"
+    field :country, :string
+  end
 end

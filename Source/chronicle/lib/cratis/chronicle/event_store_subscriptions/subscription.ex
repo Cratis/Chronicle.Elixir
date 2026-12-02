@@ -28,7 +28,9 @@ defmodule Cratis.Chronicle.EventStoreSubscriptions.Subscription do
   Options for `use Cratis.Chronicle.EventStoreSubscriptions.Subscription`:
 
     * `:source_event_store` — **required** source event store name
-    * `:id` — stable subscription identifier. Defaults to the module name.
+    * `:id` — stable subscription identifier. Derived from the full module name when
+      omitted (`MyApp.Subscriptions.Accounts` becomes `"my-app-subscriptions-accounts"`); see
+      `Cratis.Chronicle.Ids`.
   """
 
   alias Cratis.Chronicle.EventStoreSubscriptions.DefinitionBuilder
@@ -37,7 +39,11 @@ defmodule Cratis.Chronicle.EventStoreSubscriptions.Subscription do
   @callback __chronicle_event_store_subscription__(:id | :source_event_store) :: term()
 
   defmacro __using__(opts) do
-    subscription_id = Keyword.get(opts, :id, __CALLER__.module |> to_string())
+    subscription_id =
+      Keyword.get_lazy(opts, :id, fn ->
+        Cratis.Chronicle.Ids.derive(__CALLER__.module, :event_store_subscription)
+      end)
+
     source_event_store = Keyword.fetch!(opts, :source_event_store)
 
     quote bind_quoted: [

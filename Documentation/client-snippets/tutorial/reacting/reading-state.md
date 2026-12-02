@@ -6,8 +6,6 @@ defmodule MyApp.Reactors.WaitlistNotifierWithBookTitle do
   alias MyApp.NotificationService
   alias MyApp.ReadModels.Book
 
-  @handles BookReturned
-
   @impl true
   def handle(%BookReturned{}, %{event_source_id: book_id}) do
     case Cratis.Chronicle.read_model(Book, book_id) do

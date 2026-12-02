@@ -2,7 +2,10 @@
 defmodule MyApp.Events.TestSliceAppendBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "test-slice-append-book-added"
 
-  defstruct [:title, :isbn]
+  schema do
+    field :title, :string
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.TestSliceAppendTest do

@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingCollectionFirstItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-first-item-added"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.TestingCollectionSecondItemAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-second-item-added"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingCollectionMultipleEventsTest do

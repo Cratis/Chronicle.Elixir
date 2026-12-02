@@ -7,7 +7,11 @@ end
 defmodule MyApp.Compliance.ReadModels.QueryingEmployee do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, name: %MyApp.Compliance.ReadModels.QueryingPersonName{}, department: nil
+  schema do
+    field :id, :string
+    field :name, MyApp.Compliance.ReadModels.QueryingPersonName, default: %MyApp.Compliance.ReadModels.QueryingPersonName{}
+    field :department, :string
+  end
 end
 
 defmodule MyApp.Compliance.ReadModels.EmployeeService do

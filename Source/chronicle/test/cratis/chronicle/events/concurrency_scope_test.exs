@@ -8,7 +8,10 @@ defmodule Cratis.Chronicle.Events.ConcurrencyScopeTest do
 
   defmodule FundsDeposited do
     use Cratis.Chronicle.Events.EventType, id: "funds-deposited-v1"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   test "creates a scope for the current event source" do

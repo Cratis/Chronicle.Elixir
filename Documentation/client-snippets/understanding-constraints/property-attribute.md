@@ -2,7 +2,10 @@
 defmodule MyApp.Events.UcUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "uc-user-registered"
 
-  defstruct [:email, :display_name]
+  schema do
+    field :email, :string
+    field :display_name, :string
+  end
 
   unique(:email, name: "UniqueEmail")
 end

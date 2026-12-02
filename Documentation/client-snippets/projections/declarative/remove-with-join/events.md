@@ -2,18 +2,23 @@
 defmodule MyApp.Events.DecRwjUserAddedToGroup do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-user-added-to-group"
 
-  defstruct [:group_id]
+  schema do
+    field :group_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecRwjGroupDeleted do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-group-deleted"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.DecRwjGroupDeletedWithKey do
   use Cratis.Chronicle.Events.EventType, id: "dec-rwj-group-deleted-with-key"
 
-  defstruct [:deleted_group_id]
+  schema do
+    field :deleted_group_id, :string
+  end
 end
 ```

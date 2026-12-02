@@ -2,13 +2,17 @@
 defmodule MyApp.Events.TestingSeqAssertTailAuthorRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-seq-assert-tail-author-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.Events.TestingSeqAssertTailBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "testing-seq-assert-tail-book-added"
 
-  defstruct [:title]
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.TestingSeqAssertTailSequenceNumberTest do

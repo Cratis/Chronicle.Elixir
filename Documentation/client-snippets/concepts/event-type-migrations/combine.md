@@ -2,13 +2,18 @@
 defmodule MyApp.Events.MigrationsCombineShippingAddressRecordedV1 do
   use Cratis.Chronicle.Events.EventType, id: "shipping-address-recorded", generation: 1
 
-  defstruct [:street, :city]
+  schema do
+    field :street, :string
+    field :city, :string
+  end
 end
 
 defmodule MyApp.Events.MigrationsCombineShippingAddressRecorded do
   use Cratis.Chronicle.Events.EventType, id: "shipping-address-recorded", generation: 2
 
-  defstruct [:formatted_address]
+  schema do
+    field :formatted_address, :string
+  end
 end
 
 defmodule MyApp.Migrations.MigrationsCombineShippingAddressRecordedMigration do

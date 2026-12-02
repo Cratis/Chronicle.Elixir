@@ -2,18 +2,24 @@
 defmodule MyApp.Events.GetStartedBookAdded do
   use Cratis.Chronicle.Events.EventType, id: "get-started-book-added"
 
-  defstruct [:title, :isbn]
+  schema do
+    field :title, :string
+    field :isbn, :string
+  end
 end
 
 defmodule MyApp.Events.GetStartedBookBorrowed do
   use Cratis.Chronicle.Events.EventType, id: "get-started-book-borrowed"
 
-  defstruct [:member_name]
+  schema do
+    field :member_name, :string
+  end
 end
 
 defmodule MyApp.Events.GetStartedBookReturned do
   use Cratis.Chronicle.Events.EventType, id: "get-started-book-returned"
 
-  defstruct []
+  schema do
+  end
 end
 ```

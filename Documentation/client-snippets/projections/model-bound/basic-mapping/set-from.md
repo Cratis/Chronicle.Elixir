@@ -2,7 +2,10 @@
 defmodule MyApp.Events.UserRegisteredForContact do
   use Cratis.Chronicle.Events.EventType, id: "user-registered-for-contact-v1"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.UserContact do
@@ -10,13 +13,22 @@ defmodule MyApp.ReadModels.UserContact do
 
   alias MyApp.Events.UserRegisteredForContact
 
-  defstruct [:id, :name, :email]
+  schema do
+    field :id, :string
+    field :name, :string
+    field :email, :string
+  end
 
-  from UserRegisteredForContact,
-    set: [
-      id: :event_source_id,
-      email: :email,
-      name: :name
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserRegisteredForContact,
+      set: [
+        id: :event_source_id,
+        email: :email,
+        name: :name
+      ]
+    )
+  end
 end
 ```

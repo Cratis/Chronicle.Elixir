@@ -28,11 +28,11 @@ defmodule Cratis.Chronicle.Discovery.Artifact do
           | :capture
 
   @typedoc """
-  Whether an artifact's identifier was given explicitly, defaults to its declaring module's
-  name (a rename hazard — see `Cratis.Chronicle.Discovery.DefaultedIdWarning`), or isn't tracked for
-  this kind of artifact (`:unknown`).
+  Whether an artifact's identifier was given explicitly with `id:`, derived from its declaring
+  module's name (`:derived`, see `Cratis.Chronicle.Ids`), or isn't tracked for this kind of
+  artifact (`:unknown`).
   """
-  @type id_source :: :explicit | :module_name | :unknown
+  @type id_source :: :explicit | :derived | :unknown
 
   @type t :: %__MODULE__{
           kind: kind(),

@@ -2,21 +2,25 @@
 defmodule PassiveReducersTransactionCompleted do
   use Cratis.Chronicle.Events.EventType, id: "passive-reducers-transaction-completed"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule PassiveReducersAdHocReport do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct total_revenue: 0, transaction_count: 0, generated_at: nil
+  schema do
+    field :total_revenue, :integer
+    field :transaction_count, :integer
+    field :generated_at, :string
+  end
 end
 
 # active: false makes the reducer passive: the read model is computed on demand
 # instead of being kept up to date in the background.
 defmodule PassiveReducersAdHocReportReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducersAdHocReport, active: false
-
-  @handles PassiveReducersTransactionCompleted
 
   @impl true
   def reduce(%PassiveReducersTransactionCompleted{} = event, model, context) do

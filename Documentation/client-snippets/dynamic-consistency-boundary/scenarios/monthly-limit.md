@@ -2,23 +2,35 @@
 defmodule MyApp.Events.MonthlyLimitMoneyWithdrawn do
   use Cratis.Chronicle.Events.EventType, id: "monthly-limit-money-withdrawn"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 # Names the source type and the stream, so the read and the append use the same values.
 defmodule MyApp.MonthlyLimitBankAccountEventSource do
   use Cratis.Chronicle.EventSources.EventSource, name: "BankAccount"
 
-  stream "Transactions", description: "Deposits and withdrawals, one stream per month"
+  stream("Transactions", description: "Deposits and withdrawals, one stream per month")
 end
 
 # The decision model: what this account has withdrawn in the stream the read is scoped to.
 defmodule MyApp.ReadModels.MonthlyLimitWithdrawnThisMonth do
   use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-  defstruct id: nil, total: 0
+  schema do
+    field :id, :string
+    field :total, :integer
+  end
 
-  from MyApp.Events.MonthlyLimitMoneyWithdrawn, set: [id: :event_source_id], add: [total: :amount]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.MonthlyLimitMoneyWithdrawn,
+      set: [id: :event_source_id],
+      add: [total: :amount]
+    )
+  end
 end
 
 defmodule MyApp.MonthlyLimitWithdraw do

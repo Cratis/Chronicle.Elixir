@@ -8,40 +8,60 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
 
   defmodule PriceSet do
     use Cratis.Chronicle.Events.EventType, id: "dictionary-entries-price-set"
-    defstruct [:product_sku, :price]
+
+    schema do
+      field :product_sku, :string, default: nil
+      field :price, :string, default: nil
+    end
   end
 
   defmodule PriceWithdrawn do
     use Cratis.Chronicle.Events.EventType, id: "dictionary-entries-price-withdrawn"
-    defstruct [:product_sku]
+
+    schema do
+      field :product_sku, :string, default: nil
+    end
   end
 
   defmodule ItemSold do
     use Cratis.Chronicle.Events.EventType, id: "dictionary-entries-item-sold"
-    defstruct [:product_sku, :quantity]
+
+    schema do
+      field :product_sku, :string, default: nil
+      field :quantity, :string, default: nil
+    end
   end
 
   defmodule Catalog do
     use Cratis.Chronicle.ReadModels.ReadModel
 
-    defstruct prices: %{}, first_prices: %{}, sold: %{}, sales: %{}, editors: %{}, nested: %{}
+    schema do
+      field :prices, :map
+      field :first_prices, :map
+      field :sold, :map
+      field :sales, :map
+      field :editors, :map
+      field :nested, :map
+    end
 
-    from(PriceSet,
-      set: [prices: {:entry, {:event_content, :product_sku}, :price}],
-      set_once: [first_prices: {:entry, {:event_content, :product_sku}, :price}],
-      increment: [editors: {:caused_by, :user_name}]
-    )
-
-    from(PriceWithdrawn,
-      remove: [prices: {:event_content, :product_sku}],
-      decrement: [editors: {:caused_by, :subject}]
-    )
-
-    from(ItemSold,
-      add: [sold: {:entry, {:event_content, :product_sku}, :quantity}],
-      count: [sales: {:event_content, :product_sku}],
-      subtract: [nested: {:entry, {:event_content, "product.sku"}, :quantity}]
-    )
+    @impl true
+    def define(projection) do
+      projection
+      |> from(PriceSet,
+        set: [prices: {:entry, {:event_content, :product_sku}, :price}],
+        set_once: [first_prices: {:entry, {:event_content, :product_sku}, :price}],
+        increment: [editors: {:caused_by, :user_name}]
+      )
+      |> from(PriceWithdrawn,
+        remove: [prices: {:event_content, :product_sku}],
+        decrement: [editors: {:caused_by, :subject}]
+      )
+      |> from(ItemSold,
+        add: [sold: {:entry, {:event_content, :product_sku}, :quantity}],
+        count: [sales: {:event_content, :product_sku}],
+        subtract: [nested: {:entry, {:event_content, "product.sku"}, :quantity}]
+      )
+    end
   end
 
   defp properties(event) do
@@ -130,12 +150,16 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest.Duplicate do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct prices: %{}
+        schema do
+          field :prices, :map
+        end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet,
-          set: [prices: {:entry, {:event_content, :product_sku}, :price}],
-          remove: [prices: {:event_content, :product_sku}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet, set: [prices: {:entry, {:event_content, :product_sku}, :price}],
+                    remove: [prices: {:event_content, :product_sku}])
+        end
       end
       """)
     end
@@ -146,12 +170,16 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest.DifferentKeys do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct counts: %{}
+        schema do
+          field :counts, :map
+        end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet,
-          increment: [counts: {:event_content, :product_sku}],
-          set: [counts: {:entry, {:caused_by, :subject}, :price}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceSet, increment: [counts: {:event_content, :product_sku}],
+                    set: [counts: {:entry, {:caused_by, :subject}, :price}])
+        end
       end
       """)
 
@@ -163,11 +191,15 @@ defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Registration.DictionaryEntriesTest.MissingField do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct prices: %{}
+        schema do
+          field :prices, :map
+        end
 
-        from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceWithdrawn,
-          remove: [missing: {:event_content, :product_sku}]
-        )
+        @impl true
+        def define(projection) do
+          projection
+          |> from(Cratis.Chronicle.Registration.DictionaryEntriesTest.PriceWithdrawn, remove: [missing: {:event_content, :product_sku}])
+        end
       end
       """)
     end

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.PassiveSnapshotCreated do
   use Cratis.Chronicle.Events.EventType, id: "passive-snapshot-created-v1"
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 
 defmodule MyApp.ReadModels.PassiveHistoricalSnapshot do
@@ -10,9 +12,15 @@ defmodule MyApp.ReadModels.PassiveHistoricalSnapshot do
 
   alias MyApp.Events.PassiveSnapshotCreated
 
-  defstruct [:id, :data]
+  schema do
+    field :id, :string
+    field :data, :string
+  end
 
-  from PassiveSnapshotCreated,
-    set: [id: :event_source_id, data: :data]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(PassiveSnapshotCreated, set: [id: :event_source_id, data: :data])
+  end
 end
 ```

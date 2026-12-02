@@ -2,47 +2,57 @@
 # Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 defmodule Cratis.Chronicle.ReadModels.ReadModel do
-  alias Cratis.Chronicle.Projections.Validation
-
   @moduledoc """
-  Macro for defining Chronicle read models with embedded model-bound projections.
+  Defines a Chronicle read model: its fields, and optionally how events project into it.
 
-  Use `Cratis.Chronicle.ReadModels.ReadModel` in a struct module to define both the read model
-  shape and how Chronicle should project events into it. The projection
-  definition lives right next to the struct fields — no separate projection
-  module is needed.
-
-  ## Quick Example
+  The fields are declared with `schema` (see `Cratis.Chronicle.Schema`). A read model built by a
+  reducer or a declarative projection stops there. A **model-bound** read model also implements
+  `define/1`, a pipeline over a `Cratis.Chronicle.Projections.Definition`:
 
       defmodule MyApp.ReadModels.Account do
         use Cratis.Chronicle.ReadModels.ReadModel
 
-        defstruct account_id: nil, owner_name: nil, balance: 0, transaction_count: 0
+        schema do
+          field :account_id, :string
+          field :owner_name, :string
+          field :balance, :integer
+          field :transaction_count, :integer
+        end
 
-        from MyApp.Events.AccountOpened,
-          set: [
-            account_id: :event_source_id,
-            owner_name: :owner_name,
-            balance: :initial_balance
-          ]
-
-        from MyApp.Events.FundsDeposited,
-          add: [balance: :amount, transaction_count: 1]
-
-        from MyApp.Events.FundsWithdrawn,
-          subtract: [balance: :amount],
-          add: [transaction_count: 1]
+        @impl true
+        def define(projection) do
+          projection
+          |> from(MyApp.Events.AccountOpened,
+            set: [account_id: :event_source_id, owner_name: :owner_name, balance: :initial_balance]
+          )
+          |> from(MyApp.Events.FundsDeposited, add: [balance: :amount, transaction_count: 1])
+          |> from(MyApp.Events.FundsWithdrawn,
+            subtract: [balance: :amount],
+            add: [transaction_count: 1]
+          )
+        end
       end
 
-  ## Projection Macros
+  ## Options of `use Cratis.Chronicle.ReadModels.ReadModel`
 
-  ### `from/2`
+    * `:id` — the read model's identifier, also the name of its container in the sink. Derived from
+      the last module segment when omitted (`MyApp.ReadModels.Account` becomes `"account"`); see
+      `Cratis.Chronicle.Ids`. Pin it when you rename the module.
+    * `:passive` — the projection does not observe events nor write to a sink; instances are
+      projected on demand when looked up by key. Defaults to `false`.
+    * `:not_rewindable` — the projection cannot be replayed.
+    * `:event_sequence` — the event sequence the projection observes. Defaults to `"event-log"`.
+
+  ## Mappings
+
+  ### `from/3`
 
   Maps properties from an event onto the read model.
 
-      from MyApp.Events.AccountOpened,
+      |> from(MyApp.Events.AccountOpened,
         set: [account_id: :event_source_id, owner_name: :owner_name],
         count: :transaction_count
+      )
 
   Options:
     * `:key` — key expression identifying the model instance.
@@ -56,6 +66,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
     * `:subtract` — keyword list of `field: expression` pairs to subtract from
     * `:count` — field atom (or list) to increment by 1 on each event occurrence
     * `:remove` — keyword list of `dictionary: key_source` pairs; removes that dictionary entry
+    * `:clear` — fields set back to no value
 
   ### Dictionary entries
 
@@ -64,80 +75,69 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   is used as written), `{:event_context, :property}` or
   `{:caused_by, :subject | :name | :user_name}`.
 
-      from MyApp.Events.PriceSet,
+      |> from(MyApp.Events.PriceSet,
         set: [prices: {:entry, {:event_content, :sku}, :price}],
         set_once: [first_prices: {:entry, {:event_content, :sku}, :price}]
-
-      from MyApp.Events.PriceWithdrawn, remove: [prices: {:event_content, :sku}]
-
-      from MyApp.Events.ItemSold,
+      )
+      |> from(MyApp.Events.PriceWithdrawn, remove: [prices: {:event_content, :sku}])
+      |> from(MyApp.Events.ItemSold,
         add: [sold: {:entry, {:event_content, :sku}, :quantity}],
         count: [sales: {:event_content, :sku}],
         increment: [sales_by_user: {:caused_by, :user_name}]
+      )
 
   `:set`, `:set_once`, `:add` and `:subtract` take `{:entry, key_source, expression}`;
   `:count`, `:increment`, `:decrement` and `:remove` take the key source itself.
 
-  ### `join/2`
+  ### `join/3`
 
   Joins a secondary event onto the model by a matching field.
 
-      join MyApp.Events.AccountVerified,
-        on: "accountId",
-        set: [verified: true]
+      |> join(MyApp.Events.AccountVerified, on: "accountId", set: [verified: true])
 
   Options:
     * `:on` — **(required)** the field name in the event to join on
     * `:key` — key expression (defaults to `"$eventSourceId"`)
     * `:set`, `:add`, `:subtract` — property mappings
 
-  ### `removed_with/2`
+  ### `removed_with/3`
 
   Removes the model instance when the given event occurs.
 
-      removed_with MyApp.Events.AccountClosed,
-        []
+      |> removed_with(MyApp.Events.AccountClosed)
 
   Options:
     * `:key` — key expression (defaults to `"$eventSourceId"`)
     * `:parent_key` — parent key for nested models
 
-  ### `removed_with_join/2`
+  ### `removed_with_join/3`
 
   Removes the model instance when a secondary event — from a different event source — matches it
   by a property instead of by the model's own key. Mirrors the .NET client's
   `RemovedWithJoin<TEvent>` attribute.
 
-      removed_with_join MyApp.Events.AccountFlaggedForClosure,
-        key: :account_id
+      |> removed_with_join(MyApp.Events.AccountFlaggedForClosure, key: :account_id)
 
   Options:
     * `:key` — the property on the event that identifies the instance to remove.
       Defaults to `"$eventSourceId"`.
 
-  ### `clear_with/2`
+  ### `clear_with/4`
 
-  Sets a field back to no value when the given event occurs — sugar for
-  `from event, clear: [...]`.
+  Sets fields back to no value when the given event occurs — sugar for
+  `from(event, clear: [...])`.
 
-      clear_with MyApp.Events.DiscountRemoved, [:discount_code]
+      |> clear_with(MyApp.Events.DiscountRemoved, [:discount_code])
 
-  Equivalent to:
-
-      from MyApp.Events.DiscountRemoved, clear: [:discount_code]
-
-  Options:
-    * `:key`, `:parent_key` — same as `from/2`
-
-  ### `from_every/1`
+  ### `from_every/2`
 
   Applies property mappings on every event, regardless of type.
 
-      from_every set: [last_activity: "Occurred"]
+      |> from_every(set: [last_activity: "Occurred"])
 
   For dictionary properties keyed by event context values:
 
-      from_every increment: [event_counts: {:event_context, :type}]
+      |> from_every(increment: [event_counts: {:event_context, :type}])
 
   This increments a map field `event_counts` with keys derived from the event type
   identifier, producing one counter per distinct event type.
@@ -145,10 +145,18 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   Options:
     * `:set`, `:add`, `:subtract` — property mappings applied to every event
     * `:count` — field atom to increment by 1 on each event occurrence
-    * `:increment` — keyword list for incrementing fields; use `{field: {:event_context, :property}}`
-      for dictionary fields keyed by event context values
-    * `:decrement` — keyword list for decrementing fields; use `{field: {:event_context, :property}}`
-      for dictionary fields keyed by event context values
+    * `:increment`, `:decrement` — keyword lists; use `field: {:event_context, :property}` for
+      dictionary fields keyed by event context values
+
+  ### `no_auto_map/2`
+
+  Chronicle maps event properties onto read model properties of the same name. `no_auto_map()`
+  turns that off for the whole projection; `no_auto_map([:balance])` excludes just those fields.
+
+  ### `children/4`, `variant_of/3`, `enters_on/3`
+
+  Child collections, mutually exclusive variants of one entity and the events that enter a
+  variant. See `Cratis.Chronicle.Projections.Definition`.
 
   ## Composite Keys
 
@@ -161,12 +169,15 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   `ArgumentError` identifying the read model and offending part.
   Paths are passed to the kernel unchanged, without adding method parentheses:
 
-      from MyApp.Events.AccountOpened,
-        key: {:composite, [
-          {"Year", {:event_context, "Occurred.Year"}},
-          {"Week", {:event_context, "Occurred.Week"}}
-        ]},
+      |> from(MyApp.Events.AccountOpened,
+        key:
+          {:composite,
+           [
+             {"Year", {:event_context, "Occurred.Year"}},
+             {"Week", {:event_context, "Occurred.Week"}}
+           ]},
         count: :transaction_count
+      )
 
   This emits
   `$composite(Year=$eventContext(Occurred.Year),Week=$eventContext(Occurred.Week))`,
@@ -195,7 +206,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   | `:owner_name` | The `owner_name` field from the event |
   | `:event_source_id` | The event source identifier |
   | `:occurred` | When the event was recorded |
-  | `{:caused_by, :subject \| :name \| :user_name}` | A property of the identity that caused the event |
+  | `{:caused_by, :subject \\| :name \\| :user_name}` | A property of the identity that caused the event |
   | `1` | A literal integer constant |
   | `"$add(amount, balance)"` | An explicit Chronicle expression |
 
@@ -204,16 +215,6 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       {Cratis.Chronicle.Client,
         ...
         read_models: [MyApp.ReadModels.Account]}
-
-  ## Introspection
-
-      MyApp.ReadModels.Account.__chronicle_read_model__(:id)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:from)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:join)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:removed_with)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:from_every)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:has_projection?)
-      MyApp.ReadModels.Account.__chronicle_read_model__(:passive?)
 
   ## Passive Read Models
 
@@ -225,235 +226,74 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       defmodule MyApp.ReadModels.Application do
         use Cratis.Chronicle.ReadModels.ReadModel, passive: true
 
-        defstruct id: nil, name: nil
+        schema do
+          field :id, :string
+          field :name, :string
+        end
 
-        from MyApp.Events.ApplicationCreated,
-          set: [id: :event_source_id, name: :name]
+        @impl true
+        def define(projection) do
+          projection |> from(MyApp.Events.ApplicationCreated, set: [id: :event_source_id])
+        end
       end
   """
 
+  alias Cratis.Chronicle.Projections.Definition
+
+  @doc """
+  How events project into this read model. Optional: a read model without it is built by a
+  reducer or a declarative projection.
+  """
+  @callback define(Definition.t()) :: Definition.t()
+
+  @optional_callbacks define: 1
+
   @doc false
   defmacro __using__(opts) do
+    if Keyword.has_key?(opts, :types) do
+      raise CompileError,
+        file: __CALLER__.file,
+        line: __CALLER__.line,
+        description:
+          "#{inspect(__CALLER__.module)}: the types: option was removed in Chronicle 5.0. " <>
+            "Declare the fields with their types in schema do ... end; see Cratis.Chronicle.Schema"
+    end
+
     quote bind_quoted: [opts: opts] do
-      Module.register_attribute(__MODULE__, :chronicle_projection_from, accumulate: true)
-      Module.register_attribute(__MODULE__, :chronicle_projection_join, accumulate: true)
-      Module.register_attribute(__MODULE__, :chronicle_projection_removed_with, accumulate: true)
+      @behaviour Cratis.Chronicle.ReadModels.ReadModel
 
-      Module.register_attribute(__MODULE__, :chronicle_projection_removed_with_join,
-        accumulate: true
-      )
-
-      Module.register_attribute(__MODULE__, :chronicle_projection_from_every, accumulate: true)
-      Module.register_attribute(__MODULE__, :chronicle_projection_no_auto_map, accumulate: true)
-      Module.register_attribute(__MODULE__, :chronicle_projection_children, accumulate: true)
       Module.register_attribute(__MODULE__, :chronicle_pii, accumulate: true)
       Module.register_attribute(__MODULE__, :chronicle_encrypted, accumulate: true)
       Module.register_attribute(__MODULE__, :chronicle_subject, [])
-      Module.register_attribute(__MODULE__, :chronicle_enters_on, accumulate: true)
-      Module.register_attribute(__MODULE__, :chronicle_variant_identity, [])
-      Module.register_attribute(__MODULE__, :chronicle_variant_key, [])
 
-      @chronicle_field_types Keyword.get(opts, :types, [])
-      @chronicle_read_model_id Keyword.get(opts, :id, __MODULE__ |> Module.split() |> List.last())
+      @chronicle_read_model_id_source if Keyword.has_key?(opts, :id),
+                                        do: :explicit,
+                                        else: :derived
+      @chronicle_read_model_id Keyword.get_lazy(opts, :id, fn ->
+                                 Cratis.Chronicle.Ids.derive(__MODULE__, :read_model)
+                               end)
       @chronicle_read_model_passive Keyword.get(opts, :passive, false)
       @chronicle_read_model_rewindable not Keyword.get(opts, :not_rewindable, false)
       @chronicle_read_model_event_sequence Keyword.get(opts, :event_sequence, "event-log")
-      @chronicle_variant_identity nil
-      @chronicle_variant_key nil
 
-      import Cratis.Chronicle.ReadModels.ReadModel,
-        only: [
-          from: 1,
-          from: 2,
-          join: 2,
-          removed_with: 2,
-          removed_with_join: 1,
-          removed_with_join: 2,
-          clear_with: 2,
-          clear_with: 3,
-          from_every: 1,
-          no_auto_map: 0,
-          no_auto_map: 1,
-          variant_of: 2,
-          enters_on: 1,
-          enters_on: 2
-        ]
+      import Cratis.Chronicle.Projections.Definition,
+        except: [new: 1, of: 2, check!: 2]
 
-      import Cratis.Chronicle.Projections.Children, only: [children: 2, children: 3]
-      import Cratis.Chronicle.Compliance, only: [pii: 1, pii: 2, subject: 1]
-      import Cratis.Chronicle.Confidentiality, only: [encrypted: 1, encrypted: 2, encrypted: 3]
+      import Cratis.Chronicle.Compliance, only: [subject: 1]
+      import Cratis.Chronicle.Schema, only: [schema: 1]
 
       @before_compile Cratis.Chronicle.ReadModels.ReadModel
+      @after_compile Cratis.Chronicle.ReadModels.ReadModel
     end
   end
 
   @doc """
-  Declares how an event maps onto this read model.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro from(event_module, opts \\ []) do
-    Validation.reject_duplicate_properties!(
-      Macro.to_string(event_module),
-      opts,
-      __CALLER__.module,
-      __CALLER__
-    )
-
-    quote do
-      @chronicle_projection_from {unquote(event_module), unquote(opts)}
-    end
-  end
-
-  @doc """
-  Declares a join from a secondary event onto this read model.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro join(event_module, opts) do
-    Validation.require_on!(Macro.to_string(event_module), opts, __CALLER__.module, __CALLER__)
-
-    Validation.reject_duplicate_properties!(
-      Macro.to_string(event_module),
-      opts,
-      __CALLER__.module,
-      __CALLER__
-    )
-
-    quote do
-      @chronicle_projection_join {unquote(event_module), unquote(opts)}
-    end
-  end
-
-  @doc """
-  Declares that this model is removed when the given event occurs.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro removed_with(event_module, opts \\ []) do
-    quote do
-      @chronicle_projection_removed_with {unquote(event_module), unquote(opts)}
-    end
-  end
-
-  @doc """
-  Declares that this model is removed when a secondary event matches it by a property, instead
-  of by its own key.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro removed_with_join(event_module, opts \\ []) do
-    quote do
-      @chronicle_projection_removed_with_join {unquote(event_module), unquote(opts)}
-    end
-  end
-
-  @doc """
-  Sets a field back to no value when the given event occurs. Sugar for `from event, clear: [...]`.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro clear_with(event_module, fields, opts \\ []) do
-    merged = Keyword.put(opts, :clear, fields)
-
-    Validation.reject_duplicate_properties!(
-      Macro.to_string(event_module),
-      merged,
-      __CALLER__.module,
-      __CALLER__
-    )
-
-    quote do
-      @chronicle_projection_from {unquote(event_module), unquote(merged)}
-    end
-  end
-
-  @doc """
-  Applies property mappings on every event, regardless of type.
-
-  See the `Cratis.Chronicle.ReadModels.ReadModel` module documentation for full options.
-  """
-  defmacro from_every(opts) do
-    Validation.reject_duplicate_properties!("from_every", opts, __CALLER__.module, __CALLER__)
-
-    quote do
-      @chronicle_projection_from_every unquote(opts)
-    end
-  end
-
-  @doc """
-  Declares this read model to be one of several mutually exclusive representations of the same
-  logical entity. Entering one variant removes the entity from every sibling variant of the same
-  identity.
-
-      variant_of MyApp.ReadModels.WorkItem, key: :id
-
-  Options:
-    * `:key` — **(required)** the field on this variant used as its own key, and as the
-      correlation property for reclassified joins.
-  """
-  defmacro variant_of(identity_module, opts) do
-    quote do
-      @chronicle_variant_identity unquote(identity_module)
-      @chronicle_variant_key unquote(Keyword.fetch!(opts, :key))
-    end
-  end
-
-  @doc """
-  Names an event that may create or resurrect this read model variant. Repeatable — a variant
-  may enter on more than one event. Every other event this variant projects from (whether
-  declared with `from/2` directly, or merged in from a `Cratis.Chronicle.Projections.GlobalHandler`) is
-  automatically reclassified into an update-only join: it can bring an already-active instance
-  up to date, but it can never create or resurrect one.
-
-      enters_on MyApp.Events.IssueCreated
-
-  Options:
-    * `:key` — event property used as the key for this entering event. Defaults to
-      `:event_source_id`.
-  """
-  defmacro enters_on(event_module, opts \\ []) do
-    quote do
-      @chronicle_enters_on {unquote(event_module), unquote(opts)}
-    end
-  end
-
-  @doc """
-  Disables Chronicle's automatic mapping of matching event property names onto this read model.
-
-  Called with no arguments it turns AutoMap off for the whole projection, so every property has
-  to be mapped explicitly. Called with a list of fields it leaves AutoMap on but excludes just
-  those fields, which is what you want when a single property is set from something other than
-  the event property that happens to share its name.
-
-      no_auto_map()
-      no_auto_map([:balance, :status])
-
-  Without either, AutoMap is left at the kernel's default and cannot be turned off.
-  """
-  defmacro no_auto_map do
-    quote do
-      @chronicle_projection_no_auto_map :all
-    end
-  end
-
-  @doc """
-  Excludes specific fields from Chronicle's automatic property mapping.
-
-  See `no_auto_map/0` for the whole-projection form.
-  """
-  defmacro no_auto_map(fields) do
-    quote do
-      @chronicle_projection_no_auto_map unquote(fields)
-    end
-  end
-
-  @doc """
-  Resolves accumulated `no_auto_map` declarations into the AutoMap setting and the excluded fields.
+  Resolves `no_auto_map` declarations, in declaration order, into the AutoMap setting and the
+  excluded fields.
 
   Returns `{:disabled, []}` when AutoMap is off for the whole projection, `{:enabled, fields}`
   when specific fields are excluded, and `{:inherit, []}` when nothing was declared - which
-  leaves the kernel's own default in place, exactly as before this could be declared at all.
+  leaves the kernel's own default in place.
   """
   @spec resolve_no_auto_map([:all | [atom()]]) :: {:inherit | :enabled | :disabled, [atom()]}
   def resolve_no_auto_map([]), do: {:inherit, []}
@@ -462,64 +302,53 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
     if Enum.member?(declarations, :all) do
       {:disabled, []}
     else
-      {:enabled, declarations |> Enum.reverse() |> List.flatten() |> Enum.uniq()}
+      {:enabled, declarations |> List.flatten() |> Enum.uniq()}
     end
   end
 
+  @doc false
+  def __after_compile__(env, _bytecode), do: Definition.check!(env, env.module)
+
   defmacro __before_compile__(env) do
-    validate_struct_fields!(env)
+    Cratis.Chronicle.Schema.require_schema!(env, "a read model")
 
     quote do
       @doc false
       def __chronicle_read_model__(:id), do: @chronicle_read_model_id
-
-      def __chronicle_read_model__(:from),
-        do: @chronicle_projection_from |> Enum.reverse()
-
-      def __chronicle_read_model__(:join),
-        do: @chronicle_projection_join |> Enum.reverse()
-
-      def __chronicle_read_model__(:removed_with),
-        do: @chronicle_projection_removed_with |> Enum.reverse()
-
-      def __chronicle_read_model__(:removed_with_join),
-        do: @chronicle_projection_removed_with_join |> Enum.reverse()
-
-      def __chronicle_read_model__(:children),
-        do: @chronicle_projection_children |> Enum.reverse()
-
-      def __chronicle_read_model__(:from_every),
-        do: @chronicle_projection_from_every |> Enum.reverse()
+      def __chronicle_read_model__(:id_source), do: @chronicle_read_model_id_source
+      def __chronicle_read_model__(:passive?), do: @chronicle_read_model_passive
+      def __chronicle_read_model__(:rewindable?), do: @chronicle_read_model_rewindable
+      def __chronicle_read_model__(:event_sequence), do: @chronicle_read_model_event_sequence
+      def __chronicle_read_model__(:pii), do: Enum.reverse(@chronicle_pii)
+      def __chronicle_read_model__(:encrypted), do: Enum.reverse(@chronicle_encrypted)
+      def __chronicle_read_model__(:subject), do: @chronicle_subject
 
       def __chronicle_read_model__(:has_projection?),
-        do: not Enum.empty?(@chronicle_projection_from)
+        do:
+          Cratis.Chronicle.Projections.Definition.mappings?(__chronicle_read_model__(:definition))
 
-      def __chronicle_read_model__(:passive?), do: @chronicle_read_model_passive
-
-      def __chronicle_read_model__(:rewindable?), do: @chronicle_read_model_rewindable
-
-      def __chronicle_read_model__(:event_sequence), do: @chronicle_read_model_event_sequence
+      def __chronicle_read_model__(:definition),
+        do: Cratis.Chronicle.Projections.Definition.of(__MODULE__, __MODULE__)
 
       def __chronicle_read_model__(:no_auto_map),
         do:
           Cratis.Chronicle.ReadModels.ReadModel.resolve_no_auto_map(
-            @chronicle_projection_no_auto_map
+            __chronicle_read_model__(:definition).no_auto_map
           )
 
-      def __chronicle_read_model__(:pii), do: Enum.reverse(@chronicle_pii)
-
-      def __chronicle_read_model__(:encrypted), do: Enum.reverse(@chronicle_encrypted)
-
-      def __chronicle_read_model__(:subject), do: @chronicle_subject
-
-      def __chronicle_read_model__(:variant_identity), do: @chronicle_variant_identity
-
-      def __chronicle_read_model__(:variant_key), do: @chronicle_variant_key
-
-      def __chronicle_read_model__(:enters_on), do: @chronicle_enters_on |> Enum.reverse()
-
-      @doc false
-      def __chronicle_field_types__, do: @chronicle_field_types
+      def __chronicle_read_model__(key)
+          when key in [
+                 :from,
+                 :join,
+                 :removed_with,
+                 :removed_with_join,
+                 :children,
+                 :from_every,
+                 :variant_identity,
+                 :variant_key,
+                 :enters_on
+               ],
+          do: Map.fetch!(__chronicle_read_model__(:definition), key)
 
       @doc false
       def __chronicle_pii__, do: Enum.reverse(@chronicle_pii)
@@ -527,38 +356,5 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       @doc false
       def __chronicle_encrypted__, do: Enum.reverse(@chronicle_encrypted)
     end
-  end
-
-  # Validates, while the read model module is still compiling, that every `from`/`join` property
-  # target and every `children` collection name names a real struct field. By `__before_compile__`
-  # time `defstruct` has already run, so `Macro.struct!/2` can resolve the field list without the
-  # module being fully loaded yet.
-  defp validate_struct_fields!(env) do
-    struct_fields =
-      env.module
-      |> Macro.struct!(env)
-      |> Map.keys()
-      |> List.delete(:__struct__)
-
-    from = Module.get_attribute(env.module, :chronicle_projection_from) || []
-    join = Module.get_attribute(env.module, :chronicle_projection_join) || []
-    children = Module.get_attribute(env.module, :chronicle_projection_children) || []
-
-    for {_event, opts} <- from ++ join,
-        field <- Validation.property_targets(opts) do
-      Validation.require_struct_field!(field, struct_fields, env.module, env, "target property")
-    end
-
-    for {name, _opts, _decls} <- children do
-      Validation.require_struct_field!(
-        name,
-        struct_fields,
-        env.module,
-        env,
-        "children collection"
-      )
-    end
-
-    :ok
   end
 end

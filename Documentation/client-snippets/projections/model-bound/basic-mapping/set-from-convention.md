@@ -2,7 +2,10 @@
 defmodule MyApp.Events.UserRegisteredForProfile do
   use Cratis.Chronicle.Events.EventType, id: "user-registered-for-profile"
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.UserProfile do
@@ -10,11 +13,19 @@ defmodule MyApp.ReadModels.UserProfile do
 
   alias MyApp.Events.UserRegisteredForProfile
 
-  defstruct [:id, :name, :email]
+  schema do
+    field :id, :string
+    field :name, :string
+    field :email, :string
+  end
 
   # `name` and `email` are mapped automatically from the matching event
   # fields by convention — only the key/id needs to be told where to come
   # from.
-  from UserRegisteredForProfile, set: [id: :event_source_id]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(UserRegisteredForProfile, set: [id: :event_source_id])
+  end
 end
 ```

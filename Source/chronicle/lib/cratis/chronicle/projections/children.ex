@@ -3,173 +3,67 @@
 
 defmodule Cratis.Chronicle.Projections.Children do
   @moduledoc """
-  Declares a **child collection** of a read model: a list on the parent that grows, changes and
-  shrinks as events arrive. Mirrors the .NET client's `[ChildrenFrom<T>]` / `ChildrenBuilder`.
+  Builds the kernel's definition of a read model's **child collections**: lists on the parent
+  that grow, change and shrink as events arrive. Mirrors the .NET client's `[ChildrenFrom<T>]` /
+  `ChildrenBuilder`.
 
-  Available inside `use Cratis.Chronicle.ReadModels.ReadModel` and `use Cratis.Chronicle.Projections.Projection`.
+  Child collections are declared with `Cratis.Chronicle.Projections.Definition.children/4`:
 
-      defmodule MyApp.ReadModels.Basket do
-        use Cratis.Chronicle.ReadModels.ReadModel, types: [items: {:list, MyApp.ReadModels.BasketItem}]
-
-        defstruct basket_id: "", items: []
-
-        from MyApp.Events.BasketCreated, set: [basket_id: :event_source_id]
-
-        children :items, identified_by: :item_id do
-          from MyApp.Events.ItemAdded,
+      @impl true
+      def define(projection) do
+        projection
+        |> from(MyApp.Events.BasketCreated, set: [basket_id: :event_source_id])
+        |> children(:items, [identified_by: :item_id], fn items ->
+          items
+          |> from(MyApp.Events.ItemAdded,
             key: :item_id,
             parent_key: :event_source_id,
             set: [item_id: :item_id, name: :name, quantity: :quantity]
-
-          from MyApp.Events.QuantityIncreased,
+          )
+          |> from(MyApp.Events.QuantityIncreased,
             key: :item_id,
             parent_key: :event_source_id,
             add: [quantity: :amount]
-
-          removed_with MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id
-        end
+          )
+          |> removed_with(MyApp.Events.ItemRemoved, key: :item_id, parent_key: :event_source_id)
+        end)
       end
 
-  `identified_by` names the property of a child that identifies it. Inside the block `from/2`,
-  `join/2`, `removed_with/2`, `removed_with_join/2`, `clear_with/2`, `from_every/1` and a nested
-  `children/3` take the same options as on the read model itself. `key` is the expression that
+  `identified_by` names the property of a child that identifies it. Inside the function `from/3`,
+  `join/3`, `removed_with/3`, `removed_with_join/3`, `clear_with/4`, `from_every/2` and a nested
+  `children/4` take the same options as on the read model itself. `key` is the expression that
   identifies the child an event applies to and `parent_key` identifies the parent it belongs to
   (both default to the event source id).
 
   ## One-line form
 
-  A child collection that only ever grows from a single event does not need a `do` block:
+  A child collection that only ever grows from a single event does not need a function:
 
-      children :entries, from: MyApp.Events.EntryAdded,
+      |> children(:entries,
+        from: MyApp.Events.EntryAdded,
         identified_by: :entry_id,
         key: :entry_id,
         set: [entry_id: :entry_id, name: :name]
-
-  This is sugar for a block with exactly one `from` statement built from the same options (minus
-  `:from` and `:identified_by`, which the one-line form consumes itself).
+      )
 
   ## Ordering
 
   New children are appended by default. `prepend: true` inserts them first, and `order_by`
   inserts them in order of a child property — `order_by: :position` (ascending),
-  `order_by: [asc: :position]` or `order_by: [desc: :position]`:
-
-      children :entries, identified_by: :entry_id, order_by: [desc: :occurred] do
-        from MyApp.Events.EntryAdded, key: :entry_id, set: [occurred: :occurred]
-      end
-
-  Ordering only decides where a new child is inserted; a child that later changes keeps its place.
-  Use one of `prepend` and `order_by`. Ordering needs Chronicle 19.150.0 or later.
+  `order_by: [asc: :position]` or `order_by: [desc: :position]`. Ordering only decides where a
+  new child is inserted; a child that later changes keeps its place. Use one of `prepend` and
+  `order_by`. Ordering needs Chronicle 19.150.0 or later.
 
   ## Join `on:` inside children
 
-  Unlike a root `join/2`, a join inside a `children` block does not require `:on` — it defaults
+  Unlike a root `join/3`, a join inside a child collection does not require `:on` — it defaults
   to the collection's `identified_by`, because a child is always joined by its own identifying
-  property. Passing an `:on` that disagrees with `identified_by` is accepted but produces a
-  compile-time warning rather than an error, since the kernel still joins by `identified_by`.
+  property. An `:on` that disagrees with `identified_by` is accepted with a warning, since the
+  kernel still joins by `identified_by`.
   """
 
   alias Cratis.Chronicle.Projections.Children.Ordering
   alias Cratis.Chronicle.Projections.Validation
-
-  @doc """
-  Declares a child collection: either a one-line form (`children name, from: Event,
-  identified_by: ...`) or a `do` block of `from`/`join`/`removed_with`/etc statements, with or
-  without options such as `:identified_by`. See the module documentation.
-  """
-  defmacro children(name, do: block) do
-    build_block(name, [], block, __CALLER__)
-  end
-
-  defmacro children(name, opts) do
-    build_one_line(name, opts, __CALLER__)
-  end
-
-  defmacro children(name, opts, do: block) do
-    build_block(name, opts, block, __CALLER__)
-  end
-
-  defp build_block(name, opts, block, env) do
-    Validation.require_identified_by!(name, opts, env.module, env)
-    Ordering.validate!(name, opts, env)
-    declarations = block |> block_statements() |> Enum.map(&declaration(&1, env))
-
-    quote do
-      @chronicle_projection_children {unquote(name), unquote(opts), unquote(declarations)}
-    end
-  end
-
-  defp build_one_line(name, opts, env) do
-    Validation.require_identified_by!(name, opts, env.module, env)
-    Ordering.validate!(name, opts, env)
-    {from_event, from_opts} = Keyword.pop!(opts, :from)
-    {children_opts, from_opts} = Keyword.split(from_opts, [:identified_by | Ordering.options()])
-
-    Validation.reject_duplicate_properties!(
-      Macro.to_string(from_event),
-      from_opts,
-      env.module,
-      env
-    )
-
-    quote do
-      @chronicle_projection_children {unquote(name), unquote(children_opts),
-                                      [{:from, unquote(from_event), unquote(from_opts)}]}
-    end
-  end
-
-  @allowed [:from, :join, :removed_with, :removed_with_join, :clear_with, :from_every, :children]
-
-  defp block_statements({:__block__, _, statements}), do: statements
-  defp block_statements(nil), do: []
-  defp block_statements(statement), do: [statement]
-
-  defp declaration({:from_every, _, [opts]}, env) do
-    Validation.reject_duplicate_properties!("from_every", opts, env.module, env)
-    quote do: {:from_every, unquote(opts)}
-  end
-
-  defp declaration({:children, _, [name, [do: block]]}, env),
-    do: declaration({:children, [], [name, [], [do: block]]}, env)
-
-  defp declaration({:children, _, [name, opts, [do: block]]}, env) do
-    Validation.require_identified_by!(name, opts, env.module, env)
-    Ordering.validate!(name, opts, env)
-    nested = block |> block_statements() |> Enum.map(&declaration(&1, env))
-    quote do: {:children, unquote(name), unquote(opts), unquote(nested)}
-  end
-
-  defp declaration({:clear_with, _, [event, fields]}, env),
-    do: declaration({:clear_with, [], [event, fields, []]}, env)
-
-  defp declaration({:clear_with, _, [event, fields, opts]}, env) do
-    merged = Keyword.put(opts, :clear, fields)
-    Validation.reject_duplicate_properties!(Macro.to_string(event), merged, env.module, env)
-    quote do: {:from, unquote(event), unquote(merged)}
-  end
-
-  defp declaration({kind, _, [event]}, env)
-       when kind in [:from, :removed_with, :removed_with_join] do
-    declaration({kind, [], [event, []]}, env)
-  end
-
-  defp declaration({kind, _, [event, opts]}, env) when kind in @allowed do
-    if kind in [:from, :join] do
-      Validation.reject_duplicate_properties!(Macro.to_string(event), opts, env.module, env)
-    end
-
-    quote do: {unquote(kind), unquote(event), unquote(opts)}
-  end
-
-  defp declaration({kind, _, _} = statement, _env) do
-    raise ArgumentError,
-          "unsupported statement #{inspect(kind)} in a children block: #{Macro.to_string(statement)}; " <>
-            "expected one of #{inspect(@allowed)}"
-  end
-
-  defp declaration(other, _env) do
-    raise ArgumentError, "unsupported children block statement: #{Macro.to_string(other)}"
-  end
 
   alias Cratis.Chronicle.Registration.Coordinator
 

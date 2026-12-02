@@ -18,7 +18,11 @@ defmodule Cratis.Chronicle.ImportsFakeKernel do
 
   defmodule Event do
     use Cratis.Chronicle.Events.EventType, id: "imported-event"
-    defstruct n: 0, payload: ""
+
+    schema do
+      field :n, :integer
+      field :payload, :string
+    end
   end
 
   defmodule Interceptor do

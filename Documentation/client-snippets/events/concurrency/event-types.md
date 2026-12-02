@@ -2,19 +2,25 @@
 defmodule MyApp.Events.ConcurrencyPaymentProcessed do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-payment-processed"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.ConcurrencyPaymentFailed do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-payment-failed"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.Events.ConcurrencyPaymentRefunded do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-payment-refunded"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ConcurrencyAccountService do

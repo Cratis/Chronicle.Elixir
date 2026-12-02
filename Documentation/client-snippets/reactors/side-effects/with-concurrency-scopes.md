@@ -2,13 +2,17 @@
 defmodule ReactorSideEffectsConcurrencyBookReserved do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-concurrency-book-reserved"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsConcurrencyReservationConfirmed do
   use Cratis.Chronicle.Events.EventType, id: "reactor-side-effects-concurrency-reservation-confirmed"
 
-  defstruct [:isbn]
+  schema do
+    field :isbn, :string
+  end
 end
 
 defmodule ReactorSideEffectsConcurrencyReservationReactor do
@@ -18,8 +22,6 @@ defmodule ReactorSideEffectsConcurrencyReservationReactor do
   alias Cratis.Chronicle.Events.ConcurrencyScope
   alias ReactorSideEffectsConcurrencyBookReserved
   alias ReactorSideEffectsConcurrencyReservationConfirmed
-
-  @handles ReactorSideEffectsConcurrencyBookReserved
 
   # Only append if no later event for the triggering source has appeared
   # since this one was read — set concurrency_scope on the

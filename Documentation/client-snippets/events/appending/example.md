@@ -2,7 +2,10 @@
 defmodule MyApp.Events.OrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "order-placed"
 
-  defstruct [:customer_id, :total]
+  schema do
+    field :customer_id, :string
+    field :total, :string
+  end
 end
 
 defmodule MyApp.CheckoutService do

@@ -8,8 +8,6 @@ defmodule MyApp.Reactors.OrderNotificationsReactor do
 
   alias MyApp.Events.ReactorOrderPlaced
 
-  @handles ReactorOrderPlaced
-
   @impl true
   def handle(%ReactorOrderPlaced{} = event, context) do
     MyApp.EmailGateway.order_placed(

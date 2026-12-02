@@ -2,20 +2,27 @@
 defmodule MyApp.Events.ProductPriceProductDefined do
   use Cratis.Chronicle.Events.EventType, id: "product-price-product-defined"
 
-  defstruct [:price]
+  schema do
+    field :price, :string
+  end
 end
 
 defmodule MyApp.Events.ProductPriceChanged do
   use Cratis.Chronicle.Events.EventType, id: "product-price-changed"
 
-  defstruct [:old_price, :new_price]
+  schema do
+    field :old_price, :string
+    field :new_price, :string
+  end
 end
 
 defmodule MyApp.Events.ProductPriceProductsOrdered do
   use Cratis.Chronicle.Events.EventType, id: "product-price-products-ordered"
 
   # Each item is a map with :product_id, :displayed_price and :quantity.
-  defstruct [:items]
+  schema do
+    field :items, :string
+  end
 end
 
 # The decision model for one product: its current price, the one before and when it changed.
@@ -23,12 +30,21 @@ end
 defmodule MyApp.ReadModels.ProductPriceDecision do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, current: nil, previous: nil, changed_at: nil
+  schema do
+    field :id, :string
+    field :current, :string
+    field :previous, :string
+    field :changed_at, :string
+  end
 
-  from MyApp.Events.ProductPriceProductDefined, set: [id: :event_source_id, current: :price]
-
-  from MyApp.Events.ProductPriceChanged,
-    set: [current: :new_price, previous: :old_price, changed_at: :occurred]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.ProductPriceProductDefined, set: [id: :event_source_id, current: :price])
+    |> from(MyApp.Events.ProductPriceChanged,
+      set: [current: :new_price, previous: :old_price, changed_at: :occurred]
+    )
+  end
 end
 
 defmodule MyApp.ProductPriceOrderProducts do

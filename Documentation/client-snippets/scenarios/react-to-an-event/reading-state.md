@@ -2,7 +2,9 @@
 defmodule MyApp.ReadModels.ScenariosReactBook do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct title: ""
+  schema do
+    field :title, :string
+  end
 end
 
 defmodule MyApp.Reactors.ScenariosReactWaitlistNotifierWithTitle do
@@ -11,8 +13,6 @@ defmodule MyApp.Reactors.ScenariosReactWaitlistNotifierWithTitle do
   alias MyApp.Events.ScenariosReactBookReturned
   alias MyApp.ReadModels.ScenariosReactBook
   alias MyApp.ScenariosReactNotificationService
-
-  @handles ScenariosReactBookReturned
 
   @impl true
   def handle(%ScenariosReactBookReturned{}, %{event_source_id: book_id}) do

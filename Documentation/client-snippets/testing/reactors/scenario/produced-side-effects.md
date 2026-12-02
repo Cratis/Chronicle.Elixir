@@ -2,21 +2,23 @@
 defmodule MyApp.Events.TestingReactorScenarioReminderVibeStarted do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-reminder-vibe-started"
 
-  defstruct [:host]
+  schema do
+    field :host, :string
+  end
 end
 
 defmodule MyApp.Events.TestingReactorScenarioSendReminder do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-send-reminder"
 
-  defstruct [:host]
+  schema do
+    field :host, :string
+  end
 end
 
 defmodule MyApp.Reactors.TestingReactorScenarioReminderReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.{TestingReactorScenarioReminderVibeStarted, TestingReactorScenarioSendReminder}
-
-  @handles TestingReactorScenarioReminderVibeStarted
 
   @impl true
   def handle(%TestingReactorScenarioReminderVibeStarted{host: host}, _context),

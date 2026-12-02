@@ -2,13 +2,15 @@
 defmodule MyApp.Events.CountersOrderPlaced do
   use Cratis.Chronicle.Events.EventType, id: "counters-order-placed-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.Events.CountersOrderCancelled do
   use Cratis.Chronicle.Events.EventType, id: "counters-order-cancelled-v1"
 
-  defstruct []
+  schema do
+  end
 end
 
 defmodule MyApp.ReadModels.CountersEventMetrics do
@@ -16,13 +18,20 @@ defmodule MyApp.ReadModels.CountersEventMetrics do
 
   alias MyApp.Events.{CountersOrderPlaced, CountersOrderCancelled}
 
-  defstruct [:id, total_orders: 0, cancelled_orders: 0]
+  schema do
+    field :id, :string
+    field :total_orders, :integer
+    field :cancelled_orders, :integer
+  end
 
-  from CountersOrderPlaced,
-    set: [id: :event_source_id],
-    count: :total_orders
-
-  from CountersOrderCancelled,
-    count: :cancelled_orders
+  @impl true
+  def define(projection) do
+    projection
+    |> from(CountersOrderPlaced,
+      set: [id: :event_source_id],
+      count: :total_orders
+    )
+    |> from(CountersOrderCancelled, count: :cancelled_orders)
+  end
 end
 ```

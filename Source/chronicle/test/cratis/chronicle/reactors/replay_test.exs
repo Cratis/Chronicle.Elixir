@@ -8,43 +8,45 @@ defmodule Cratis.Chronicle.Reactors.ReplayTest do
 
   defmodule Charged do
     use Cratis.Chronicle.Events.EventType, id: "replay-charged"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule Shipped do
     use Cratis.Chronicle.Events.EventType, id: "replay-shipped"
-    defstruct [:id]
+
+    schema do
+      field :id, :string, default: nil
+    end
   end
 
   defmodule Plain do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
   end
 
   defmodule OnceOnlyReactor do
     use Cratis.Chronicle.Reactors.Reactor, once_only: true
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
   end
 
   defmodule SelectiveReactor do
     use Cratis.Chronicle.Reactors.Reactor, once_only: [Shipped]
-    @handles Charged
-    @handles Shipped
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
+    def handle(%Shipped{}, _context), do: :ok
   end
 
   defmodule ReplayAware do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
     @impl true
-    def handle_replay(_event, _context), do: :ok
+    def handle_replay(%Charged{}, _context), do: :ok
   end
 
   defp state(module) do

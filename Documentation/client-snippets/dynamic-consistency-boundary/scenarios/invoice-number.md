@@ -2,16 +2,26 @@
 defmodule MyApp.Events.InvoiceNumberInvoiceCreated do
   use Cratis.Chronicle.Events.EventType, id: "invoice-number-invoice-created"
 
-  defstruct [:number, :customer]
+  schema do
+    field :number, :string
+    field :customer, :string
+  end
 end
 
 # The decision model: the last number issued. Every invoice is created on one numbering event source.
 defmodule MyApp.ReadModels.InvoiceNumbering do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: nil, last: 0
+  schema do
+    field :id, :string
+    field :last, :integer
+  end
 
-  from MyApp.Events.InvoiceNumberInvoiceCreated, set: [id: :event_source_id, last: :number]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(MyApp.Events.InvoiceNumberInvoiceCreated, set: [id: :event_source_id, last: :number])
+  end
 end
 
 defmodule MyApp.InvoiceNumberCreateInvoice do

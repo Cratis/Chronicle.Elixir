@@ -2,7 +2,9 @@
 defmodule MyApp.Events.ConcurrencyMonthlyReportGenerated do
   use Cratis.Chronicle.Events.EventType, id: "concurrency-monthly-report-generated"
 
-  defstruct [:month]
+  schema do
+    field :month, :string
+  end
 end
 
 defmodule MyApp.ConcurrencyMonthlyReportService do

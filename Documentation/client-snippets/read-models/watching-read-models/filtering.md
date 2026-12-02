@@ -2,7 +2,10 @@
 defmodule MyApp.ReadModels.WatchingFilteringOrder do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct id: "", total_amount: 0.0
+  schema do
+    field :id, :string
+    field :total_amount, :float
+  end
 end
 
 defmodule MyApp.WatchingReadModelsFilteringMonitor do

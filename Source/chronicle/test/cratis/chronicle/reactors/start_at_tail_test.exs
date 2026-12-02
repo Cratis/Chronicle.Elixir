@@ -8,28 +8,28 @@ defmodule Cratis.Chronicle.Reactors.StartAtTailTest do
 
   defmodule Charged do
     use Cratis.Chronicle.Events.EventType, id: "start-at-tail-charged"
-    defstruct [:amount]
+
+    schema do
+      field :amount, :string, default: nil
+    end
   end
 
   defmodule FromTheBeginning do
     use Cratis.Chronicle.Reactors.Reactor
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
   end
 
   defmodule FromTheTail do
     use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
   end
 
   defmodule FromTheTailAndOnceOnly do
     use Cratis.Chronicle.Reactors.Reactor, start_at_tail: true, once_only: true
-    @handles Charged
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%Charged{}, _context), do: :ok
   end
 
   defp definition(module) do

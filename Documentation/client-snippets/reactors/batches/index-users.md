@@ -2,19 +2,25 @@
 defmodule BatchUserRegistered do
   use Cratis.Chronicle.Events.EventType, id: "batch-user-registered"
 
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule BatchUserRemoved do
   use Cratis.Chronicle.Events.EventType, id: "batch-user-removed"
 
-  defstruct name: ""
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule BatchUserEmailChanged do
   use Cratis.Chronicle.Events.EventType, id: "batch-user-email-changed"
 
-  defstruct email: ""
+  schema do
+    field :email, :string
+  end
 end
 
 defmodule BatchUsersReactor do
@@ -39,7 +45,6 @@ defmodule BatchUsersReactor do
   end
 
   # A per-event handler for a type no batch function observes.
-  @handles BatchUserEmailChanged
 
   @impl true
   def handle(%BatchUserEmailChanged{}, _context), do: :ok

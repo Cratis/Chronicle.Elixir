@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReactorScenarioServicesBookingCancelled do
   use Cratis.Chronicle.Events.EventType, id: "testing-reactor-scenario-services-booking-cancelled"
 
-  defstruct [:booking_id]
+  schema do
+    field :booking_id, :string
+  end
 end
 
 defmodule MyApp.TestingReactorScenarioServicesNotifications do
@@ -13,8 +15,6 @@ defmodule MyApp.Reactors.TestingReactorScenarioServicesCancellationReactor do
   use Cratis.Chronicle.Reactors.Reactor
 
   alias MyApp.Events.TestingReactorScenarioServicesBookingCancelled
-
-  @handles TestingReactorScenarioServicesBookingCancelled
 
   @impl true
   def handle(%TestingReactorScenarioServicesBookingCancelled{booking_id: booking_id}, _context) do

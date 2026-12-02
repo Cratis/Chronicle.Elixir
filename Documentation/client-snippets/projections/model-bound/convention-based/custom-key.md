@@ -2,7 +2,11 @@
 defmodule MyApp.Events.ConventionUserRegisteredWithKey do
   use Cratis.Chronicle.Events.EventType, id: "convention-user-registered-with-key-v1"
 
-  defstruct [:user_id, :name, :email]
+  schema do
+    field :user_id, :string
+    field :name, :string
+    field :email, :string
+  end
 end
 
 defmodule MyApp.ReadModels.ConventionUserById do
@@ -10,8 +14,15 @@ defmodule MyApp.ReadModels.ConventionUserById do
 
   alias MyApp.Events.ConventionUserRegisteredWithKey
 
-  defstruct [:name, :email]
+  schema do
+    field :name, :string
+    field :email, :string
+  end
 
-  from ConventionUserRegisteredWithKey, key: :user_id
+  @impl true
+  def define(projection) do
+    projection
+    |> from(ConventionUserRegisteredWithKey, key: :user_id)
+  end
 end
 ```

@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingCollectionSingleItemRegistered do
   use Cratis.Chronicle.Events.EventType, id: "testing-collection-single-item-registered"
 
-  defstruct [:name]
+  schema do
+    field :name, :string
+  end
 end
 
 defmodule MyApp.TestingCollectionSingleEventTest do

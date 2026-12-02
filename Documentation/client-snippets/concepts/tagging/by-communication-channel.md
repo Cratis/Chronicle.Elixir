@@ -4,6 +4,8 @@ defmodule MyApp.Events.TaggingByCommunicationChannelExample do
     id: "tagging-by-communication-channel-example",
     tags: ["Email", "SMS", "Push", "Webhook"]
 
-  defstruct [:data]
+  schema do
+    field :data, :string
+  end
 end
 ```

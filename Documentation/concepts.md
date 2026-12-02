@@ -37,22 +37,24 @@ A concept is a plain struct with a single field:
 %MyApp.PersonName{value: "Ada Lovelace"}
 ```
 
-Use it wherever a raw value used to sit, as the **default value** of a
-`defstruct` field on an event type or read model:
+Use it wherever a raw value used to sit, as the **type** of a `field` in the
+`schema` block of an event type or read model:
 
 ```elixir
 defmodule MyApp.Events.EmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "employee-registered"
 
-  defstruct name: %MyApp.PersonName{}, department: ""
+  schema do
+    field :name, MyApp.PersonName
+    field :department, :string
+  end
 end
 ```
 
-The default matters, not just as a starting value: `Cratis.Chronicle.Schemas.JsonSchemaGenerator`
-reads struct field defaults to build the JSON schema Chronicle registers, so
-a field's default is also how the generator learns the field's type. A field
-that should be recognized as a `MyApp.PersonName` needs `%MyApp.PersonName{}`
-as its default — `nil` carries no type information to infer from.
+`Cratis.Chronicle.Schemas.JsonSchemaGenerator` reads the field types to build
+the JSON schema Chronicle registers, so a field declared as `MyApp.PersonName`
+is registered as the value the concept wraps, with the concept's compliance
+metadata. A concept field defaults to an empty instance of the concept (`%MyApp.PersonName{}`).
 
 ## What goes on the wire
 
@@ -74,8 +76,7 @@ and its `ConceptTypeAdapterFactory`, and C#'s `ConceptAs<T>`.
 The most useful thing a concept does is carry its compliance classification
 with it. Declare `pii/0,1` once, on the concept, and every event or read
 model field that uses it is encrypted automatically — no need to remember
-`Cratis.Chronicle.Compliance.pii/1,2` on every event that happens to carry the
-value:
+`pii:` on every field of every event that happens to carry the value:
 
 ```elixir
 defmodule MyApp.PersonName do
@@ -93,29 +94,38 @@ encryption.
 applies both consistently across event type registration and read model
 registration:
 
-* **Property-level** — `pii(:field, details)` declared on the event type or
-  read model module itself, exactly as before.
-* **Type-level** — a field whose default value is an instance of a
-  `Cratis.Chronicle.Concept` module that declared `pii/0,1` on itself.
+* **Property-level** — the `pii: true` or `pii: "details"` option on a
+  `field` of the event type or read model.
+* **Type-level** — a field whose type is a `Cratis.Chronicle.Concept` module
+  that declared `pii/0,1` on itself.
 
 The generator also **descends into nested structs**, so a concept does not
 have to sit directly on an event or read model field — it is still found
-several levels down, inside a plain value object:
+several levels down, inside a value object that declares its fields with
+`use Cratis.Chronicle.Schema`:
 
 ```elixir
 defmodule MyApp.Address do
-  defstruct street: %MyApp.PersonName{}, postal_code: ""
+  use Cratis.Chronicle.Schema
+
+  schema do
+    field :street, MyApp.PersonName
+    field :postal_code, :string
+  end
 end
 ```
 
-and inside a **list**, where the first element's schema (including its
+and inside a **list**, where the element type's schema (including its
 compliance metadata) becomes the schema for every item:
 
 ```elixir
 defmodule MyApp.Events.EmployeeRegistered do
   use Cratis.Chronicle.Events.EventType, id: "employee-registered-with-aliases"
 
-  defstruct name: %MyApp.PersonName{}, aliases: [%MyApp.PersonName{}]
+  schema do
+    field :name, MyApp.PersonName
+    field :aliases, {:list, MyApp.PersonName}
+  end
 end
 ```
 
@@ -124,7 +134,7 @@ container node describing a whole object — with one deliberate exception:
 compliance declared on the array *field itself* (rather than resolved from
 its element type) stays on the array, because Chronicle blob-encrypts that
 collection as a whole. A leaf reached through more than one path (a
-concept's own PII plus a redundant property-level `pii/1,2` on the same
+concept's own PII plus a redundant property-level `pii:` option on the same
 field) is only ever recorded once.
 
 ## Event source ids are never PII

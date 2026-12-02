@@ -6,19 +6,40 @@ defmodule Cratis.Chronicle.ReadModels.PassiveTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "passive-test-some-event"
-    defstruct [:name]
+
+    schema do
+      field :name, :string, default: nil
+    end
   end
 
   defmodule ActiveReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct id: nil, name: nil
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   defmodule PassiveReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel, passive: true
-    defstruct id: nil, name: nil
-    from(SomeEvent, set: [id: :event_source_id, name: :name])
+
+    schema do
+      field :id, :string, default: nil
+      field :name, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> from(SomeEvent, set: [id: :event_source_id, name: :name])
+    end
   end
 
   describe "passive read models" do

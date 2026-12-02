@@ -9,9 +9,6 @@ defmodule ConsoleSample.Reducers.CustomerReducer do
   alias ConsoleSample.Events.{CustomerAddressUpdated, CustomerRegistered}
   alias ConsoleSample.ReadModels.Customer
 
-  @handles CustomerRegistered
-  @handles CustomerAddressUpdated
-
   @impl true
   def reduce(%CustomerRegistered{} = event, _model, context) do
     %Customer{

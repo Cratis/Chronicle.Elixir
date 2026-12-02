@@ -2,7 +2,9 @@
 defmodule EventProcessingPatternWithContextMetricRecorded do
   use Cratis.Chronicle.Events.EventType, id: "event-processing-pattern-with-context-metric-recorded"
 
-  defstruct [:value]
+  schema do
+    field :value, :string
+  end
 end
 
 defmodule EventProcessingPatternWithContextStats do
@@ -13,8 +15,6 @@ defmodule EventProcessingPatternWithContextReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: EventProcessingPatternWithContextStats
 
   alias EventProcessingPatternWithContextMetricRecorded
-
-  @handles EventProcessingPatternWithContextMetricRecorded
 
   # Access occurred time, sequence number, and other metadata through the
   # third `context` argument.

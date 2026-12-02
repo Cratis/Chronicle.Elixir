@@ -10,28 +10,38 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
 
   defmodule SomeEvent do
     use Cratis.Chronicle.Events.EventType, id: "some-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SideEffectEvent do
     use Cratis.Chronicle.Events.EventType, id: "side-effect-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule OtherSideEffectEvent do
     use Cratis.Chronicle.Events.EventType, id: "other-side-effect-event"
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule SomeEventV2 do
     use Cratis.Chronicle.Events.EventType, id: "some-event", generation: 2
-    defstruct [:value]
+
+    schema do
+      field :value, :string, default: nil
+    end
   end
 
   defmodule PinnedReactor do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
-
-    @handles SomeEvent
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
@@ -40,8 +50,6 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule DefaultDeliveryReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
-
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
   end
@@ -49,17 +57,13 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule AmbiguousPinReactor do
     use Cratis.Chronicle.Reactors.Reactor, generation_delivery: :pinned
 
-    @handles SomeEvent
-    @handles SomeEventV2
-
     @impl true
-    def handle(_event, _context), do: :ok
+    def handle(%SomeEvent{}, _context), do: :ok
+    def handle(%SomeEventV2{}, _context), do: :ok
   end
 
   defmodule TestReactor do
     use Cratis.Chronicle.Reactors.Reactor
-
-    @handles SomeEvent
 
     @impl true
     def handle(%SomeEvent{}, _context), do: :ok
@@ -68,7 +72,6 @@ defmodule Cratis.Chronicle.Reactors.HandlerTest do
   defmodule ReplayAwareReactor do
     use Cratis.Chronicle.Reactors.Reactor
 
-    @handles SomeEvent
     @receiver_name :reactor_handler_replay_test_receiver
 
     @impl true

@@ -2,7 +2,10 @@
 defmodule MyApp.Events.ClosingEventsLedgerPeriodClosed do
   use Cratis.Chronicle.Events.EventType, id: "closing-events-ledger-period-closed"
 
-  defstruct [:period, :closing_balance]
+  schema do
+    field :period, :string
+    field :closing_balance, :string
+  end
 
   closes_stream event_stream_id_from: :period
 end
@@ -10,7 +13,9 @@ end
 defmodule MyApp.Events.ClosingEventsEntryPosted do
   use Cratis.Chronicle.Events.EventType, id: "closing-events-entry-posted"
 
-  defstruct [:description]
+  schema do
+    field :description, :string
+  end
 end
 
 defmodule MyApp.ClosingEventsAfterClose do

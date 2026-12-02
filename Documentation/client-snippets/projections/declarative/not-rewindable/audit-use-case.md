@@ -2,19 +2,28 @@
 defmodule MyApp.Events.DecNotRewindableUserLoginAttempt do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-user-login-attempt"
 
-  defstruct user_id: "", succeeded: false
+  schema do
+    field :user_id, :string
+    field :succeeded, :boolean
+  end
 end
 
 defmodule MyApp.Events.DecNotRewindablePermissionChange do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-permission-change"
 
-  defstruct user_id: "", permission: ""
+  schema do
+    field :user_id, :string
+    field :permission, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecNotRewindableSecurityAuditEntry do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct audited_at: nil, sequence_number: 0
+  schema do
+    field :audited_at, :string
+    field :sequence_number, :integer
+  end
 end
 
 defmodule MyApp.Projections.DecNotRewindableSecurityAuditProjection do
@@ -24,9 +33,12 @@ defmodule MyApp.Projections.DecNotRewindableSecurityAuditProjection do
 
   alias MyApp.Events.{DecNotRewindablePermissionChange, DecNotRewindableUserLoginAttempt}
 
-  from_every set: [audited_at: :occurred, sequence_number: "$eventContext(SequenceNumber)"]
-
-  from DecNotRewindableUserLoginAttempt
-  from DecNotRewindablePermissionChange
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [audited_at: :occurred, sequence_number: "$eventContext(SequenceNumber)"])
+    |> from(DecNotRewindableUserLoginAttempt)
+    |> from(DecNotRewindablePermissionChange)
+  end
 end
 ```

@@ -2,25 +2,34 @@
 defmodule MyApp.Events.DecNotRewindableOrderReceived do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-received"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecNotRewindableOrderProcessing do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-processing"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.Events.DecNotRewindableOrderCompleted do
   use Cratis.Chronicle.Events.EventType, id: "dec-not-rewindable-order-completed"
 
-  defstruct order_id: ""
+  schema do
+    field :order_id, :string
+  end
 end
 
 defmodule MyApp.ReadModels.DecNotRewindableOrderStatus do
   use Cratis.Chronicle.ReadModels.ReadModel
 
-  defstruct status: nil, last_updated_at: nil
+  schema do
+    field :status, :string
+    field :last_updated_at, :string
+  end
 end
 
 defmodule MyApp.Projections.DecNotRewindableRealTimeOrderStatusProjection do
@@ -30,15 +39,13 @@ defmodule MyApp.Projections.DecNotRewindableRealTimeOrderStatusProjection do
     event_sequence: "order-processing",
     passive: true
 
-  from_every set: [last_updated_at: :occurred]
-
-  from MyApp.Events.DecNotRewindableOrderReceived,
-    set: [status: "$value(RECEIVED)"]
-
-  from MyApp.Events.DecNotRewindableOrderProcessing,
-    set: [status: "$value(PROCESSING)"]
-
-  from MyApp.Events.DecNotRewindableOrderCompleted,
-    set: [status: "$value(COMPLETED)"]
+  @impl true
+  def define(projection) do
+    projection
+    |> from_every(set: [last_updated_at: :occurred])
+    |> from(MyApp.Events.DecNotRewindableOrderReceived, set: [status: "$value(RECEIVED)"])
+    |> from(MyApp.Events.DecNotRewindableOrderProcessing, set: [status: "$value(PROCESSING)"])
+    |> from(MyApp.Events.DecNotRewindableOrderCompleted, set: [status: "$value(COMPLETED)"])
+  end
 end
 ```

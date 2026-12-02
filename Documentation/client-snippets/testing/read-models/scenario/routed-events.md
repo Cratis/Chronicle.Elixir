@@ -2,7 +2,9 @@
 defmodule MyApp.Events.TestingReadModelScenarioPaymentReceived do
   use Cratis.Chronicle.Events.EventType, id: "testing-read-model-scenario-payment-received"
 
-  defstruct [:amount]
+  schema do
+    field :amount, :string
+  end
 end
 
 defmodule MyApp.ReadModels.TestingReadModelScenarioPaymentRoute do
@@ -14,8 +16,6 @@ defmodule MyApp.Reducers.TestingReadModelScenarioPaymentRouteReducer do
 
   alias MyApp.Events.TestingReadModelScenarioPaymentReceived
   alias MyApp.ReadModels.TestingReadModelScenarioPaymentRoute
-
-  @handles TestingReadModelScenarioPaymentReceived
 
   @impl true
   def reduce(%TestingReadModelScenarioPaymentReceived{amount: amount}, _model, context) do

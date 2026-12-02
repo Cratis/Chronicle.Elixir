@@ -11,38 +11,65 @@ defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest do
 
   defmodule EntryAdded do
     use Cratis.Chronicle.Events.EventType, id: "children-ordering-entry-added"
-    defstruct entry_id: "", position: 0
+
+    schema do
+      field :entry_id, :string
+      field :position, :integer
+    end
   end
 
   defmodule Appended do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct entries: []
 
-    children :entries, identified_by: :entry_id do
-      from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id])
+    schema do
+      field :entries, {:list, :string}
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries, [identified_by: :entry_id], fn entries ->
+        entries
+        |> from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id])
+      end)
     end
   end
 
   defmodule Prepended do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct entries: []
 
-    children :entries, identified_by: :entry_id, prepend: true do
-      from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id])
+    schema do
+      field :entries, {:list, :string}
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries, [identified_by: :entry_id, prepend: true], fn entries ->
+        entries
+        |> from(EntryAdded, key: :entry_id, set: [entry_id: :entry_id])
+      end)
     end
   end
 
   defmodule SortedOneLine do
     use Cratis.Chronicle.ReadModels.ReadModel
-    defstruct entries: []
 
-    children(:entries,
-      from: EntryAdded,
-      identified_by: :entry_id,
-      order_by: [desc: :position],
-      key: :entry_id,
-      set: [entry_id: :entry_id, position: :position]
-    )
+    schema do
+      field :entries, {:list, :string}
+    end
+
+    @impl true
+    def define(projection) do
+      projection
+      |> children(:entries,
+        from: EntryAdded,
+        identified_by: :entry_id,
+        order_by: [desc: :position],
+        key: :entry_id,
+        set: [entry_id: :entry_id, position: :position]
+      )
+    end
   end
 
   defp children_definition(module) do
@@ -107,10 +134,17 @@ defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest.Conflicting do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct entries: []
+        schema do
+          field :entries, {:list, :string}
+        end
 
-        children :entries, identified_by: :entry_id, prepend: true, order_by: :position do
-          from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
+        @impl true
+        def define(projection) do
+          projection
+          |> children(:entries, [identified_by: :entry_id, prepend: true, order_by: :position], fn entries ->
+            entries
+            |> from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
+          end)
         end
       end
       """)
@@ -122,10 +156,17 @@ defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest.Malformed do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct entries: []
+        schema do
+          field :entries, {:list, :string}
+        end
 
-        children :entries, identified_by: :entry_id, order_by: [sideways: :position] do
-          from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
+        @impl true
+        def define(projection) do
+          projection
+          |> children(:entries, [identified_by: :entry_id, order_by: [sideways: :position]], fn entries ->
+            entries
+            |> from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
+          end)
         end
       end
       """)
@@ -137,12 +178,20 @@ defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest do
       Code.eval_string("""
       defmodule Cratis.Chronicle.Projections.ChildrenOrderingTest.NestedMalformed do
         use Cratis.Chronicle.ReadModels.ReadModel
-        defstruct entries: []
+        schema do
+          field :entries, {:list, :string}
+        end
 
-        children :entries, identified_by: :entry_id do
-          children :lines, identified_by: :line_id, order_by: "position" do
-            from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
-          end
+        @impl true
+        def define(projection) do
+          projection
+          |> children(:entries, [identified_by: :entry_id], fn entries ->
+            entries
+            |> children(:lines, [identified_by: :line_id, order_by: "position"], fn lines ->
+              lines
+              |> from(Cratis.Chronicle.Projections.ChildrenOrderingTest.EntryAdded, key: :entry_id)
+            end)
+          end)
         end
       end
       """)

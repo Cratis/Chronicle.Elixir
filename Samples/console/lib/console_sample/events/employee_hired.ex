@@ -6,7 +6,11 @@ defmodule ConsoleSample.Events.EmployeeHired do
 
   use Cratis.Chronicle.Events.EventType, id: "employee-hired"
 
-  defstruct [:first_name, :last_name, :title]
+  schema do
+    field :first_name, :string
+    field :last_name, :string
+    field :title, :string
+  end
 
   unique_event_type()
 end

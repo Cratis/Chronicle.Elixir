@@ -2,7 +2,10 @@
 defmodule MyApp.Events.DecEventContextUserAction do
   use Cratis.Chronicle.Events.EventType, id: "dec-event-context-user-action"
 
-  defstruct [:user_id, :action_type]
+  schema do
+    field :user_id, :string
+    field :action_type, :string
+  end
 end
 
 defmodule MyApp.Projections.DecEventContextAuditTrailProjection do
@@ -10,11 +13,16 @@ defmodule MyApp.Projections.DecEventContextAuditTrailProjection do
 
   alias MyApp.Events.DecEventContextUserAction
 
-  from DecEventContextUserAction,
-    set: [
-      event_id: "$context.sequenceNumber",
-      occurred_at: :occurred,
-      correlation_id: "$context.correlationId"
-    ]
+  @impl true
+  def define(projection) do
+    projection
+    |> from(DecEventContextUserAction,
+      set: [
+        event_id: "$context.sequenceNumber",
+        occurred_at: :occurred,
+        correlation_id: "$context.correlationId"
+      ]
+    )
+  end
 end
 ```
