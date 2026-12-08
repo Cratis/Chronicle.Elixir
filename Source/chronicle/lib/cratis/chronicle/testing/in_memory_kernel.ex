@@ -32,6 +32,7 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   use GenServer
 
   alias Cratis.Chronicle.Contracts.Sequences, as: Wire
+  alias Cratis.Chronicle.Contracts.Sequences.SerializableDateTimeOffset
 
   alias Cratis.Chronicle.Registration.Coordinator
 
@@ -335,7 +336,12 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
     event_type_id = get_field(event_type, :Id, "")
     generation = get_field(event_type, :Generation, 1)
     content = get_field(request, :Content, "")
-    occurred = get_field(request, :Occurred, nil)
+
+    # The kernel stamps the time of the append when the caller gives none, and the identity the append
+    # was made under; both are in the context a projection or a reactor reads.
+    occurred =
+      get_field(request, :Occurred, nil) ||
+        %SerializableDateTimeOffset{Value: DateTime.to_iso8601(DateTime.utc_now())}
 
     wire = %{
       Context: %{
@@ -348,7 +354,7 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
         Occurred: occurred,
         CorrelationId: "",
         Causation: [],
-        CausedBy: nil,
+        CausedBy: get_field(request, :CausedBy, nil),
         Tags: get_field(request, :Tags, []),
         Hash: "",
         ObservationState: 0,

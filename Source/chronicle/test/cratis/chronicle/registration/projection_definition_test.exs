@@ -31,6 +31,28 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
     end
   end
 
+  defmodule Contact do
+    use Cratis.Chronicle.Schema
+
+    schema do
+      field :email, :string
+    end
+  end
+
+  defmodule ReadModelWithValueObject do
+    use Cratis.Chronicle.ReadModels.ReadModel
+
+    schema do
+      field :name, :string, default: nil
+      field :contact, Contact, default: %Contact{email: "a@b.c"}
+      field :seen_at, :datetime
+      field :tags, {:list, Contact}
+    end
+
+    @impl true
+    def define(projection), do: from(projection, SomeEvent, set: [name: :name])
+  end
+
   defmodule NoAutoMapReadModel do
     use Cratis.Chronicle.ReadModels.ReadModel
 
@@ -582,5 +604,12 @@ defmodule Cratis.Chronicle.Registration.ProjectionDefinitionTest do
       refute Map.has_key?(properties, "display_name")
       assert properties["department_id"] == "departmentId"
     end
+  end
+
+  test "the initial state holds a value object default as the object it is" do
+    definition = Coordinator.build_projection_definition(ReadModelWithValueObject)
+
+    assert %{"contact" => %{"email" => "a@b.c"}, "seen_at" => nil, "tags" => []} =
+             Jason.decode!(Map.fetch!(definition, :InitialModelState))
   end
 end

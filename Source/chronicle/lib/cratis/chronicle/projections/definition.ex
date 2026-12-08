@@ -73,8 +73,20 @@ defmodule Cratis.Chronicle.Projections.Definition do
   @doc "Maps properties from `event` onto the read model."
   @spec from(t(), module(), keyword()) :: t()
   def from(%__MODULE__{} = definition, event, opts \\ []) do
+    # One mapping per event type: another `from/3` of the same event adds to it, so the declarations
+    # of a read model (`set_from:` on its fields) and its `define/1` pipeline can both map an event.
+    opts =
+      case List.keyfind(definition.from, event, 0) do
+        {^event, existing} -> Cratis.Chronicle.Projections.ModelBound.merge(existing, opts)
+        nil -> opts
+      end
+
     Validation.reject_duplicate_properties!(inspect(event), opts, definition.model, nil)
-    append(definition, :from, {event, opts})
+
+    case List.keyfind(definition.from, event, 0) do
+      nil -> append(definition, :from, {event, opts})
+      _existing -> %{definition | from: List.keyreplace(definition.from, event, 0, {event, opts})}
+    end
   end
 
   @doc "Joins `event` onto the read model by a matching property (`:on`)."
@@ -214,9 +226,16 @@ defmodule Cratis.Chronicle.Projections.Definition do
     end
   end
 
+  # A model-bound read model starts from what its type and fields declare (see
+  # `Cratis.Chronicle.Projections.ModelBound`); `define/1` adds to it.
   defp build(module, model) do
+    start =
+      if module == model and function_exported?(module, :__chronicle_type_mappings__, 0),
+        do: Cratis.Chronicle.Projections.ModelBound.definition(module),
+        else: new(model)
+
     if function_exported?(module, :define, 1) do
-      case module.define(new(model)) do
+      case module.define(start) do
         %__MODULE__{} = definition ->
           definition
 
@@ -226,7 +245,7 @@ defmodule Cratis.Chronicle.Projections.Definition do
                   inspect(other)
       end
     else
-      new(model)
+      start
     end
   end
 
