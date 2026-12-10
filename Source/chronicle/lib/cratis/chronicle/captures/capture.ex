@@ -63,12 +63,12 @@ defmodule Cratis.Chronicle.Captures.Capture do
 
   ## Append
 
-  The kernel's CDL parser requires an append's event type to start with an uppercase letter
-  (letters, digits, and underscores only - no hyphens), even though it is otherwise free to
-  register event types with any id. Register the event type you intend to append from a
-  capture with a matching id (`id: "InvoiceStatusChanged"` rather than
-  `id: "invoice-status-changed"`); `append/2,3` raises `ArgumentError` at compile time
-  otherwise, rather than letting the capture fail validation on the kernel.
+  An append names the event type by its registered id, so `id: "InvoiceStatusChanged"` and
+  `id: "invoice-status-changed"` both work: letters, digits and underscores, starting with a
+  letter, with single hyphens between words. `append/2,3` raises `ArgumentError` at compile
+  time for an id that cannot be written in a declaration (`invoice-`, `invoice--changed`),
+  rather than letting the capture fail validation on the kernel. This needs a Chronicle kernel
+  of 19.230.3 or later; older kernels only accept ids that start with an uppercase letter.
 
   `append/2,3` declares an event to append when its `when:` condition matches. `set/2` inside
   its block maps a target field of the event's struct from a source expression (`"$.path"` for

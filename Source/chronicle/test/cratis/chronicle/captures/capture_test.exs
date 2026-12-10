@@ -35,11 +35,8 @@ defmodule Cratis.Chronicle.Captures.CaptureTest do
     end
   end
 
-  # The kernel's CDL compiler requires an append's event type to start with an uppercase letter
-  # (confirmed against a real kernel via ValidateCaptureDeclaration: a lowercase-leading id
-  # fails "Invalid append declaration '...' - expected 'append <EventType>'"), so we reject it
-  # here instead, at compile time, with a message that says what to do about it. `from` (events
-  # source) has no such restriction - it is free-form text in the real grammar.
+  # An append names the event type by its registered id, hyphens included; an id that cannot be
+  # written in a declaration is rejected here, at compile time, with a message that says what to do.
   defmodule HyphenatedEvent do
     use Cratis.Chronicle.Events.EventType, id: "it-hyphenated-event"
 
@@ -238,19 +235,59 @@ defmodule Cratis.Chronicle.Captures.CaptureTest do
                    end
     end
 
-    test "appending a hyphenated event type id raises ArgumentError" do
-      assert_raise ArgumentError, ~r/cannot be an append target/, fn ->
-        Code.compile_string("""
-        defmodule Cratis.Chronicle.Captures.CaptureTest.HyphenatedAppend do
-          use Cratis.Chronicle.Captures.Capture, name: "HyphenatedAppend"
-          webhook_source "/hook"
-          key "id"
+    test "appending a hyphenated event type id writes it as registered" do
+      Code.compile_string("""
+      defmodule Cratis.Chronicle.Captures.CaptureTest.HyphenatedAppend do
+        use Cratis.Chronicle.Captures.Capture, name: "HyphenatedAppend"
+        webhook_source "/hook"
+        key "id"
 
-          append Cratis.Chronicle.Captures.CaptureTest.HyphenatedEvent, when: :added do
-            set :status, "$.status"
+        append Cratis.Chronicle.Captures.CaptureTest.HyphenatedEvent, when: :added do
+          set :status, "$.status"
+        end
+      end
+      """)
+
+      assert apply(
+               Cratis.Chronicle.Captures.CaptureTest.HyphenatedAppend,
+               :__chronicle_capture__,
+               [:declaration]
+             ) =~
+               "append it-hyphenated-event\n"
+    end
+
+    for id <- ["bad-", "-bad", "bad--id", "bad.id", "1bad"] do
+      test "appending the event type id #{inspect(id)} raises ArgumentError" do
+        id = unquote(id)
+
+        module =
+          Module.concat(
+            Cratis.Chronicle.Captures.CaptureTest,
+            "Bad#{System.unique_integer([:positive])}"
+          )
+
+        Code.compile_string("""
+        defmodule #{inspect(module)}.Event do
+          use Cratis.Chronicle.Events.EventType, id: #{inspect(id)}
+          schema do
+            field :status, :string
           end
         end
         """)
+
+        assert_raise ArgumentError, ~r/cannot be an append target/, fn ->
+          Code.compile_string("""
+          defmodule #{inspect(module)} do
+            use Cratis.Chronicle.Captures.Capture, name: "Bad"
+            webhook_source "/hook"
+            key "id"
+
+            append #{inspect(module)}.Event, when: :added do
+              set :status, "$.status"
+            end
+          end
+          """)
+        end
       end
     end
 

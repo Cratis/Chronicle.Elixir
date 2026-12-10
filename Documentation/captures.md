@@ -32,18 +32,15 @@ end
 - `key/1` names the property path used to identify and diff a captured item. For an events source, use `"$eventSourceId"`.
 - `append/2,3` declares an event to append when its `when:` condition matches; `set/2` inside its block maps a target field of the event's struct from a source expression (`"$.path"` for the current payload, `"$context.<property>"` for the capture or event context).
 
-:::caution[An append's event type must start with an uppercase letter]
-The kernel's CDL parser lexes the target of `append <EventType>` as a type-name token that must start with an uppercase letter and contain only letters, digits, and underscores — no hyphens — even though Chronicle otherwise lets you register an event type with any id. Register the event type you intend to append from a capture with a matching id:
+:::note[An append names the event type by its id]
+`append <EventType>` takes the event type's registered id as written, so a kebab-case id works as well as a PascalCase one:
 
 ```elixir
-# Works as an append target - starts with an uppercase letter.
 use Cratis.Chronicle.Events.EventType, id: "InvoiceStatusChanged"
-
-# Compiles, but can never be targeted by append/2,3 (fails at compile time with a clear error).
 use Cratis.Chronicle.Events.EventType, id: "invoice-status-changed"
 ```
 
-`append/2,3` raises `ArgumentError` at compile time when the resolved id does not match this shape, rather than letting the capture fail validation on the kernel. `events_source/1`'s `from` lines have no such restriction — the kernel's grammar treats them as free text.
+An id is valid when it starts with a letter and has only letters, digits, underscores and single hyphens between words. `append/2,3` raises `ArgumentError` at compile time for any other id, rather than letting the capture fail validation on the kernel. Kernels before Chronicle 19.230.3 only accept ids that start with an uppercase letter.
 :::
 
 ## `when:` conditions
