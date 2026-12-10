@@ -136,22 +136,20 @@ defmodule Cratis.Chronicle.Captures.Capture.Parser do
     event_module.__chronicle_event_type__(:id)
   end
 
-  # The kernel's CDL parser lexes the target of "append <EventType>" as a type-name token that
-  # must start with an uppercase letter (confirmed against a real kernel: a lowercase-leading
-  # id, with or without a hyphen, fails "Invalid append declaration '...' - expected 'append
-  # <EventType>'"; the published grammar's plain Identifier production doesn't show this). `from`
-  # (an events source) has no such restriction - it is free-form text in the real grammar - so
-  # this check only guards an append target.
-  @append_event_type ~r/^[A-Z][A-Za-z0-9_]*$/
+  # The kernel's CDL parser (Screenplay) reads the target of "append <EventType>" as the event
+  # type's id as registered: letters, digits and underscores, starting with a letter, with
+  # hyphen-separated words (`InvoiceStatusChanged`, `invoice-status-changed`). Anything else - a
+  # leading, trailing or doubled hyphen, a dot, a space - cannot be written in a declaration.
+  @append_event_type ~r/^[A-Za-z][A-Za-z0-9_]*(-[A-Za-z0-9_]+)*$/
 
   defp validate_append_event_type!(id, event_module) do
     unless Regex.match?(@append_event_type, id) do
       raise ArgumentError,
             "the registered event type id #{inspect(id)} of #{inspect(event_module)} cannot be an " <>
-              "append target: the kernel's CDL parser requires an append's event type to start " <>
-              "with an uppercase letter and contain only letters, digits, or underscores (no " <>
-              "hyphens). Register this event type with an id matching that shape to append it " <>
-              "from a capture."
+              "append target: a capture declaration names the id as written, so it must start with " <>
+              "a letter and contain only letters, digits, underscores and single hyphens between " <>
+              "words. Register this event type with an id matching that shape to append it from " <>
+              "a capture."
     end
 
     id
