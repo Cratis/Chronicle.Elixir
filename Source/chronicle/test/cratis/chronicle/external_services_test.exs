@@ -20,6 +20,37 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
       assert definition.authorization == nil
     end
 
+    test "grpc/2 configures a gRPC endpoint with the authorization and headers of an HTTP one" do
+      definition =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_bearer_token("token")
+        |> DefinitionBuilder.with_header("x-tenant", "acme")
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+
+      assert definition.type == :grpc
+      assert definition.url == "https://spectrum.example.com"
+      assert definition.authorization == {:bearer, %{token: "token"}}
+      assert definition.headers == %{"x-tenant" => "acme"}
+    end
+
+    test "grpc/2 after http/2 wins, and the other way around" do
+      grpc_last =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.http("https://a.example.com")
+        |> DefinitionBuilder.grpc("https://b.example.com")
+        |> DefinitionBuilder.build("svc", "svc")
+
+      http_last =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://b.example.com")
+        |> DefinitionBuilder.http("https://a.example.com")
+        |> DefinitionBuilder.build("svc", "svc")
+
+      assert {grpc_last.type, grpc_last.url} == {:grpc, "https://b.example.com"}
+      assert {http_last.type, http_last.url} == {:http, "https://a.example.com"}
+    end
+
     test "auth methods are mutually exclusive, last call wins" do
       definition =
         DefinitionBuilder.new()
@@ -142,6 +173,20 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
       assert Map.get(http, :Headers) == %{"x-source" => "chronicle-elixir"}
       authorization = Map.get(http, :Authorization)
       assert Map.get(Map.get(authorization, :Value1), :Token) == "token"
+      assert Map.get(endpoint, :Database) == nil
+    end
+
+    test "converts a gRPC definition to the Grpc endpoint type with an HTTP configuration" do
+      proto =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_bearer_token("token")
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+        |> Definition.to_proto()
+
+      endpoint = Map.get(proto, :Endpoint)
+      assert Map.get(endpoint, :Type) == :Grpc
+      assert Map.get(Map.get(endpoint, :Http), :Url) == "https://spectrum.example.com"
       assert Map.get(endpoint, :Database) == nil
     end
 

@@ -1,14 +1,14 @@
 ---
 title: External services
-description: Register HTTP or database services with Chronicle from Elixir so kernel features such as captures can reference those services by name.
+description: Register HTTP, gRPC or database services with Chronicle from Elixir so kernel features such as captures can reference those services by name.
 ---
 
 `Cratis.Chronicle.ExternalServices` provides an idiomatic Elixir API for registering external service definitions with Chronicle.
 
-External services let the Chronicle kernel talk to systems outside the event store — an HTTP API or a MsSql/PostgreSql database — under a name other kernel features (such as [captures](captures.md)) can reference. They are usually configured in the Workbench, but the Elixir client also exposes a programmatic API.
+External services let the Chronicle kernel talk to systems outside the event store — an HTTP or gRPC API or a MsSql/PostgreSql database — under a name other kernel features (such as [captures](captures.md)) can reference. They are usually configured in the Workbench, but the Elixir client also exposes a programmatic API.
 
 Definitions are registered against the selected client's event store, not a namespace.
-Choose an HTTP or database definition and confirm the endpoint and authority before registration.
+Choose an HTTP, gRPC or database definition and confirm the endpoint and authority before registration.
 Keep credentials and connection details out of shared diagnostics.
 
 ## Registering an HTTP service
@@ -26,6 +26,21 @@ Register an HTTP endpoint with bearer-token authentication and a custom header:
 ```
 
 `configure` receives a `Cratis.Chronicle.ExternalServices.DefinitionBuilder` and must return it (or a continuation of it) once the endpoint is configured.
+
+## Registering a gRPC service
+
+A gRPC service is registered like an HTTP one, with the same authorization and headers; the headers are sent as call metadata. A [capture](captures.md) on it names the method to call, and Chronicle reads it through the server's reflection, so **the server must have gRPC server reflection enabled**:
+
+```elixir
+:ok =
+  Cratis.Chronicle.ExternalServices.register("Spectrum", fn builder ->
+    builder
+    |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.grpc("https://spectrum.example.com")
+    |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.with_bearer_token(token)
+  end)
+```
+
+This needs a Chronicle kernel with gRPC external services; older kernels refuse the endpoint type.
 
 ## Registering a database service
 
@@ -53,9 +68,9 @@ Use `Cratis.Chronicle.ExternalServices.DefinitionBuilder.ms_sql/6` instead for a
 
 The scope argument of `with_oauth/5` is optional. Omit it and no scope is requested from the authority. It applies to the outbound OAuth client-credentials call only, not to the client's own connection to the kernel.
 
-- `http/2` configures an HTTP endpoint.
-- `ms_sql/6` and `postgre_sql/6` configure a database endpoint — mutually exclusive with `http/2` and each other; the last call wins.
-- `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` (or `with_oauth/5` with an optional scope) are mutually exclusive with each other and only meaningful for HTTP endpoints.
+- `http/2` configures an HTTP endpoint, `grpc/2` a gRPC endpoint.
+- `ms_sql/6` and `postgre_sql/6` configure a database endpoint — mutually exclusive with `http/2`, `grpc/2` and each other; the last call wins.
+- `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` (or `with_oauth/5` with an optional scope) are mutually exclusive with each other and only meaningful for HTTP and gRPC endpoints.
 - `with_header/3` adds or replaces an HTTP header sent with every request.
 - `with_option/3` adds a provider-specific option to a database endpoint's connection configuration.
 

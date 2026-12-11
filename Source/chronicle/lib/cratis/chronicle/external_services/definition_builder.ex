@@ -6,10 +6,11 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   Immutable, pipe-friendly builder for external service definitions.
 
   Mirrors the C# client's `IExternalServiceBuilder`: `http/2` configures an
-  HTTP endpoint, `ms_sql/6` and `postgre_sql/6` configure a database endpoint
-  (mutually exclusive with `http/2` and each other — the last call wins), and
-  `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` are likewise
-  mutually exclusive with each other and only meaningful for HTTP endpoints.
+  HTTP endpoint, `grpc/2` a gRPC endpoint, `ms_sql/6` and `postgre_sql/6` configure a
+  database endpoint (mutually exclusive with `http/2`, `grpc/2` and each other — the last
+  call wins), and `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` are
+  likewise mutually exclusive with each other and only meaningful for HTTP and gRPC
+  endpoints.
   """
 
   alias Cratis.Chronicle.ExternalServices.Definition
@@ -26,7 +27,7 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             options: %{}
 
   @type t :: %__MODULE__{
-          type: :http | :ms_sql | :postgre_sql,
+          type: :http | :grpc | :ms_sql | :postgre_sql,
           url: String.t(),
           authorization: Definition.authorization() | nil,
           headers: %{optional(String.t()) => String.t()},
@@ -50,6 +51,19 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   @spec http(t(), String.t()) :: t()
   def http(%__MODULE__{} = builder, url) when is_binary(url) do
     %{builder | type: :http, url: url}
+  end
+
+  @doc """
+  Configures the service as a gRPC endpoint a capture can call a method on.
+
+  The server must have gRPC server reflection enabled, as the capture reads the
+  method's types from it. Authorization and headers apply as for an HTTP endpoint,
+  the headers being sent as call metadata. A capture on it names the method as its
+  route: `api_source("Spectrum", route: "spectrum.Parameters/FindParametersStream", poll: "5m")`.
+  """
+  @spec grpc(t(), String.t()) :: t()
+  def grpc(%__MODULE__{} = builder, url) when is_binary(url) do
+    %{builder | type: :grpc, url: url}
   end
 
   @doc """

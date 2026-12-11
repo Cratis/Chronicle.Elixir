@@ -6,7 +6,7 @@ defmodule Cratis.Chronicle.ExternalServices do
   Idiomatic API for registering external service definitions with Chronicle.
 
   External services let the Chronicle kernel talk to systems outside the
-  event store — an HTTP API or a MsSql/PostgreSql database — under a name
+  event store — an HTTP or gRPC API or a MsSql/PostgreSql database — under a name
   other kernel features (such as captures) can reference.
 
   ## Registration
