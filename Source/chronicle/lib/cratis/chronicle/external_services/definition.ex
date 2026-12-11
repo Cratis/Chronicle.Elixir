@@ -44,7 +44,7 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   @type t :: %__MODULE__{
           id: String.t(),
           name: String.t(),
-          type: :http | :ms_sql | :postgre_sql,
+          type: :http | :grpc | :ms_sql | :postgre_sql,
           url: String.t(),
           authorization: authorization() | nil,
           headers: %{optional(String.t()) => String.t()},
@@ -66,9 +66,10 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     )
   end
 
-  defp endpoint_to_proto(%__MODULE__{type: :http} = definition) do
+  # An HTTP and a gRPC endpoint share their configuration: a URL, an authorization and headers.
+  defp endpoint_to_proto(%__MODULE__{type: type} = definition) when type in [:http, :grpc] do
     struct(ExternalServiceEndpoint,
-      Type: :Http,
+      Type: if(type == :http, do: :Http, else: :Grpc),
       Http:
         struct(HttpEndpointConfiguration,
           Url: definition.url,

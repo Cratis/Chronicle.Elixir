@@ -36,7 +36,8 @@ defmodule Cratis.Chronicle.Captures.Capture do
   ## Sources (exactly one is required)
 
     * `api_source/1,2` — polls an [External Service](https://github.com/Cratis/Chronicle/blob/main/Documentation/external-services/index.md)
-      by name. Options: `:route`, `:poll` (e.g. `poll: "10m"`).
+      by name. Options: `:route`, `:poll` (e.g. `poll: "10m"`). On a gRPC external service the
+      `:route` names the method to call, `package.Service/Method`, and is required.
     * `webhook_source/1` — an inbound webhook at the given path.
     * `events_source/1` — captures from the public events of another event store, given as a
       list of registered `Cratis.Chronicle.Events.EventType` modules.
