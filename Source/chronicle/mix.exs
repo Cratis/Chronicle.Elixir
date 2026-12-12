@@ -50,7 +50,8 @@ defmodule Cratis.Chronicle.MixProject do
 
   defp deps do
     [
-      {:cratis_chronicle_contracts, "~> 19.188"},
+      # 19.239 brings the Branches service and the rehearsal and branch on the event context.
+      {:cratis_chronicle_contracts, "~> 19.239"},
       {:grpc, "~> 1.0.6"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
@@ -121,6 +122,16 @@ defmodule Cratis.Chronicle.MixProject do
           Cratis.Chronicle.EventStores
         ],
         Transactions: [Cratis.Chronicle.Transactions.UnitOfWork],
+        "Rehearsals and Branches": [
+          Cratis.Chronicle.Branches,
+          Cratis.Chronicle.Branches.Branch,
+          Cratis.Chronicle.Branches.BranchLease,
+          Cratis.Chronicle.Branches.BranchReference,
+          Cratis.Chronicle.Branches.RehearsalName,
+          Cratis.Chronicle.Branches.InvalidRehearsalName,
+          Cratis.Chronicle.Branches.InvalidBranchLease,
+          Cratis.Chronicle.Branches.BranchNotFound
+        ],
         Imports: [
           Cratis.Chronicle.Imports,
           Cratis.Chronicle.Imports.Session,

@@ -920,6 +920,23 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   end
 
   @doc """
+  Starts a branch of the event log: a temporary copy of main (or of a rehearsal, with the
+  `:rehearsal` option) held by a required lease. A branch covers every event sequence of the
+  namespace, not only the event log.
+
+  `name` says what kind of work the branch holds, such as `"Simulation"`; `id` gets it back later.
+  Work in it with `Cratis.Chronicle.Branches.for_branch/1`.
+
+      lease = Cratis.Chronicle.Branches.BranchLease.new(:timer.hours(4), :timer.hours(24))
+      {:ok, branch} = EventLog.branch("Simulation", simulation_id, lease, tags: ["pricing"])
+
+  Delegates to `Cratis.Chronicle.Branches.start/4`, which lists the options.
+  """
+  @spec branch(String.t(), String.t(), Cratis.Chronicle.Branches.BranchLease.t(), keyword()) ::
+          {:ok, Cratis.Chronicle.Branches.Branch.t()} | {:error, term()}
+  defdelegate branch(name, id, lease, opts \\ []), to: Cratis.Chronicle.Branches, as: :start
+
+  @doc """
   Checks whether an event sequence has events for an event source id.
 
   ## Options

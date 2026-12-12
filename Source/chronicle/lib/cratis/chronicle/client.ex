@@ -79,6 +79,12 @@ defmodule Cratis.Chronicle.Client do
       `ConnectionString.default/0` (localhost:35000).
     * `:event_store` — the event store name. Defaults to `"default"`.
     * `:namespace` — the namespace within the event store. Defaults to `"default"`.
+    * `:rehearsal` — the name of a rehearsal of the namespace to work in: appends go to the
+      rehearsal, read models read the rehearsal over production, and reactors and reducers
+      observe the rehearsal. See `Cratis.Chronicle.Branches`.
+    * `:branch` — a `Cratis.Chronicle.Branches.Branch` to work in, as the rehearsal option does.
+      Only reactors that opt in for the branch name (`runs_in_branch:`) run in it. Cannot be
+      combined with `:rehearsal`.
     * `:discover` — enable/disable artifact auto-discovery. Defaults to `true`.
     * `:otp_app` — optional OTP application to auto-discover Chronicle artifacts from.
       When omitted, discovery scans loaded modules. Discovered artifacts are
@@ -290,7 +296,7 @@ defmodule Cratis.Chronicle.Client do
     conn_name = connection_name(name)
 
     event_store = Keyword.get(opts, :event_store, "default")
-    namespace = Keyword.get(opts, :namespace, "Default")
+    {namespace, branch_name} = scope!(Keyword.get(opts, :namespace, "Default"), opts)
     discover? = Keyword.get(opts, :discover, true)
 
     default_sink_type_id =
@@ -338,7 +344,11 @@ defmodule Cratis.Chronicle.Client do
       Keyword.get(opts, :observation_reconnect) || []
     )
 
-    reactors = Enum.uniq(Keyword.get(opts, :reactors, []) ++ discovered.reactors)
+    reactors =
+      (Keyword.get(opts, :reactors, []) ++ discovered.reactors)
+      |> Enum.uniq()
+      |> admitted_reactors(namespace, branch_name)
+
     reducers = Enum.uniq(Keyword.get(opts, :reducers, []) ++ discovered.reducers)
     read_models = Enum.uniq(Keyword.get(opts, :read_models, []) ++ discovered.read_models)
     projections = Enum.uniq(Keyword.get(opts, :projections, []) ++ discovered.projections)
@@ -566,6 +576,43 @@ defmodule Cratis.Chronicle.Client do
     # everything that subscribes to it restarts and re-subscribes, picking up the
     # current phase via the snapshot returned on subscribe.
     Supervisor.init(children, strategy: :rest_for_one)
+  end
+
+  # The namespace the client works in, and the name of the branch when it works in one.
+  defp scope!(namespace, opts) do
+    case {Keyword.get(opts, :rehearsal), Keyword.get(opts, :branch)} do
+      {nil, nil} ->
+        {namespace, nil}
+
+      {rehearsal, nil} ->
+        case Cratis.Chronicle.Branches.RehearsalName.validate(rehearsal) do
+          {:ok, rehearsal} ->
+            {Cratis.Chronicle.Branches.rehearsal_namespace(namespace, rehearsal), nil}
+
+          {:error, exception} ->
+            raise exception
+        end
+
+      {nil, %Cratis.Chronicle.Branches.Branch{namespace: branch_namespace, name: name}} ->
+        {branch_namespace, name}
+
+      {nil, branch} ->
+        raise ArgumentError,
+              "the :branch option takes a Cratis.Chronicle.Branches.Branch; got #{inspect(branch)}"
+
+      _ ->
+        raise ArgumentError, "a client works in a rehearsal or a branch, not both"
+    end
+  end
+
+  # A branch is for trying things out without effects: no reactor runs in it unless it opts in
+  # for the branch name. A branch namespace given without its branch runs none.
+  defp admitted_reactors(reactors, namespace, branch_name) do
+    cond do
+      not Cratis.Chronicle.Branches.branch_namespace?(namespace) -> reactors
+      is_nil(branch_name) -> []
+      true -> Enum.filter(reactors, &Cratis.Chronicle.Branches.runs_in?(&1, branch_name))
+    end
   end
 
   # Who the kernel records a projection registration as coming from: the application the

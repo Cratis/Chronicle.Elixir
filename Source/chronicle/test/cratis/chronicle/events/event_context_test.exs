@@ -87,6 +87,45 @@ defmodule Cratis.Chronicle.Events.EventContextTest do
     assert ctx.causation == []
   end
 
+  describe "rehearsal and branch" do
+    alias Cratis.Chronicle.Branches.BranchReference
+    alias Cratis.Chronicle.Contracts.Observation.Reactors, as: Observation
+    alias Cratis.Chronicle.Contracts.Sequences
+
+    # Decodes what the kernel sends, so the field names are the generated contract's.
+    defp decoded(module, fields), do: module.decode(module.encode(struct(module, fields)))
+
+    test "are nil for an event appended in production" do
+      ctx = EventContext.from_wire(decoded(Observation.EventContext, []))
+
+      assert ctx.rehearsal == nil
+      assert ctx.branch == nil
+    end
+
+    test "are read from an observation, which carries a branch message" do
+      ctx =
+        EventContext.from_wire(
+          decoded(Observation.EventContext,
+            Rehearsal: "Staging",
+            Branch: %Observation.BranchReference{Name: "Simulation", Id: "sim-1"}
+          )
+        )
+
+      assert ctx.rehearsal == "Staging"
+      assert ctx.branch == %BranchReference{name: "Simulation", id: "sim-1"}
+    end
+
+    test "are read from an event sequence, which carries the branch name and id" do
+      ctx =
+        EventContext.from_wire(
+          decoded(Sequences.EventContext, BranchName: "Simulation", BranchId: "sim-1")
+        )
+
+      assert ctx.rehearsal == nil
+      assert ctx.branch == %BranchReference{name: "Simulation", id: "sim-1"}
+    end
+  end
+
   test "replaying? follows the observation state" do
     refute EventContext.from_wire(%{ObservationState: :Initial}).replaying?
     refute EventContext.from_wire(%{ObservationState: 1}).replaying?

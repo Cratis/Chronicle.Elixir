@@ -16,6 +16,8 @@
   href: event-store-subscriptions.md
 - name: Importing Events
   href: importing.md
+- name: Rehearsals and Branches
+  href: rehearsals-and-branches.md
 - name: Jobs
   href: jobs.md
 - name: WebHooks
