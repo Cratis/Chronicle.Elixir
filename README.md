@@ -26,6 +26,7 @@ Event sourcing for Elixir — the idiomatic client for [Cratis Chronicle](https:
 - **Optimistic concurrency** — guard appends with scoped tail-sequence checks
 - **Transactions** — buffer and commit multi-event units of work
 - **`Cratis.Chronicle.Imports`** — import large volumes of history from any `Enumerable`, chunked, resumable and validated before anything is committed
+- **`Cratis.Chronicle.Branches`** — work in a rehearsal inside production, or in a branch with a lease that you merge or discard
 - **Jobs and webhooks** — inspect Chronicle jobs and manage webhook registrations
 - **Resilient connection** — automatic reconnection with exponential backoff
 
