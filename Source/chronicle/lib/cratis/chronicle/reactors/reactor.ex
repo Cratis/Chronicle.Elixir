@@ -52,6 +52,19 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
       "Pinned generation delivery" below.
     * `:batch_size` — bounds for the pages Chronicle delivers: `:max_events`, `:max_bytes` and
       `:max_delay_milliseconds`. Bounds that are not given are left to the Chronicle server.
+    * `:runs_in_branch` — a branch name, or a list of them, the reactor runs in (mirrors .NET's
+      `[RunsInBranch]`). See "Rehearsals and branches" below.
+
+  ## Rehearsals and branches
+
+  Reactors run in rehearsals like they run in production, with `context.rehearsal` telling which
+  rehearsal an event belongs to. A branch is for trying things out without effects, so no
+  reactor runs in a branch unless it opts in for the name of the branch:
+
+      use Cratis.Chronicle.Reactors.Reactor, runs_in_branch: ["Simulation", "Forecast"]
+
+  Names are compared exactly. The option applies to the module that uses it only; see
+  `Cratis.Chronicle.Branches`.
 
   ## Batch functions
 
@@ -240,6 +253,9 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
       @chronicle_reactor_start_at_tail Keyword.get(opts, :start_at_tail, false) == true
       @chronicle_reactor_middleware Keyword.get(opts, :middleware, [])
       @chronicle_reactor_generation_delivery Keyword.get(opts, :generation_delivery)
+      @chronicle_reactor_runs_in_branch Cratis.Chronicle.Reactors.Reactor.__runs_in_branch__(
+                                          Keyword.get(opts, :runs_in_branch, [])
+                                        )
 
       @before_compile Cratis.Chronicle.Reactors.Reactor
     end
@@ -276,6 +292,26 @@ defmodule Cratis.Chronicle.Reactors.Reactor do
 
       def __chronicle_reactor__(:generation_delivery),
         do: @chronicle_reactor_generation_delivery
+
+      def __chronicle_reactor__(:runs_in_branch), do: @chronicle_reactor_runs_in_branch
     end
+  end
+
+  @doc false
+  # Normalizes `:runs_in_branch` to a list of names, refusing a blank or non-string name when the
+  # reactor compiles rather than letting it silently never match a branch.
+  @spec __runs_in_branch__(String.t() | [String.t()]) :: [String.t()]
+  def __runs_in_branch__(names) do
+    names
+    |> List.wrap()
+    |> Enum.map(fn
+      name when is_binary(name) and name != "" ->
+        name
+
+      name ->
+        raise ArgumentError,
+              "runs_in_branch takes branch names as non-empty strings; got #{inspect(name)}"
+    end)
+    |> Enum.uniq()
   end
 end

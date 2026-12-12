@@ -436,7 +436,16 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
     end
   end
 
-  defp ensure_namespace(channel, event_store, namespace) do
+  @doc false
+  # A rehearsal or branch is kept by the kernel as a namespace of its own, which it creates
+  # itself; it refuses to ensure a namespace whose name holds the separator.
+  def ensure_namespace(channel, event_store, namespace) do
+    if Cratis.Chronicle.Branches.scoped_namespace?(namespace),
+      do: :ok,
+      else: do_ensure_namespace(channel, event_store, namespace)
+  end
+
+  defp do_ensure_namespace(channel, event_store, namespace) do
     case Namespaces.Stub.ensure_namespace(
            channel,
            struct(EnsureNamespaceRequest, EventStore: event_store, Namespace: namespace)

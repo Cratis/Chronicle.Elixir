@@ -27,11 +27,15 @@ defmodule Cratis.Chronicle.Events.EventContext do
     * `:compensation_for` — the sequence number of the event this event compensates, or
       `nil` when it is not a compensation. The wire cannot tell a compensation of sequence
       number `0` from no compensation, so `0` also reads as `nil`.
+    * `:rehearsal` — the name of the rehearsal the event was appended in, or `nil` for production
+    * `:branch` — the `Cratis.Chronicle.Branches.BranchReference` (name and id) of the branch the
+      event was appended in, or `nil` when it was not appended in a branch
     * `:observation_state` — the observation state; `:replaying?` is `true` while the observer is replaying
     * `:delivery_id` — reactors only; see `delivery_id/1`
   """
 
   alias Cratis.Chronicle.Auditing.{CausationEntry, CausationType}
+  alias Cratis.Chronicle.Branches.BranchReference
   alias Cratis.Chronicle.Identity
 
   defstruct event_type: nil,
@@ -54,6 +58,8 @@ defmodule Cratis.Chronicle.Events.EventContext do
             subject: "",
             appended_generation: 0,
             compensation_for: nil,
+            rehearsal: nil,
+            branch: nil,
             observation_state: 0,
             replaying?: false,
             delivery_id: nil
@@ -91,6 +97,8 @@ defmodule Cratis.Chronicle.Events.EventContext do
       subject: Map.get(ctx, :Subject, ""),
       appended_generation: Map.get(ctx, :AppendedGeneration, 0),
       compensation_for: compensation_for(Map.get(ctx, :CompensationFor, 0)),
+      rehearsal: non_empty(Map.get(ctx, :Rehearsal)),
+      branch: branch(ctx),
       observation_state: Map.get(ctx, :ObservationState, 0),
       replaying?: Map.get(ctx, :ObservationState, 0) in [:Replay, 2]
     }
@@ -125,6 +133,21 @@ defmodule Cratis.Chronicle.Events.EventContext do
     ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join("#")
+  end
+
+  # Observation streams carry a `Branch` message; event sequence reads carry `BranchName` and
+  # `BranchId`. An empty name means the event was not appended in a branch.
+  defp branch(ctx) do
+    {name, id} =
+      case Map.get(ctx, :Branch) do
+        %{} = branch -> {Map.get(branch, :Name), Map.get(branch, :Id)}
+        _ -> {Map.get(ctx, :BranchName), Map.get(ctx, :BranchId)}
+      end
+
+    case non_empty(name) do
+      nil -> nil
+      name -> %BranchReference{name: name, id: id || ""}
+    end
   end
 
   defp non_empty(name) when is_binary(name) and name != "", do: name
