@@ -37,6 +37,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   alias Cratis.Chronicle.Contracts.Sequences.{
     AppendManyForEventSourcesRequest,
     AppendRequest,
+    CancelScheduledAppendRequest,
     Causation,
     CompensateRequest,
     CompleteStreamRequest,
@@ -46,10 +47,13 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     EventType,
     ForEventSourceIdAndEventTypesRequest,
     FromSequenceNumberRequest,
+    GetScheduledAppendRequest,
+    GetScheduledAppendsRequest,
     HasEventsForEventSourceIdRequest,
     Identity,
     RedactForEventSourceRequest,
     RedactRequest,
+    ScheduleAppendRequest,
     SerializableDateTimeOffset,
     TailSequenceNumberRequest
   }
@@ -77,6 +81,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
 
   alias Cratis.Chronicle.Connections.Connection
   alias Cratis.Chronicle.EventSequences.{AppendResponse, AppendResult, PreparedEvent}
+  alias Cratis.Chronicle.EventSequences.ScheduledAppend
+  alias Cratis.Chronicle.EventSequences.ScheduledAppends
+  alias Cratis.Chronicle.EventSequences.ScheduledAppends.{CancelResult, ScheduleResult}
   alias Cratis.Chronicle.Events.EventType, as: ClientEventType
   alias Cratis.Chronicle.Transactions.UnitOfWork
 
@@ -911,6 +918,206 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         {:ok, envelope} ->
           with {:ok, response} <- unwrap_append_response(envelope, config) do
             result_for(response, opts)
+          end
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+  end
+
+  @doc """
+  Schedules an event to be appended when it is due: Chronicle stores the intent durably and
+  appends the event itself, so no timer, poller or cron job is needed and nothing is lost when
+  the application restarts.
+
+  `key` names the intent and is unique in the event sequence; choose it from the business
+  meaning, such as `"trial:vessel-1"`. Scheduling a key that is pending replaces it, scheduling
+  the same content again changes nothing, and scheduling a key whose earlier schedule ended
+  starts a new revision.
+
+  A schedule is stored intent, not a future event: nothing takes a sequence number or reaches
+  an observer until the event is due. The event is then appended once, as the identity that
+  scheduled it, however delivery repeats. It is held until it is due, so an event type with
+  personal or protected data is rejected.
+
+  Returns `{:ok, %ScheduleResult{}}` (check `ScheduleResult.scheduled?/1`; a rejected event comes
+  back with `:status` `:rejected` and its `:errors`), `{:error, :scheduled_appends_not_supported}`
+  against a kernel without the capability (nothing is sent), or `{:error, reason}`.
+
+  ## Options
+
+  `:client`, `:namespace`, `:event_sequence_id`, `:timeout`, `:event_source_type`,
+  `:event_stream_type`, `:event_stream_id`, `:tags`, `:subject`, `:event_source`,
+  `:correlation_id`, `:identity` and `:causation`, as for `append/3`, and
+
+    * `:occurred` - when the event occurred; without it, the event occurred when it was due
+  """
+  @spec schedule_append(String.t(), DateTime.t(), String.t(), struct(), keyword()) ::
+          {:ok, ScheduleResult.t()} | {:error, term()}
+  def schedule_append(key, %DateTime{} = due, event_source_id, event, opts \\ [])
+      when is_binary(key) and key != "" and is_binary(event_source_id) do
+    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
+
+    with {:ok, channel, config} <- resolve_append_channel(opts),
+         :ok <- ScheduledAppends.require_support(channel),
+         namespace = Keyword.get(opts, :namespace, config.namespace),
+         entry = build_event_for_event_source_id(event_source_id, event, opts, :plain),
+         {:ok, [entry]} <- prepare_scheduled_entry(entry, config) do
+      request =
+        struct(ScheduleAppendRequest,
+          EventStore: config.event_store,
+          Namespace: namespace,
+          EventSequenceId: event_sequence_id,
+          Key: key,
+          Due: datetime_offset_for(due),
+          EventSourceId: event_source_id,
+          EventSourceType: entry.event_source_type,
+          EventStreamType: entry.event_stream_type,
+          EventStreamId: entry.event_stream_id,
+          EventType: build_event_type(event),
+          Content: encode_event(event),
+          CorrelationId: build_correlation_id(opts),
+          Tags: entry.tags || [],
+          Occurred: datetime_offset_for(entry.occurred),
+          Subject: entry.subject || "",
+          Causation: causation_entries_to_proto(entry.causation),
+          CausedBy: identity_to_proto(entry.identity),
+          EventSource: event_source_name(entry) || ""
+        )
+
+      case EventSequences.Stub.schedule_append(channel, request, timeout: append_timeout(opts)) do
+        {:ok, envelope} ->
+          with {:ok, %{Status: status, Revision: revision, Errors: errors}} <-
+                 WireResult.unwrap(envelope) do
+            {:ok,
+             %ScheduleResult{
+               status: ScheduledAppends.schedule_status(status),
+               revision: revision,
+               errors: errors
+             }}
+          end
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+  end
+
+  # A scheduled event goes through the checks and routing of an ordinary append, without the
+  # concurrency scope: a schedule carries none, since nothing is read when it is delivered.
+  defp prepare_scheduled_entry(entry, config) do
+    entries = [apply_event_type_defaults(entry)]
+
+    with :ok <- check_event_types(entries),
+         :ok <- check_payload_size(entries) do
+      DefinitionRouting.resolve(entries, Map.get(config, :event_sources, []))
+    end
+  end
+
+  @doc """
+  Cancels a scheduled append that is still pending, so its event is never appended.
+
+  A cancel and the delivery cannot both win: whichever Chronicle commits first decides. A
+  schedule that is already being delivered, or was delivered, is not cancelled, and the
+  `:status` of the `CancelResult` says which. Use `CancelResult.cancelled?/1` to ask whether the
+  event is guaranteed never to be appended.
+
+  Takes the same options as `get_scheduled_append/2`.
+  """
+  @spec cancel_scheduled_append(String.t(), keyword()) ::
+          {:ok, CancelResult.t()} | {:error, term()}
+  def cancel_scheduled_append(key, opts \\ []) when is_binary(key) and key != "" do
+    with {:ok, channel, config} <- resolve_append_channel(opts),
+         :ok <- ScheduledAppends.require_support(channel) do
+      request =
+        struct(CancelScheduledAppendRequest,
+          EventStore: config.event_store,
+          Namespace: Keyword.get(opts, :namespace, config.namespace),
+          EventSequenceId: Keyword.get(opts, :event_sequence_id, @event_log_id),
+          Key: key
+        )
+
+      case EventSequences.Stub.cancel_scheduled_append(channel, request,
+             timeout: append_timeout(opts)
+           ) do
+        {:ok, envelope} ->
+          with {:ok, %{Status: status}} <- WireResult.unwrap(envelope) do
+            {:ok, %CancelResult{status: ScheduledAppends.cancel_status(status)}}
+          end
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+  end
+
+  @doc """
+  Gets a scheduled append, or `{:ok, nil}` when the key has none.
+
+  ## Options
+
+  `:client`, `:namespace`, `:event_sequence_id` and `:timeout`, as for `append/3`.
+  """
+  @spec get_scheduled_append(String.t(), keyword()) ::
+          {:ok, ScheduledAppend.t() | nil} | {:error, term()}
+  def get_scheduled_append(key, opts \\ []) when is_binary(key) and key != "" do
+    with {:ok, channel, config} <- resolve_append_channel(opts),
+         :ok <- ScheduledAppends.require_support(channel) do
+      request =
+        struct(GetScheduledAppendRequest,
+          EventStore: config.event_store,
+          Namespace: Keyword.get(opts, :namespace, config.namespace),
+          EventSequenceId: Keyword.get(opts, :event_sequence_id, @event_log_id),
+          Key: key
+        )
+
+      case EventSequences.Stub.get_scheduled_append(channel, request,
+             timeout: append_timeout(opts)
+           ) do
+        {:ok, envelope} ->
+          with {:ok, data} <- WireResult.unwrap(envelope) do
+            {:ok, data && ScheduledAppend.from_wire(data)}
+          end
+
+        {:error, reason} ->
+          {:error, reason}
+      end
+    end
+  end
+
+  @doc """
+  Gets the scheduled appends of the event sequence, earliest due first.
+
+  ## Options
+
+    * `:event_source_id` - only the schedules of this event source
+    * `:state` - only the schedules in this state: `:pending`, `:delivering`, `:delivered`,
+      `:cancelled` or `:failed`
+    * `:limit` - the most schedules to return; defaults to 100 and is at most 1000
+
+  and `:client`, `:namespace`, `:event_sequence_id` and `:timeout`, as for `append/3`.
+  """
+  @spec get_scheduled_appends(keyword()) :: {:ok, [ScheduledAppend.t()]} | {:error, term()}
+  def get_scheduled_appends(opts \\ []) do
+    with {:ok, channel, config} <- resolve_append_channel(opts),
+         :ok <- ScheduledAppends.require_support(channel) do
+      request =
+        struct(GetScheduledAppendsRequest,
+          EventStore: config.event_store,
+          Namespace: Keyword.get(opts, :namespace, config.namespace),
+          EventSequenceId: Keyword.get(opts, :event_sequence_id, @event_log_id),
+          EventSourceId: Keyword.get(opts, :event_source_id, ""),
+          State: ScheduledAppend.state_to_wire(Keyword.get(opts, :state)),
+          Limit: Keyword.get(opts, :limit, 0)
+        )
+
+      case EventSequences.Stub.get_scheduled_appends(channel, request,
+             timeout: append_timeout(opts)
+           ) do
+        {:ok, envelope} ->
+          with {:ok, data} <- WireResult.unwrap(envelope) do
+            {:ok, Enum.map(data, &ScheduledAppend.from_wire/1)}
           end
 
         {:error, reason} ->
