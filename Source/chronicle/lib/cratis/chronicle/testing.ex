@@ -214,6 +214,32 @@ defmodule Cratis.Chronicle.Testing do
     end
   end
 
+  @doc """
+  Moves the clock of the in-memory kernel to `time`. Scheduled appends that are due by it are
+  appended through the ordinary append path, so reactors and reducers see them.
+
+  The kernel's clock starts at the real time and only moves through this function and
+  `advance_time/2`.
+  """
+  @spec set_time(atom(), DateTime.t()) :: :ok
+  def set_time(client, %DateTime{} = time) do
+    with {:ok, %{kernel: kernel, dispatcher: dispatcher}} <- fetch_registry(client) do
+      :ok = InMemoryKernel.set_time(kernel, time)
+      Dispatcher.ping(dispatcher)
+    end
+  end
+
+  @doc """
+  Moves the clock of the in-memory kernel forward by `seconds`. See `set_time/2`.
+  """
+  @spec advance_time(atom(), integer()) :: :ok
+  def advance_time(client, seconds) when is_integer(seconds) do
+    with {:ok, %{kernel: kernel, dispatcher: dispatcher}} <- fetch_registry(client) do
+      :ok = InMemoryKernel.advance_time(kernel, seconds)
+      Dispatcher.ping(dispatcher)
+    end
+  end
+
   @doc false
   @spec kernel_for(atom()) :: GenServer.server() | nil
   def kernel_for(client) do
