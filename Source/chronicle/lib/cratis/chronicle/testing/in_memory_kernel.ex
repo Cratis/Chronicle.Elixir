@@ -264,6 +264,48 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
     end
   end
 
+  def handle_call(
+        {:append_many_with_schedules, es, ns, seq_id, events, scopes, schedules},
+        _from,
+        state
+      ) do
+    key = {es, ns, seq_id}
+    existing = Map.get(state.sequences, key, [])
+
+    # The schedules are made on a copy of the state: when the events are refused, or a schedule is,
+    # the copy is dropped and nothing was appended or scheduled.
+    with {:ok, schedule_results, scheduled} <- schedule_all(state, es, ns, seq_id, schedules),
+         {:ok, records} <-
+           check_and_build_records(state.constraints, existing, events, scopes, es, ns, seq_id) do
+      state = Enum.reduce(records, scheduled, &put_record(&2, key, &1))
+      wire_events = Enum.map(records, & &1.wire)
+      notify(state, es, ns, seq_id, wire_events)
+
+      # What is already due is appended at once, as the real kernel does when it wakes.
+      state = deliver_due(state)
+
+      {:reply,
+       {:ok,
+        struct(Wire.AppendManyResponse,
+          IsSuccess: true,
+          SequenceNumbers: Enum.map(records, & &1.sequence_number),
+          Schedules: schedule_results
+        )}, state}
+    else
+      {:schedules_refused, errors} ->
+        {:reply,
+         {:ok,
+          struct(Wire.AppendManyResponse,
+            IsSuccess: false,
+            HasErrors: true,
+            Errors: ["SchedulesRefused" | errors]
+          )}, state}
+
+      {:error, response} ->
+        {:reply, {:ok, many_response(response)}, state}
+    end
+  end
+
   def handle_call({:read_for_event_source, es, ns, seq_id, filters}, _from, state) do
     events =
       state.sequences
@@ -448,6 +490,55 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   end
 
   # --- Scheduled appends -----------------------------------------------------
+
+  # Schedules every entry on the state, in order. Any rejection refuses them all.
+  defp schedule_all(state, es, ns, seq_id, schedules) do
+    keys = Enum.map(schedules, &get_field(&1, :Key, ""))
+
+    if length(Enum.uniq(keys)) != length(keys) do
+      {:schedules_refused, ["A key can be scheduled only once in an append."]}
+    else
+      Enum.reduce_while(schedules, {:ok, [], state}, fn scheduled, {:ok, results, acc} ->
+        {response, acc} = schedule(acc, schedule_request(es, ns, seq_id, scheduled))
+
+        case response do
+          %{Status: :Rejected, Errors: errors} -> {:halt, {:schedules_refused, errors}}
+          _ -> {:cont, {:ok, [response_result(response) | results], acc}}
+        end
+      end)
+      |> case do
+        {:ok, results, acc} -> {:ok, Enum.reverse(results), acc}
+        refused -> refused
+      end
+    end
+  end
+
+  # A scheduled event of an append is the same intent as a ScheduleAppend request.
+  defp schedule_request(es, ns, seq_id, scheduled) do
+    event = get_field(scheduled, :Event, %{})
+
+    struct(Wire.ScheduleAppendRequest,
+      EventStore: es,
+      Namespace: ns,
+      EventSequenceId: seq_id,
+      Key: get_field(scheduled, :Key, ""),
+      Due: get_field(scheduled, :Due, nil),
+      EventSourceId: get_field(event, :EventSourceId, ""),
+      EventSourceType: get_field(event, :EventSourceType, ""),
+      EventStreamType: get_field(event, :EventStreamType, ""),
+      EventStreamId: get_field(event, :EventStreamId, ""),
+      EventType: get_field(event, :EventType, nil),
+      Content: get_field(event, :Content, ""),
+      Tags: get_field(event, :Tags, []),
+      Occurred: get_field(event, :Occurred, nil),
+      Subject: get_field(event, :Subject, ""),
+      Causation: get_field(event, :Causation, []),
+      EventSource: get_field(event, :EventSource, "")
+    )
+  end
+
+  defp response_result(%{Status: status, Revision: revision, Errors: errors}),
+    do: struct(Wire.ScheduleAppendResult, Status: status, Revision: revision, Errors: errors)
 
   defp schedule(state, request) do
     es = get_field(request, :EventStore, "")
@@ -942,7 +1033,7 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
         IsCompatible: true,
         ServerVersion: "in-memory",
         ServerProtocolVersion: "in-memory",
-        Capabilities: ["scheduled-appends"]
+        Capabilities: ["scheduled-appends", "append-with-schedules"]
       })
     end
 
@@ -985,7 +1076,19 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
         end)
 
       {:ok, response} =
-        GenServer.call(kernel, {:append_many_for_event_sources, es, ns, seq_id, events, scopes})
+        case Map.get(request, :Schedules, []) do
+          [] ->
+            GenServer.call(
+              kernel,
+              {:append_many_for_event_sources, es, ns, seq_id, events, scopes}
+            )
+
+          schedules ->
+            GenServer.call(
+              kernel,
+              {:append_many_with_schedules, es, ns, seq_id, events, scopes, schedules}
+            )
+        end
 
       roundtrip_ok(struct(stream.response_mod, IsAuthorized: true, Response: response))
     end

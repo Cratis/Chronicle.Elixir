@@ -43,6 +43,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     CompleteStreamRequest,
     CopyEventsForEventSourceRequest,
     EventSequences,
+    EventForEventSourceIdWithNamedTags,
     EventSourceConcurrencyScope,
     EventType,
     ForEventSourceIdAndEventTypesRequest,
@@ -60,6 +61,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
 
   alias Cratis.Chronicle.Contracts.Sequences.ConcurrencyScope, as: ContractConcurrencyScope
   alias Cratis.Chronicle.Contracts.Sequences.EventForEventSourceId, as: WireEventForEventSourceId
+  alias Cratis.Chronicle.Contracts.Sequences.ScheduledEvent, as: WireScheduledEvent
 
   alias Cratis.Chronicle.Contracts.Observation.Observers
   alias Cratis.Chronicle.Contracts.Observation.WaitForObserverCompletionRequest
@@ -83,6 +85,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   alias Cratis.Chronicle.EventSequences.{AppendResponse, AppendResult, PreparedEvent}
   alias Cratis.Chronicle.EventSequences.ScheduledAppend
   alias Cratis.Chronicle.EventSequences.ScheduledAppends
+  alias Cratis.Chronicle.EventSequences.ScheduledEvent
   alias Cratis.Chronicle.EventSequences.ScheduledAppends.{CancelResult, ScheduleResult}
   alias Cratis.Chronicle.Events.EventType, as: ClientEventType
   alias Cratis.Chronicle.Transactions.UnitOfWork
@@ -346,6 +349,160 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         end
       end
     end
+  end
+
+  @doc """
+  Appends events and schedules appends in one commit: the events and the schedules exist together
+  or not at all.
+
+  Use it where a command records a fact and the moment it ends, such as `TrialGranted` with a
+  scheduled `TrialExpired`. Two calls (`append_many_for_event_sources/2` then `schedule_append/5`)
+  fail apart: schedule first and a refused append leaves a schedule for a trial that never started,
+  append first and a crash leaves a trial that never ends.
+
+  `events` are `Cratis.Chronicle.EventSequences.EventForEventSourceId` entries, as for
+  `append_many_for_event_sources/2`; `schedules` are
+  `Cratis.Chronicle.EventSequences.ScheduledEvent`s. Everything the append refuses (a constraint, a
+  concurrency check) refuses the schedules too, and everything a schedule refuses (an invalid key,
+  an event type with personal or protected data) refuses the append: nothing is appended or
+  scheduled.
+
+  Returns `{:ok, [%ScheduleResult{}]}`, one per schedule in order, `{:error, {:append_errors, errors}}`
+  when the append or a schedule was refused (the errors include `"SchedulesRefused"` or
+  `"SchedulesDelivering"`, the latter meaning a key is being delivered right now: retry),
+  `{:error, :scheduled_appends_not_supported}` against a kernel without the `append-with-schedules`
+  capability (nothing is sent, and there is no fallback to two calls), or any other append error.
+
+  A unit of work buffers appends, so scheduling in one is `{:error, :schedules_in_unit_of_work}`:
+  the schedules commit in the append's own transaction.
+
+  ## Options
+
+  `:client`, `:namespace`, `:event_sequence_id`, `:timeout`, `:correlation_id`, `:identity`,
+  `:causation` and `:tags`, as for `append_many_for_event_sources/2`.
+  """
+  @spec append_many_with_schedules([EventForEventSourceId.t()], [ScheduledEvent.t()], keyword()) ::
+          {:ok, [ScheduleResult.t()]} | {:error, term()}
+  def append_many_with_schedules(events, schedules, opts \\ [])
+
+  def append_many_with_schedules(events, schedules, opts)
+      when is_list(events) and events != [] and is_list(schedules) do
+    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
+
+    cond do
+      UnitOfWork.has_current?() ->
+        {:error, :schedules_in_unit_of_work}
+
+      true ->
+        with {:ok, channel, config} <- resolve_append_channel(opts),
+             :ok <- ScheduledAppends.require_append_support(channel),
+             namespace = Keyword.get(opts, :namespace, config.namespace),
+             {:ok, events} <-
+               prepare_events(
+                 DefinitionRouting.apply_defaults(events, opts),
+                 config,
+                 namespace,
+                 event_sequence_id,
+                 opts
+               ),
+             {:ok, scheduled} <- prepare_schedules(schedules, config, opts) do
+          request =
+            config
+            |> build_append_many_for_event_sources_request(
+              namespace,
+              event_sequence_id,
+              events,
+              opts
+            )
+            |> Map.put(:Schedules, Enum.map(scheduled, &scheduled_event_to_proto/1))
+
+          case EventSequences.Stub.append_many_for_event_sources(channel, request,
+                 timeout: append_timeout(opts)
+               ) do
+            {:ok, envelope} ->
+              with {:ok, response} <- unwrap_append_response(envelope, config),
+                   :ok <- normalize_response(response) do
+                {:ok, schedule_results(response)}
+              end
+
+            {:error, reason} ->
+              {:error, reason}
+          end
+        end
+    end
+  end
+
+  def append_many_with_schedules(_events, _schedules, _opts), do: {:error, :events_required}
+
+  defp prepare_schedules(schedules, config, opts) do
+    keys = Enum.map(schedules, & &1.key)
+
+    cond do
+      Enum.any?(
+        schedules,
+        &(not match?(%ScheduledEvent{key: key} when is_binary(key) and key != "", &1))
+      ) ->
+        {:error, :invalid_schedule}
+
+      length(Enum.uniq(keys)) != length(keys) ->
+        {:error, :duplicate_schedule_key}
+
+      true ->
+        schedules
+        |> Enum.reduce_while({:ok, []}, fn %ScheduledEvent{event: entry} = schedule, {:ok, acc} ->
+          entry = apply_scheduled_defaults(entry, opts)
+
+          case prepare_scheduled_entry(entry, config) do
+            {:ok, [resolved]} -> {:cont, {:ok, [%{schedule | event: resolved} | acc]}}
+            {:error, _reason} = error -> {:halt, error}
+          end
+        end)
+        |> case do
+          {:ok, prepared} -> {:ok, Enum.reverse(prepared)}
+          error -> error
+        end
+    end
+  end
+
+  defp apply_scheduled_defaults(%EventForEventSourceId{} = entry, opts) do
+    %{
+      entry
+      | causation: entry.causation || build_causation_entries(opts, :append_many),
+        identity: entry.identity || build_identity(opts)
+    }
+  end
+
+  defp scheduled_event_to_proto(%ScheduledEvent{key: key, due: due, event: entry}) do
+    struct(WireScheduledEvent,
+      Key: key,
+      Due: datetime_offset_for(due),
+      Event:
+        struct(EventForEventSourceIdWithNamedTags,
+          EventSourceId: entry.event_source_id,
+          EventSourceType: entry.event_source_type || "",
+          EventStreamType: entry.event_stream_type || "",
+          EventStreamId: entry.event_stream_id || "",
+          EventType: entry_event_type(entry),
+          Content: encode_event(entry.event),
+          Tags: entry.tags || [],
+          Occurred: datetime_offset_for(entry.occurred),
+          Subject: entry.subject || "",
+          Causation: causation_entries_to_proto(entry.causation),
+          EventSource: event_source_name(entry) || ""
+        )
+    )
+  end
+
+  defp schedule_results(response) do
+    response
+    |> Map.get(:Schedules, [])
+    |> Enum.map(fn %{Status: status, Revision: revision, Errors: errors} ->
+      %ScheduleResult{
+        status: ScheduledAppends.schedule_status(status),
+        revision: revision,
+        errors: errors
+      }
+    end)
   end
 
   @doc """
