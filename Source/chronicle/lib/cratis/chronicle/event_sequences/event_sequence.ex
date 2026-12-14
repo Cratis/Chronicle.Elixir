@@ -49,6 +49,68 @@ defmodule Cratis.Chronicle.EventSequences.EventSequence do
   end
 
   @doc """
+  Schedules an event to be appended when it is due. See
+  `Cratis.Chronicle.EventSequences.EventLog.schedule_append/5`.
+  """
+  @spec schedule_append(t(), String.t(), DateTime.t(), String.t(), struct(), keyword()) ::
+          {:ok, Cratis.Chronicle.EventSequences.ScheduledAppends.ScheduleResult.t()}
+          | {:error, term()}
+  def schedule_append(
+        %__MODULE__{} = event_sequence,
+        key,
+        due,
+        event_source_id,
+        event,
+        opts \\ []
+      ) do
+    Cratis.Chronicle.EventSequences.EventLog.schedule_append(
+      key,
+      due,
+      event_source_id,
+      event,
+      merge_opts(event_sequence, opts)
+    )
+  end
+
+  @doc """
+  Cancels a scheduled append that is still pending. See
+  `Cratis.Chronicle.EventSequences.EventLog.cancel_scheduled_append/2`.
+  """
+  @spec cancel_scheduled_append(t(), String.t(), keyword()) ::
+          {:ok, Cratis.Chronicle.EventSequences.ScheduledAppends.CancelResult.t()}
+          | {:error, term()}
+  def cancel_scheduled_append(%__MODULE__{} = event_sequence, key, opts \\ []) do
+    Cratis.Chronicle.EventSequences.EventLog.cancel_scheduled_append(
+      key,
+      merge_opts(event_sequence, opts)
+    )
+  end
+
+  @doc """
+  Gets a scheduled append. See `Cratis.Chronicle.EventSequences.EventLog.get_scheduled_append/2`.
+  """
+  @spec get_scheduled_append(t(), String.t(), keyword()) ::
+          {:ok, Cratis.Chronicle.EventSequences.ScheduledAppend.t() | nil} | {:error, term()}
+  def get_scheduled_append(%__MODULE__{} = event_sequence, key, opts \\ []) do
+    Cratis.Chronicle.EventSequences.EventLog.get_scheduled_append(
+      key,
+      merge_opts(event_sequence, opts)
+    )
+  end
+
+  @doc """
+  Gets the scheduled appends of the event sequence. See
+  `Cratis.Chronicle.EventSequences.EventLog.get_scheduled_appends/1`.
+  """
+  @spec get_scheduled_appends(t(), keyword()) ::
+          {:ok, [Cratis.Chronicle.EventSequences.ScheduledAppend.t()]} | {:error, term()}
+  def get_scheduled_appends(%__MODULE__{} = event_sequence, opts \\ []) do
+    Cratis.Chronicle.EventSequences.EventLog.get_scheduled_appends(
+      merge_opts(event_sequence, opts)
+    )
+  end
+
+  @doc """
   Appends multiple events to the event sequence.
   """
   @spec append_many(t(), String.t(), [struct()], keyword()) :: :ok | {:error, term()}

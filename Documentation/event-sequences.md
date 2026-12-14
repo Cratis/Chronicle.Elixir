@@ -372,6 +372,37 @@ Narrow the copy to specific event types by passing a list of event type modules:
 It accepts `:client`, `:namespace` and `:event_sequence_id`. It is not available in the
 in-memory test kernel.
 
+## Scheduled appends
+
+`schedule_append/5` makes Chronicle append an event when it is due. Chronicle stores the intent durably and appends the event
+itself, so you write no timer, poller or cron job, and nothing is lost when your application restarts or runs on several
+instances. A schedule is stored intent, not a future event: nothing takes a sequence number or reaches an observer until the
+event is due.
+
+```elixir
+{:ok, %{status: :scheduled, revision: 1}} =
+  Cratis.Chronicle.EventSequences.EventLog.schedule_append(
+    "trial:vessel-1",
+    ends_at,
+    "vessel-1",
+    %MyApp.Events.TrialEnded{ends_at: DateTime.to_iso8601(ends_at)}
+  )
+```
+
+The key names the intent and is unique in the event sequence. Scheduling a pending key replaces it, scheduling the same content
+again returns `:already_scheduled` and changes nothing, and a key whose earlier schedule was delivered, cancelled or failed starts a
+new revision. A key that is being delivered returns `:delivering`; try again afterwards. An event Chronicle cannot accept
+(an unregistered type, content that does not satisfy its schema, or personal or protected data, which Chronicle would hold
+unprotected until it is due) returns `:rejected` with its `:errors`.
+
+`cancel_scheduled_append/2` cancels a pending schedule. A cancel and the delivery cannot both win; a schedule that is being
+delivered or was delivered is not cancelled, and the result says which. `get_scheduled_append/2` and `get_scheduled_appends/1`
+read schedules (`:pending`, `:delivering`, `:delivered`, `:cancelled` or `:failed`); a delivered one carries the sequence number the
+event got. Against a kernel that does not advertise the `scheduled-appends` capability every call returns
+`{:error, :scheduled_appends_not_supported}` and sends nothing. They accept `:client`, `:namespace`, `:event_sequence_id` and
+`:timeout`, and `schedule_append/5` also the routing, `:tags`, `:subject`, `:occurred`, `:correlation_id`, `:identity` and
+`:causation` options of `append/3`. They are not available in the in-memory test kernel.
+
 ## Compensating events
 
 `compensate/3` appends a compensating event for an event that is already in the sequence. Pass the

@@ -122,6 +122,43 @@ defmodule Cratis.Chronicle.AppendWireCase do
             )
           )
 
+        %Wire.ScheduleAppendRequest{} ->
+          struct(
+            stream.response_mod,
+            Keyword.merge(
+              [
+                IsAuthorized: true,
+                Response:
+                  Map.get(responses, :schedule, %Wire.ScheduleAppendResponse{
+                    Status: :Scheduled,
+                    Revision: 1
+                  })
+              ],
+              Map.get(responses, :schedule_envelope, [])
+            )
+          )
+
+        %Wire.CancelScheduledAppendRequest{} ->
+          struct(stream.response_mod,
+            IsAuthorized: true,
+            Response:
+              Map.get(responses, :cancel, %Wire.CancelScheduledAppendResponse{
+                Status: :CANCEL_SCHEDULED_APPEND_STATUS_Cancelled
+              })
+          )
+
+        %Wire.GetScheduledAppendRequest{} ->
+          struct(stream.response_mod,
+            IsAuthorized: true,
+            Data: Map.get(responses, :scheduled_append)
+          )
+
+        %Wire.GetScheduledAppendsRequest{} ->
+          struct(stream.response_mod,
+            IsAuthorized: true,
+            Data: Map.get(responses, :scheduled_appends, [])
+          )
+
         %Wire.MetadataAtRequest{} ->
           struct(stream.response_mod, IsAuthorized: true, Data: Map.get(responses, :metadata, []))
 
