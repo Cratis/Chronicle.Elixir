@@ -401,7 +401,20 @@ read schedules (`:pending`, `:delivering`, `:delivered`, `:cancelled` or `:faile
 event got. Against a kernel that does not advertise the `scheduled-appends` capability every call returns
 `{:error, :scheduled_appends_not_supported}` and sends nothing. They accept `:client`, `:namespace`, `:event_sequence_id` and
 `:timeout`, and `schedule_append/5` also the routing, `:tags`, `:subject`, `:occurred`, `:correlation_id`, `:identity` and
-`:causation` options of `append/3`. They are not available in the in-memory test kernel.
+`:causation` options of `append/3`.
+
+The in-memory test kernel keeps scheduled appends against a clock the spec controls. It starts at the real time and only
+moves with `Cratis.Chronicle.Testing.set_time/2` or `advance_time/2`; a schedule that is due is appended through the
+ordinary append path (constraints, reactors and reducers included), and the event occurred when it was due:
+
+```elixir
+{:ok, _} = EventLog.schedule_append("trial:v1", due, "v1", %TrialEnded{}, client: client)
+
+:ok = Cratis.Chronicle.Testing.advance_time(client, 14 * 86_400)
+assert_appended(client, TrialEnded, event_source_id: "v1", count: 1)
+```
+
+The in-memory kernel does not retry: a delivery a constraint refuses ends the schedule as `:failed` with the reason.
 
 ## Compensating events
 

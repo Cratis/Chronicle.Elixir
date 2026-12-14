@@ -23,6 +23,13 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   surface, which is why `Cratis.Chronicle.Testing.read_model/3` reads reducer state kept by
   `Cratis.Chronicle.Testing.Dispatcher` instead of querying a kernel sink that does not exist.
 
+  Scheduled appends (`schedule_append`, `cancel_scheduled_append`, `get_scheduled_append`,
+  `get_scheduled_appends`) are kept and delivered against a clock the spec controls: the kernel
+  starts at the real time and then only moves when `set_time/2` or `advance_time/2` moves it.
+  A schedule that is due is appended at once, and again whenever the clock moves, through the
+  same append path (constraints included), so reactors see it. An event whose type this kernel
+  was not given is rejected, as the real kernel rejects an unregistered type.
+
   Concurrency scopes are honored along every dimension (`:event_source_id`,
   `:event_stream_type`, `:event_stream_id`, `:event_source_type`, `:event_types`,
   including `ExpectsNoMatchingEvent`). Constraints support `:unique` (ignoring
@@ -93,6 +100,24 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   @spec all_wire_events(GenServer.server()) :: [map()]
   def all_wire_events(kernel), do: GenServer.call(kernel, :all_wire_events)
 
+  @doc """
+  Moves the clock of the kernel to `time` and appends every scheduled append that is due by it.
+  """
+  @spec set_time(GenServer.server(), DateTime.t()) :: :ok
+  def set_time(kernel, %DateTime{} = time), do: GenServer.call(kernel, {:set_time, time})
+
+  @doc """
+  Moves the clock of the kernel forward by `seconds` and appends every scheduled append that is
+  due by then.
+  """
+  @spec advance_time(GenServer.server(), integer()) :: :ok
+  def advance_time(kernel, seconds) when is_integer(seconds),
+    do: GenServer.call(kernel, {:advance_time, seconds})
+
+  @doc "The time of the kernel's clock."
+  @spec now(GenServer.server()) :: DateTime.t()
+  def now(kernel), do: GenServer.call(kernel, :now)
+
   @doc false
   @spec event_types(GenServer.server()) :: [module()]
   def event_types(kernel), do: GenServer.call(kernel, :event_types)
@@ -106,7 +131,9 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
        event_types: Keyword.get(opts, :event_types, []),
        constraints: normalize_constraints(Keyword.get(opts, :constraints, [])),
        sequences: %{},
-       subscribers: []
+       subscribers: [],
+       schedules: %{},
+       now: DateTime.utc_now()
      }}
   end
 
@@ -139,6 +166,46 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   end
 
   def handle_call(:event_types, _from, state), do: {:reply, state.event_types, state}
+
+  def handle_call(:now, _from, state), do: {:reply, state.now, state}
+
+  def handle_call({:set_time, time}, _from, state),
+    do: {:reply, :ok, deliver_due(%{state | now: time})}
+
+  def handle_call({:advance_time, seconds}, _from, state),
+    do: {:reply, :ok, deliver_due(%{state | now: DateTime.add(state.now, seconds, :second)})}
+
+  def handle_call({:schedule_append, request}, _from, state) do
+    {response, state} = schedule(state, request)
+    {:reply, response, deliver_due(state)}
+  end
+
+  def handle_call({:cancel_scheduled_append, es, ns, seq_id, key}, _from, state) do
+    {status, state} = cancel(state, {es, ns, seq_id, key})
+    {:reply, status, state}
+  end
+
+  def handle_call({:get_scheduled_append, es, ns, seq_id, key}, _from, state),
+    do: {:reply, Map.get(state.schedules, {es, ns, seq_id, key}), state}
+
+  def handle_call(
+        {:get_scheduled_appends, es, ns, seq_id, source_id, filter, limit},
+        _from,
+        state
+      ) do
+    schedules =
+      state.schedules
+      |> Map.values()
+      |> Enum.filter(
+        &(&1.es == es and &1.ns == ns and &1.seq_id == seq_id and
+            (source_id in [nil, ""] or &1.event_source_id == source_id) and
+            (filter == :any or &1.state == filter))
+      )
+      |> Enum.sort_by(&{DateTime.to_unix(&1.due, :microsecond), &1.key})
+      |> Enum.take(if limit in [nil, 0], do: 100, else: min(limit, 1000))
+
+    {:reply, schedules, state}
+  end
 
   def handle_call({:append, es, ns, seq_id, request}, _from, state) do
     key = {es, ns, seq_id}
@@ -379,6 +446,207 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
       wire: wire
     }
   end
+
+  # --- Scheduled appends -----------------------------------------------------
+
+  defp schedule(state, request) do
+    es = get_field(request, :EventStore, "")
+    ns = get_field(request, :Namespace, "")
+    seq_id = get_field(request, :EventSequenceId, "")
+    key = get_field(request, :Key, "")
+    event_type_id = get_field(request, :EventType, %{}) |> get_field(:Id, "")
+    due = parse_instant(get_field(request, :Due, nil))
+    id = {es, ns, seq_id, key}
+
+    cond do
+      key == "" ->
+        {rejected(["The key is required."]), state}
+
+      due == nil ->
+        {rejected(["The due time is required."]), state}
+
+      not registered?(state, event_type_id) ->
+        {rejected(["The event type '#{event_type_id}' is not registered."]), state}
+
+      true ->
+        fingerprint = fingerprint(request, due)
+
+        case Map.get(state.schedules, id) do
+          %{state: :pending, fingerprint: ^fingerprint, revision: revision} ->
+            {schedule_response(:AlreadyScheduled, revision), state}
+
+          existing ->
+            revision = if existing, do: existing.revision + 1, else: 1
+
+            record = %{
+              es: es,
+              ns: ns,
+              seq_id: seq_id,
+              key: key,
+              revision: revision,
+              event_source_id: get_field(request, :EventSourceId, ""),
+              event_type:
+                "#{event_type_id}+#{get_field(request, :EventType, %{}) |> get_field(:Generation, 1)}",
+              due: due,
+              state: :pending,
+              scheduled_at: state.now,
+              attempts: 0,
+              ended_at: nil,
+              sequence_number: nil,
+              last_error: nil,
+              fingerprint: fingerprint,
+              request: request
+            }
+
+            {schedule_response(:Scheduled, revision), put_in(state, [:schedules, id], record)}
+        end
+    end
+  end
+
+  defp cancel(state, id) do
+    case Map.get(state.schedules, id) do
+      nil ->
+        {:NotFound, state}
+
+      %{state: :pending} = record ->
+        record = %{record | state: :cancelled, ended_at: state.now}
+        {:CANCEL_SCHEDULED_APPEND_STATUS_Cancelled, put_in(state, [:schedules, id], record)}
+
+      %{state: :delivered} ->
+        {:CANCEL_SCHEDULED_APPEND_STATUS_Delivered, state}
+
+      %{state: :failed} ->
+        {:CANCEL_SCHEDULED_APPEND_STATUS_Failed, state}
+
+      %{state: :cancelled} ->
+        {:AlreadyCancelled, state}
+    end
+  end
+
+  # Appends what is due by the kernel's clock, oldest first, through the ordinary append path.
+  defp deliver_due(state) do
+    due =
+      state.schedules
+      |> Map.values()
+      |> Enum.filter(&(&1.state == :pending and DateTime.compare(&1.due, state.now) != :gt))
+      |> Enum.sort_by(&{DateTime.to_unix(&1.due, :microsecond), &1.key})
+
+    Enum.reduce(due, state, &deliver/2)
+  end
+
+  defp deliver(%{request: request} = record, state) do
+    id = {record.es, record.ns, record.seq_id, record.key}
+    key = {record.es, record.ns, record.seq_id}
+    existing = Map.get(state.sequences, key, [])
+    properties = decode_content(get_field(request, :Content, ""))
+    event_type_id = get_field(request, :EventType, %{}) |> get_field(:Id, "")
+
+    # The event occurred when it was due unless the caller said otherwise.
+    request =
+      Map.put(
+        request,
+        :Occurred,
+        get_field(request, :Occurred, nil) || to_wire_instant(record.due)
+      )
+
+    case check_constraints(
+           state.constraints,
+           existing,
+           event_type_id,
+           record.event_source_id,
+           properties
+         ) do
+      :ok ->
+        sequence_number = length(existing)
+
+        appended =
+          build_record(request, sequence_number, record.es, record.ns, record.seq_id, properties)
+
+        state = put_record(state, key, appended)
+        notify(state, record.es, record.ns, record.seq_id, [appended.wire])
+
+        delivered = %{
+          record
+          | state: :delivered,
+            ended_at: state.now,
+            sequence_number: sequence_number,
+            attempts: record.attempts
+        }
+
+        put_in(state, [:schedules, id], delivered)
+
+      {:error, response} ->
+        # The in-memory kernel does not retry: a refused delivery ends as failed with its reason.
+        failed = %{
+          record
+          | state: :failed,
+            ended_at: state.now,
+            attempts: record.attempts + 1,
+            last_error: refusal(response)
+        }
+
+        put_in(state, [:schedules, id], failed)
+    end
+  end
+
+  defp refusal(response) do
+    case get_field(response, :ConstraintViolations, []) do
+      [violation | _] ->
+        case get_field(violation, :Message, nil) do
+          message when is_binary(message) and message != "" -> message
+          _ -> "The constraint '#{get_field(violation, :ConstraintName, "")}' refused the event."
+        end
+
+      _ ->
+        "The append was refused."
+    end
+  end
+
+  defp registered?(%{event_types: []}, _id), do: true
+
+  defp registered?(%{event_types: modules}, id),
+    do:
+      Enum.any?(
+        modules,
+        &(function_exported?(&1, :__chronicle_event_type__, 1) and
+            &1.__chronicle_event_type__(:id) == id)
+      )
+
+  defp fingerprint(request, due) do
+    content = [
+      DateTime.to_iso8601(due),
+      get_field(request, :EventSourceId, ""),
+      get_field(request, :EventSourceType, ""),
+      get_field(request, :EventStreamType, ""),
+      get_field(request, :EventStreamId, ""),
+      inspect(get_field(request, :EventType, %{})),
+      inspect(get_field(request, :Occurred, nil)),
+      get_field(request, :Subject, ""),
+      Enum.join(get_field(request, :Tags, []), ","),
+      get_field(request, :Content, "")
+    ]
+
+    :crypto.hash(:sha256, Enum.join(content, "\n"))
+  end
+
+  defp parse_instant(nil), do: nil
+  defp parse_instant(%{Value: ""}), do: nil
+
+  defp parse_instant(%{Value: value}) do
+    case DateTime.from_iso8601(value) do
+      {:ok, instant, _offset} -> instant
+      {:error, _reason} -> nil
+    end
+  end
+
+  defp to_wire_instant(%DateTime{} = instant),
+    do: %SerializableDateTimeOffset{Value: DateTime.to_iso8601(instant)}
+
+  defp schedule_response(status, revision),
+    do: struct(Wire.ScheduleAppendResponse, Status: status, Revision: revision, Errors: [])
+
+  defp rejected(errors),
+    do: struct(Wire.ScheduleAppendResponse, Status: :Rejected, Revision: 0, Errors: errors)
 
   # --- Concurrency -----------------------------------------------------------
 
@@ -673,7 +941,8 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
       roundtrip_ok(%CompatibilityResponse{
         IsCompatible: true,
         ServerVersion: "in-memory",
-        ServerProtocolVersion: "in-memory"
+        ServerProtocolVersion: "in-memory",
+        Capabilities: ["scheduled-appends"]
       })
     end
 
@@ -800,9 +1069,109 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
       )
     end
 
+    def respond(kernel, stream, %Wire.ScheduleAppendRequest{} = request) do
+      response = GenServer.call(kernel, {:schedule_append, request})
+      roundtrip_ok(struct(stream.response_mod, IsAuthorized: true, Response: response))
+    end
+
+    def respond(
+          kernel,
+          stream,
+          %Wire.CancelScheduledAppendRequest{
+            EventStore: es,
+            Namespace: ns,
+            EventSequenceId: seq_id,
+            Key: key
+          }
+        ) do
+      status = GenServer.call(kernel, {:cancel_scheduled_append, es, ns, seq_id, key})
+
+      roundtrip_ok(
+        struct(stream.response_mod,
+          IsAuthorized: true,
+          Response: struct(Wire.CancelScheduledAppendResponse, Status: status)
+        )
+      )
+    end
+
+    def respond(
+          kernel,
+          stream,
+          %Wire.GetScheduledAppendRequest{
+            EventStore: es,
+            Namespace: ns,
+            EventSequenceId: seq_id,
+            Key: key
+          }
+        ) do
+      record = GenServer.call(kernel, {:get_scheduled_append, es, ns, seq_id, key})
+
+      roundtrip_ok(
+        struct(stream.response_mod, IsAuthorized: true, Data: record && snapshot(record))
+      )
+    end
+
+    def respond(
+          kernel,
+          stream,
+          %Wire.GetScheduledAppendsRequest{
+            EventStore: es,
+            Namespace: ns,
+            EventSequenceId: seq_id,
+            EventSourceId: source_id,
+            State: state,
+            Limit: limit
+          }
+        ) do
+      records =
+        GenServer.call(
+          kernel,
+          {:get_scheduled_appends, es, ns, seq_id, source_id, state_filter(state), limit}
+        )
+
+      roundtrip_ok(
+        struct(stream.response_mod, IsAuthorized: true, Data: Enum.map(records, &snapshot/1))
+      )
+    end
+
     def respond(_kernel, _stream, request) do
       {:error, {:not_supported_in_memory, request.__struct__}}
     end
+
+    defp state_filter(:Any), do: :any
+    defp state_filter(:SCHEDULED_APPEND_STATE_FILTER_Pending), do: :pending
+    defp state_filter(:SCHEDULED_APPEND_STATE_FILTER_Delivering), do: :delivering
+    defp state_filter(:SCHEDULED_APPEND_STATE_FILTER_Delivered), do: :delivered
+    defp state_filter(:SCHEDULED_APPEND_STATE_FILTER_Cancelled), do: :cancelled
+    defp state_filter(:SCHEDULED_APPEND_STATE_FILTER_Failed), do: :failed
+
+    defp wire_state(:pending), do: :SCHEDULED_APPEND_STATE_Pending
+    defp wire_state(:delivered), do: :SCHEDULED_APPEND_STATE_Delivered
+    defp wire_state(:cancelled), do: :SCHEDULED_APPEND_STATE_Cancelled
+    defp wire_state(:failed), do: :SCHEDULED_APPEND_STATE_Failed
+
+    defp snapshot(record) do
+      struct(Wire.ScheduledAppendSnapshotResponse,
+        EventSequenceId: record.seq_id,
+        Key: record.key,
+        Revision: record.revision,
+        EventSourceId: record.event_source_id,
+        EventType: record.event_type,
+        Due: instant(record.due),
+        State: wire_state(record.state),
+        ScheduledAt: instant(record.scheduled_at),
+        Attempts: record.attempts,
+        NextAttempt: if(record.state == :pending, do: instant(record.due)),
+        EndedAt: instant(record.ended_at),
+        SequenceNumber: record.sequence_number || 0,
+        LastError: record.last_error || ""
+      )
+    end
+
+    defp instant(nil), do: nil
+
+    defp instant(%DateTime{} = at),
+      do: %Wire.SerializableDateTimeOffset{Value: DateTime.to_iso8601(at)}
 
     defp split_event_type_ids(""), do: []
     defp split_event_type_ids(nil), do: []
