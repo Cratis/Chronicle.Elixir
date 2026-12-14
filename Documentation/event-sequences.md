@@ -403,6 +403,32 @@ event got. Against a kernel that does not advertise the `scheduled-appends` capa
 `:timeout`, and `schedule_append/5` also the routing, `:tags`, `:subject`, `:occurred`, `:correlation_id`, `:identity` and
 `:causation` options of `append/3`.
 
+### Scheduling together with an append
+
+A command that records a fact and the moment it ends makes two changes that belong together. As two calls they fail apart:
+schedule first and a refused append leaves a schedule for a trial that never started, append first and a crash leaves a trial
+that never ends. `append_many_with_schedules/3` sends both in one append and Chronicle commits them in one transaction: the
+events and the schedules exist together or not at all.
+
+```elixir
+alias Cratis.Chronicle.EventSequences.{EventForEventSourceId, ScheduledEvent}
+
+{:ok, [%{status: :scheduled}]} =
+  EventLog.append_many_with_schedules(
+    [%EventForEventSourceId{event_source_id: "v1", event: %TrialGranted{days: 14}}],
+    # The key comes from the business meaning. Granting again replaces the pending end.
+    [ScheduledEvent.new("trial:v1", ends_at, "v1", %TrialExpired{ends_at: DateTime.to_iso8601(ends_at)})]
+  )
+```
+
+It returns one `ScheduleResult` per schedule, in order. A refused event (a constraint, a concurrency check), a refused schedule
+(an invalid key, an unregistered type, personal or protected data) or a key that is being delivered right now refuses the
+whole call with `{:error, {:append_errors, errors}}`, where `errors` starts with `"SchedulesRefused"` or `"SchedulesDelivering"`
+(retry the latter), and nothing is appended or scheduled. A key can appear once in an append, and an append that carries
+schedules needs at least one event. A unit of work buffers appends, so scheduling in one is `{:error, :schedules_in_unit_of_work}`.
+It needs a kernel that also advertises `append-with-schedules`; against an older one it returns
+`{:error, :scheduled_appends_not_supported}`, sends nothing and never falls back to two calls.
+
 The in-memory test kernel keeps scheduled appends against a clock the spec controls. It starts at the real time and only
 moves with `Cratis.Chronicle.Testing.set_time/2` or `advance_time/2`; a schedule that is due is appended through the
 ordinary append path (constraints, reactors and reducers included), and the event occurred when it was due:
@@ -413,6 +439,9 @@ ordinary append path (constraints, reactors and reducers included), and the even
 :ok = Cratis.Chronicle.Testing.advance_time(client, 14 * 86_400)
 assert_appended(client, TrialEnded, event_source_id: "v1", count: 1)
 ```
+
+`append_many_with_schedules/3` behaves the same way there: the events are appended at once, a schedule that is already due is
+appended before the call returns, and a refused event or schedule leaves nothing behind.
 
 The in-memory kernel does not retry: a delivery a constraint refuses ends the schedule as `:failed` with the reason.
 

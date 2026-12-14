@@ -328,6 +328,26 @@ defmodule Cratis.Chronicle.EventSequences.EventSequence do
   end
 
   @doc """
+  Appends events and schedules appends in one commit. See
+  `Cratis.Chronicle.EventSequences.EventLog.append_many_with_schedules/3`.
+  """
+  @spec append_many_with_schedules(
+          t(),
+          [Cratis.Chronicle.EventSequences.EventForEventSourceId.t()],
+          [Cratis.Chronicle.EventSequences.ScheduledEvent.t()],
+          keyword()
+        ) ::
+          {:ok, [Cratis.Chronicle.EventSequences.ScheduledAppends.ScheduleResult.t()]}
+          | {:error, term()}
+  def append_many_with_schedules(%__MODULE__{} = event_sequence, events, schedules, opts \\ []) do
+    Cratis.Chronicle.EventSequences.EventLog.append_many_with_schedules(
+      events,
+      schedules,
+      merge_opts(event_sequence, opts)
+    )
+  end
+
+  @doc """
   Serializes `event` once and returns a `Cratis.Chronicle.EventSequences.PreparedEvent` bound to this
   event sequence. See `Cratis.Chronicle.EventSequences.EventLog.prepare/2`.
   """

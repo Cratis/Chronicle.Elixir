@@ -10,6 +10,7 @@ defmodule Cratis.Chronicle.EventSequences.ScheduledAppends do
   alias Cratis.Chronicle.Connections.AppendCompatibility
 
   @capability "scheduled-appends"
+  @append_capability "append-with-schedules"
 
   defmodule ScheduleResult do
     @moduledoc """
@@ -60,11 +61,21 @@ defmodule Cratis.Chronicle.EventSequences.ScheduledAppends do
   def capability, do: @capability
 
   @doc false
+  def append_capability, do: @append_capability
+
+  @doc false
   @spec require_support(GRPC.Channel.t()) :: :ok | {:error, :scheduled_appends_not_supported}
-  def require_support(channel) do
+  def require_support(channel), do: check_capability(channel, @capability)
+
+  @doc false
+  @spec require_append_support(GRPC.Channel.t()) ::
+          :ok | {:error, :scheduled_appends_not_supported}
+  def require_append_support(channel), do: check_capability(channel, @append_capability)
+
+  defp check_capability(channel, capability) do
     case AppendCompatibility.capabilities(channel) do
       {:ok, capabilities} ->
-        if @capability in capabilities, do: :ok, else: {:error, :scheduled_appends_not_supported}
+        if capability in capabilities, do: :ok, else: {:error, :scheduled_appends_not_supported}
 
       {:error, _reason} ->
         {:error, :scheduled_appends_not_supported}
