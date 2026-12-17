@@ -131,6 +131,7 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
        event_types: Keyword.get(opts, :event_types, []),
        constraints: normalize_constraints(Keyword.get(opts, :constraints, [])),
        sequences: %{},
+       appended_events: [],
        subscribers: [],
        schedules: %{},
        now: DateTime.utc_now()
@@ -155,14 +156,7 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   end
 
   def handle_call(:all_wire_events, _from, state) do
-    events =
-      state.sequences
-      |> Map.values()
-      |> List.flatten()
-      |> Enum.sort_by(& &1.sequence_number)
-      |> Enum.map(& &1.wire)
-
-    {:reply, events, state}
+    {:reply, Enum.reverse(state.appended_events), state}
   end
 
   def handle_call(:event_types, _from, state), do: {:reply, state.event_types, state}
@@ -367,7 +361,9 @@ defmodule Cratis.Chronicle.Testing.InMemoryKernel do
   end
 
   defp put_record(state, key, record) do
-    update_in(state, [:sequences, key], fn existing -> (existing || []) ++ [record] end)
+    state
+    |> update_in([:sequences, key], fn existing -> (existing || []) ++ [record] end)
+    |> Map.update!(:appended_events, &[record.wire | &1])
   end
 
   defp notify(state, es, ns, seq_id, wire_events) do
