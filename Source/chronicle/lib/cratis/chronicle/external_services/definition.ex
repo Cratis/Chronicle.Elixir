@@ -125,28 +125,42 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
         )
     )
   end
+
+  # An unexpected shape is refused without echoing it: the value may hold a credential.
+  defp authorization_to_proto(_authorization), do: raise_unsupported_authorization()
+
+  defp raise_unsupported_authorization do
+    raise ArgumentError,
+          "unsupported external service authorization; use DefinitionBuilder.with_basic_auth/3, " <>
+            "with_bearer_token/2 or with_oauth/5"
+  end
 end
 
 defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
   # Definitions end up in crash reports, logger metadata and process state dumps, so inspecting one never shows a
-  # credential: passwords, tokens and client secrets are redacted, a URL loses its user info, and headers and
-  # options show their names only.
+  # credential. Credentials, user names, the URL's user info, path and query, and header and option names and
+  # values are left out: a URL shows only its origin, headers and options only how many there are. Anything that
+  # does not have the expected shape is shown as :redacted. Inspecting with `structs: false` or Erlang's own
+  # formatting bypasses this protocol and prints the raw fields; never log a definition that way.
   import Inspect.Algebra
+
+  @authorization_kinds [:basic, :bearer, :oauth]
+  @host ~r/\A(?:[A-Za-z0-9](?:[A-Za-z0-9.\-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])\z/
 
   def inspect(definition, opts) do
     fields = [
       id: definition.id,
       name: definition.name,
       type: definition.type,
-      url: redact_url(definition.url),
+      url: origin(definition.url),
       authorization: redact_authorization(definition.authorization),
-      headers: names(definition.headers),
-      host: definition.host,
-      port: definition.port,
-      database: definition.database,
-      username: definition.username,
+      headers: count(definition.headers),
+      host: host(definition.host),
+      port: port(definition.port),
+      database: text(definition.database),
+      username: redact(definition.username),
       password: redact(definition.password),
-      options: names(definition.options)
+      options: count(definition.options)
     ]
 
     container_doc(
@@ -161,23 +175,47 @@ defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
   end
 
   defp redact_authorization(nil), do: nil
-  defp redact_authorization({kind, _credentials}) when is_atom(kind), do: {kind, :redacted}
+
+  defp redact_authorization({kind, _credentials}) when kind in @authorization_kinds,
+    do: {kind, :redacted}
+
   defp redact_authorization(_other), do: :redacted
 
   defp redact(value) when value in ["", nil], do: value
   defp redact(_value), do: :redacted
 
-  defp names(map) when is_map(map), do: map |> Map.keys() |> Enum.sort()
-  defp names(_other), do: :redacted
+  defp count(map) when is_map(map), do: map_size(map)
+  defp count(_other), do: :redacted
 
-  defp redact_url(url) when is_binary(url) do
-    case URI.parse(url) do
-      %URI{userinfo: nil} -> url
-      %URI{} = uri -> URI.to_string(%URI{uri | userinfo: "redacted"})
+  defp port(port) when is_integer(port), do: port
+  defp port(_other), do: :redacted
+
+  defp text(value) when is_binary(value) or is_nil(value), do: value
+  defp text(_other), do: :redacted
+
+  defp host(""), do: ""
+
+  defp host(host) when is_binary(host),
+    do: if(Regex.match?(@host, host), do: host, else: :redacted)
+
+  defp host(_other), do: :redacted
+
+  defp origin(""), do: ""
+
+  defp origin(url) when is_binary(url) do
+    with %URI{scheme: scheme, host: host, port: port} when is_binary(scheme) and is_binary(host) <-
+           URI.parse(url),
+         true <- Regex.match?(~r/\A[A-Za-z][A-Za-z0-9+.\-]*\z/, scheme),
+         true <- Regex.match?(@host, host) do
+      default_port = URI.default_port(scheme)
+      suffix = if is_integer(port) and port != default_port, do: ":#{port}", else: ""
+      "#{scheme}://#{host}#{suffix}"
+    else
+      _ -> :redacted
     end
   rescue
     _ -> :redacted
   end
 
-  defp redact_url(url), do: url
+  defp origin(_other), do: :redacted
 end

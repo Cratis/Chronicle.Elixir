@@ -211,69 +211,110 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
   describe "inspecting a definition" do
     @credential "credential-that-must-not-leak"
 
-    for {kind, builder} <- [
-          basic:
-            quote(
-              do:
-                DefinitionBuilder.with_basic_auth(
-                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
-                  "user",
-                  @credential
-                )
-            ),
-          bearer:
-            quote(
-              do:
-                DefinitionBuilder.with_bearer_token(
-                  DefinitionBuilder.new() |> DefinitionBuilder.grpc("https://example.com"),
-                  @credential
-                )
-            ),
-          oauth:
-            quote(
-              do:
-                DefinitionBuilder.with_oauth(
-                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
-                  "https://auth.example.com",
-                  "client",
-                  @credential
-                )
-            ),
-          header:
-            quote(
-              do:
-                DefinitionBuilder.with_header(
-                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
-                  "x-api-key",
-                  @credential
-                )
-            ),
-          url_userinfo:
-            quote(
-              do:
-                DefinitionBuilder.new()
-                |> DefinitionBuilder.http("https://user:#{@credential}@example.com/hook")
-            ),
-          database:
-            quote(
-              do:
-                DefinitionBuilder.postgre_sql(
-                  DefinitionBuilder.new(),
-                  "db.example.com",
-                  "store",
-                  "user",
-                  @credential
-                )
-            )
-        ] do
-      test "shows the service but no credential with #{kind}" do
-        definition = DefinitionBuilder.build(unquote(builder), "svc-id", "Service name")
-        output = inspect(definition) <> inspect(definition, pretty: true, limit: :infinity)
+    defp with_http(url \\ "https://example.com"),
+      do: DefinitionBuilder.new() |> DefinitionBuilder.http(url)
 
-        refute output =~ @credential
-        assert output =~ "svc-id"
-        assert output =~ "Service name"
+    defp definitions do
+      credential = @credential
+
+      [
+        basic: with_http() |> DefinitionBuilder.with_basic_auth("user", credential),
+        bearer:
+          DefinitionBuilder.new()
+          |> DefinitionBuilder.grpc("https://example.com")
+          |> DefinitionBuilder.with_bearer_token(credential),
+        oauth:
+          with_http()
+          |> DefinitionBuilder.with_oauth("https://auth.example.com", "client", credential),
+        header_value: with_http() |> DefinitionBuilder.with_header("x-api-key", credential),
+        header_name: with_http() |> DefinitionBuilder.with_header(credential, "value"),
+        url_user_info: with_http("https://user:#{credential}@example.com/hook"),
+        url_user_info_without_host: with_http("https://user:#{credential}@/"),
+        url_path_and_query:
+          with_http("https://example.com/hooks/#{credential}?key=#{credential}"),
+        url_without_authority: with_http(credential),
+        database_password:
+          DefinitionBuilder.postgre_sql(
+            DefinitionBuilder.new(),
+            "db.example.com",
+            "store",
+            "user",
+            credential
+          ),
+        database_username:
+          DefinitionBuilder.postgre_sql(
+            DefinitionBuilder.new(),
+            "db.example.com",
+            "store",
+            credential,
+            "secret"
+          ),
+        option:
+          DefinitionBuilder.ms_sql(
+            DefinitionBuilder.new(),
+            "db.example.com",
+            "store",
+            "user",
+            "secret"
+          )
+          |> DefinitionBuilder.with_option(credential, credential)
+      ]
+      |> Enum.map(fn {kind, builder} ->
+        {kind, DefinitionBuilder.build(builder, "svc-id", "Service name")}
+      end)
+      |> Kernel.++(
+        unknown_authorization_kind: %Definition{
+          id: "svc-id",
+          name: "Service name",
+          authorization: {String.to_atom(credential), %{}}
+        },
+        unexpected_authorization_shape: %Definition{
+          id: "svc-id",
+          name: "Service name",
+          authorization: %{token: credential}
+        },
+        unexpected_host: %Definition{
+          id: "svc-id",
+          name: "Service name",
+          type: :ms_sql,
+          host: credential <> "@x"
+        }
+      )
+    end
+
+    for mode <- [[], [pretty: true, limit: :infinity], [limit: 3]] do
+      test "shows no credential with #{inspect(mode)}" do
+        for {kind, definition} <- definitions() do
+          output = inspect(definition, unquote(mode))
+
+          refute output =~ @credential, "#{kind} leaked: #{output}"
+          assert output =~ "svc-id", "#{kind} lost its id"
+        end
       end
+    end
+
+    test "shows the service and the origin of its URL" do
+      output =
+        inspect(
+          with_http("https://example.com:8443/hooks/x")
+          |> DefinitionBuilder.build("svc-id", "Service name")
+        )
+
+      assert output =~ "Service name"
+      assert output =~ ~s(url: "https://example.com:8443")
+    end
+
+    test "registering a definition with an unexpected authorization refuses it without echoing it" do
+      definition = %Definition{
+        id: "svc-id",
+        name: "Service name",
+        authorization: %{token: @credential}
+      }
+
+      error = assert_raise ArgumentError, fn -> Definition.to_proto(definition) end
+
+      refute Exception.message(error) =~ @credential
+      refute inspect(error) =~ @credential
     end
   end
 end
