@@ -60,7 +60,7 @@ defmodule Cratis.Chronicle.Testing.EventScenario do
   alias Cratis.Chronicle.Testing
   alias Cratis.Chronicle.Testing.{Assertions, Scenarios}
 
-  defstruct [:client, :result, :appended?, baseline: 0, failures: []]
+  defstruct [:client, :result, :appended?, baseline: MapSet.new(), failures: []]
 
   @type t :: %__MODULE__{}
 
@@ -90,7 +90,7 @@ defmodule Cratis.Chronicle.Testing.EventScenario do
   """
   @spec append(t(), String.t(), struct() | [struct()], keyword()) :: t()
   def append(%__MODULE__{} = scenario, event_source_id, events, opts \\ []) do
-    baseline = length(Scenarios.all_events(scenario.client))
+    baseline = Scenarios.baseline(scenario.client)
 
     result =
       EventLog.append_many(

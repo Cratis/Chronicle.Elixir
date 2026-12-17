@@ -92,17 +92,26 @@ defmodule Cratis.Chronicle.Testing.Scenarios do
 
         kernel
         |> InMemoryKernel.all_wire_events()
-        |> Enum.map(&AppendedEvent.from_wire(&1, event_types))
+        |> Enum.map(fn %{Context: %{EventSequenceId: sequence_id}} = wire ->
+          event = AppendedEvent.from_wire(wire, event_types)
+          put_in(event.context.event_sequence_id, sequence_id)
+        end)
     end
   end
 
-  @doc "The events appended after the first `baseline`, as `{event_source_id, event}` pairs."
+  @doc "The identities of events already present in the scenario's kernel."
+  def baseline(client), do: client |> all_events() |> MapSet.new(&event_identity/1)
+
+  @doc "Events not in the baseline, in append order, as `{event_source_id, event}` pairs."
   def appended_since(client, baseline) do
     client
     |> all_events()
-    |> Enum.drop(baseline)
-    |> Enum.reject(&is_nil(&1.event))
+    |> Enum.reject(&(is_nil(&1.event) or MapSet.member?(baseline, event_identity(&1))))
     |> Enum.map(&{&1.context.event_source_id, &1.event})
+  end
+
+  defp event_identity(%{context: context}) do
+    {context.event_store, context.namespace, context.event_sequence_id, context.sequence_number}
   end
 
   @doc "Whether `event` matches an exact struct, an event type module or a 1-arity predicate."
