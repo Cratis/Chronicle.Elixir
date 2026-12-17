@@ -207,4 +207,73 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
       assert Map.get(database, :Options) == %{"sslmode" => "require"}
     end
   end
+
+  describe "inspecting a definition" do
+    @credential "credential-that-must-not-leak"
+
+    for {kind, builder} <- [
+          basic:
+            quote(
+              do:
+                DefinitionBuilder.with_basic_auth(
+                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
+                  "user",
+                  @credential
+                )
+            ),
+          bearer:
+            quote(
+              do:
+                DefinitionBuilder.with_bearer_token(
+                  DefinitionBuilder.new() |> DefinitionBuilder.grpc("https://example.com"),
+                  @credential
+                )
+            ),
+          oauth:
+            quote(
+              do:
+                DefinitionBuilder.with_oauth(
+                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
+                  "https://auth.example.com",
+                  "client",
+                  @credential
+                )
+            ),
+          header:
+            quote(
+              do:
+                DefinitionBuilder.with_header(
+                  DefinitionBuilder.new() |> DefinitionBuilder.http("https://example.com"),
+                  "x-api-key",
+                  @credential
+                )
+            ),
+          url_userinfo:
+            quote(
+              do:
+                DefinitionBuilder.new()
+                |> DefinitionBuilder.http("https://user:#{@credential}@example.com/hook")
+            ),
+          database:
+            quote(
+              do:
+                DefinitionBuilder.postgre_sql(
+                  DefinitionBuilder.new(),
+                  "db.example.com",
+                  "store",
+                  "user",
+                  @credential
+                )
+            )
+        ] do
+      test "shows the service but no credential with #{kind}" do
+        definition = DefinitionBuilder.build(unquote(builder), "svc-id", "Service name")
+        output = inspect(definition) <> inspect(definition, pretty: true, limit: :infinity)
+
+        refute output =~ @credential
+        assert output =~ "svc-id"
+        assert output =~ "Service name"
+      end
+    end
+  end
 end

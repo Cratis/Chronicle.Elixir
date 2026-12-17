@@ -126,3 +126,58 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     )
   end
 end
+
+defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
+  # Definitions end up in crash reports, logger metadata and process state dumps, so inspecting one never shows a
+  # credential: passwords, tokens and client secrets are redacted, a URL loses its user info, and headers and
+  # options show their names only.
+  import Inspect.Algebra
+
+  def inspect(definition, opts) do
+    fields = [
+      id: definition.id,
+      name: definition.name,
+      type: definition.type,
+      url: redact_url(definition.url),
+      authorization: redact_authorization(definition.authorization),
+      headers: names(definition.headers),
+      host: definition.host,
+      port: definition.port,
+      database: definition.database,
+      username: definition.username,
+      password: redact(definition.password),
+      options: names(definition.options)
+    ]
+
+    container_doc(
+      "#Cratis.Chronicle.ExternalServices.Definition<",
+      fields,
+      ">",
+      opts,
+      fn {key, value}, opts -> concat([Atom.to_string(key), ": ", to_doc(value, opts)]) end,
+      separator: ",",
+      break: :strict
+    )
+  end
+
+  defp redact_authorization(nil), do: nil
+  defp redact_authorization({kind, _credentials}) when is_atom(kind), do: {kind, :redacted}
+  defp redact_authorization(_other), do: :redacted
+
+  defp redact(value) when value in ["", nil], do: value
+  defp redact(_value), do: :redacted
+
+  defp names(map) when is_map(map), do: map |> Map.keys() |> Enum.sort()
+  defp names(_other), do: :redacted
+
+  defp redact_url(url) when is_binary(url) do
+    case URI.parse(url) do
+      %URI{userinfo: nil} -> url
+      %URI{} = uri -> URI.to_string(%URI{uri | userinfo: "redacted"})
+    end
+  rescue
+    _ -> :redacted
+  end
+
+  defp redact_url(url), do: url
+end
