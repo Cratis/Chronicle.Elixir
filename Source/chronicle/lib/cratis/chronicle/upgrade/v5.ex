@@ -11,7 +11,8 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
     * `defstruct` in an event type or read model becomes a `schema` block. Field types come
       from the `types:` option and the defaults; `pii` and `encrypted` field declarations become
       field options.
-    * `@handles` attributes are removed from reactors and reducers.
+    * Files that may contain a reactor or reducer are left untouched. Notices show their
+      declared `@handles` and `@observes` values for manual review of the inferred subscription.
     * The projection macros of a read model, declarative projection or global handler (`from`,
       `join`, `children` and the rest) become one `define/1` pipeline.
     * With `pin_ids: true`, an artifact that relied on a 4.x derived id gets that id pinned with
@@ -26,8 +27,6 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
   @global_handler [:Cratis, :Chronicle, :Projections, :GlobalHandler]
 
   @observers %{
-    [:Cratis, :Chronicle, :Reactors, :Reactor] => :reactor,
-    [:Cratis, :Chronicle, :Reducers, :Reducer] => :reducer,
     [:Cratis, :Chronicle, :Projections, :Projection] => :projection,
     [:Cratis, :Chronicle, :WebHooks, :Webhook] => :webhook,
     [:Cratis, :Chronicle, :Seeding, :Seeder] => :seeder,
@@ -46,21 +45,40 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
   def rewrite(source, opts \\ []) do
     case Sourceror.parse_string(source) do
       {:ok, ast} ->
-        {patches, notices} =
-          ast
-          |> modules()
-          |> Enum.map(&module_patches(&1, source, opts))
-          |> Enum.reduce({[], []}, fn {p, n}, {ps, ns} -> {ps ++ p, ns ++ n} end)
-
-        {Sourceror.patch_string(source, patches), notices}
+        case held_notices(ast, nil, source, %{}) do
+          [] -> rewrite_other_files(ast, source, opts)
+          notices -> {source, notices}
+        end
 
       {:error, _} ->
-        notices =
-          if String.contains?(source, "Chronicle"),
-            do: ["could not be parsed, so it was not rewritten; upgrade it by hand"],
-            else: []
+        {source,
+         [
+           "could not be parsed, so it was not rewritten; review the 5.0 inferred subscription by hand"
+         ]}
+    end
+  end
 
-        {source, notices}
+  defp rewrite_other_files(ast, source, opts) do
+    {ast, source} = rename_legacy(ast, source, opts)
+
+    {patches, notices} =
+      ast
+      |> modules()
+      |> Enum.map(&module_patches(&1, source, opts))
+      |> Enum.reduce({[], []}, fn {p, n}, {ps, ns} -> {ps ++ p, ns ++ n} end)
+
+    {Sourceror.patch_string(source, patches), notices}
+  end
+
+  # The Mix task also upgrades 3.x references, but never before classifying the original file.
+  defp rename_legacy(ast, source, opts) do
+    if opts[:rename_legacy] do
+      case Regex.replace(~r/(?<![\w.])Chronicle\./, source, "Cratis.Chronicle.") do
+        ^source -> {ast, source}
+        renamed -> {Sourceror.parse_string!(renamed), renamed}
+      end
+    else
+      {ast, source}
     end
   end
 
@@ -115,7 +133,6 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
 
   defp module_patches({parts, stmts}, source, opts) do
     aliases = aliases(stmts)
-    opts = Keyword.put(opts, :aliases, aliases)
 
     uses =
       for {:use, _, [{:__aliases__, _, alias} | _]} = node <- stmts,
@@ -146,15 +163,12 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
   defp use_patches(alias, use_node, parts, stmts, source, opts) do
     case Map.fetch(@observers, alias) do
       {:ok, kind} ->
-        {handles, notices} =
-          handles_patches(kind, stmts, source, Keyword.fetch!(opts, :aliases))
-
         {id_patches, id_notices} = id_patches(kind, use_node, parts, opts)
 
         projection =
           if kind == :projection, do: projection_patches(stmts, source, "projection"), else: []
 
-        {handles ++ merge_use(id_patches, use_node, nil) ++ projection, notices ++ id_notices}
+        {merge_use(id_patches, use_node, nil) ++ projection, id_notices}
 
       :error ->
         {[], []}
@@ -316,118 +330,162 @@ defmodule Cratis.Chronicle.Upgrade.V5 do
     end
   end
 
-  # --- @handles --------------------------------------------------------------------------
+  # --- observer and opaque declarations -------------------------------------------------
 
-  # @handles is removed when the clauses name every handled event. When some event is only
-  # reached through a catch-all clause (`def reduce(event, model, ctx)`), that clause gets a
-  # `%event_type{}` pattern guarded by `event_type in [...]` listing the former @handles - only
-  # handled events were ever delivered, so it matches what it matched before. Without a
-  # catch-all clause to carry them, an unmatched @handles is kept, with a notice, so compilation
-  # fails on it.
-  defp handles_patches(kind, stmts, source, aliases) when kind in [:reactor, :reducer] do
-    handles = for {:@, _, [{:handles, _, [event]}]} = node <- stmts, do: {event, node}
-    matched = matched_events(stmts, aliases)
-    unmatched = for {event, _} <- handles, full_alias(event, aliases) not in matched, do: event
-    catch_alls = for clause <- stmts, catch_all?(clause), do: clause
-    removals = Enum.map(handles, fn {_, node} -> remove_lines(node) end)
+  @manual_uses [
+    [:Cratis, :Chronicle, :Reactors, :Reactor],
+    [:Cratis, :Chronicle, :Reducers, :Reducer]
+  ]
+  @known_uses [
+    @event_type,
+    @read_model,
+    @global_handler,
+    [:Cratis, :Chronicle, :Schema],
+    [:Cratis, :Chronicle, :Events, :Constraint],
+    [:Cratis, :Chronicle, :Events, :Migration],
+    [:ExUnit, :Case],
+    [:ExUnit, :CaseTemplate] | Map.keys(@observers)
+  ]
+  @subscription_attributes [:handles, :observes]
 
-    cond do
-      unmatched == [] ->
-        {removals, []}
+  # Unknown uses and module-level macros can generate declarations. Never expand them: if
+  # we cannot classify a file from its text, do not run any part of the source upgrade on it.
+  defp held_notices(body, name, source, inherited_aliases) do
+    stmts = statements(body)
+    aliases = Map.merge(inherited_aliases, aliases(stmts))
+    opaque? = not static_name?(name) or Enum.any?(stmts, &opaque_statement?/1)
+    signals = if opaque?, do: [:opaque], else: []
 
-      catch_alls != [] ->
-        events = Enum.map_join(handles, ", ", fn {event, _} -> slice(source, event) end)
-        {removals ++ Enum.map(catch_alls, &guard_clause(&1, events, source)), []}
+    {_, {signals, nested}} =
+      Macro.prewalk(body, {signals, []}, fn
+        {:defmodule, _, [child, [{_do, child_body}]]}, {signals, nested} ->
+          {nil, {signals, [held_notices(child_body, child, source, aliases) | nested]}}
 
-      true ->
-        notices =
-          for event <- unmatched do
-            "@handles #{Macro.to_string(event)}: no handle/2 or reduce/3 clause matches " <>
-              "%#{Macro.to_string(event)}{}; add one, then delete the @handles"
-          end
+        {:quote, _, _}, {signals, nested} ->
+          {nil, {[:opaque | signals], nested}}
 
-        {[], notices}
-    end
-  end
-
-  defp handles_patches(_kind, _stmts, _source, _aliases), do: {[], []}
-
-  @per_event [:handle, :handle_replay, :reduce]
-
-  defp catch_all?({:def, _, [head | _]}) do
-    case without_guard(head) do
-      {name, _, [{variable, _, context} | _]}
-      when name in @per_event and is_atom(variable) and is_atom(context) ->
-        true
-
-      _ ->
-        false
-    end
-  end
-
-  defp catch_all?(_), do: false
-
-  defp guard_clause({:def, _, [head | _]}, events, source) do
-    {call, guard} =
-      case head do
-        {:when, _, [call, guard]} -> {call, slice(source, guard)}
-        call -> {call, nil}
-      end
-
-    {name, _, [{variable, _, _} | rest]} = call
-
-    # A catch-all named `event_type` would otherwise be matched against itself.
-    type = if variable == :event_type, do: "handled_type", else: "event_type"
-
-    pattern =
-      if String.starts_with?(Atom.to_string(variable), "_"),
-        do: "%#{type}{}",
-        else: "%#{type}{} = #{variable}"
-
-    args = Enum.join([pattern | Enum.map(rest, &slice(source, &1))], ", ")
-    membership = "#{type} in [#{events}]"
-    guard = if guard, do: "(#{guard}) and #{membership}", else: membership
-
-    %{range: Sourceror.get_range(head), change: "#{name}(#{args}) when #{guard}"}
-  end
-
-  # The last alias segment of every struct the first argument of a per-event clause matches,
-  # directly or through an `event_type in [...]` guard.
-  defp matched_events(stmts, aliases) do
-    for {:def, _, [head | _]} <- stmts,
-        {name, _, [first | _]} <- [without_guard(head)],
-        name in @per_event,
-        event <- struct_events(first) ++ guard_events(head),
-        do: full_alias(event, aliases)
-  end
-
-  defp full_alias({:__aliases__, _, parts}, aliases), do: resolve(parts, aliases)
-  defp full_alias(_node, _aliases), do: nil
-
-  defp without_guard({:when, _, [head | _]}), do: head
-  defp without_guard(head), do: head
-
-  defp guard_events({:when, _, [_head, guard]}) do
-    {_, events} =
-      Macro.prewalk(guard, [], fn
-        {:in, _, [_, {:__block__, _, [list]}]} = node, acc when is_list(list) ->
-          {node, acc ++ list}
-
-        {:in, _, [_, list]} = node, acc when is_list(list) ->
-          {node, acc ++ list}
-
-        node, acc ->
-          {node, acc}
+        node, {signals, nested} ->
+          {node, {collect_signal(node, aliases, signals), nested}}
       end)
 
-    events
+    nested = nested |> Enum.reverse() |> List.flatten()
+
+    # An alias alone holds the file, but does not need a second notice when a nested
+    # module has already been flagged.
+    if signals == [] or (nested != [] and Enum.all?(signals, &(&1 == :alias))) do
+      nested
+    else
+      [observer_notice(Enum.reverse(signals), name, source) | nested]
+    end
   end
 
-  defp guard_events(_head), do: []
+  defp static_name?(nil), do: true
+  defp static_name?({:__aliases__, _, parts}), do: Enum.all?(parts, &is_atom/1)
+  defp static_name?(_name), do: false
 
-  defp struct_events({:=, _, [left, right]}), do: struct_events(left) ++ struct_events(right)
-  defp struct_events({:%, _, [struct, _]}), do: [struct]
-  defp struct_events(_), do: []
+  defp opaque_statement?({call, _, args}) when is_list(args) do
+    call not in [
+      :__block__,
+      :defmodule,
+      :alias,
+      :import,
+      :require,
+      :use,
+      :@,
+      :def,
+      :defp,
+      :defmacro,
+      :defmacrop,
+      :defguard,
+      :defguardp,
+      :defstruct,
+      :defexception,
+      :defoverridable,
+      :schema,
+      :pii,
+      :encrypted,
+      :unique,
+      :unique_event_type,
+      :remove_constraint,
+      :closes_stream,
+      :subject,
+      :test,
+      :describe,
+      :setup,
+      :setup_all,
+      :doctest
+    ] and call not in @projection_calls
+  end
+
+  defp opaque_statement?(_stmt), do: false
+
+  defp collect_signal({:@, _, [{attribute, _, args}]}, _aliases, signals)
+       when attribute in @subscription_attributes do
+    [{attribute, List.first(args || [])} | signals]
+  end
+
+  defp collect_signal({:@, _, [{callback, _, _}]}, _aliases, signals)
+       when callback in [:before_compile, :on_definition],
+       do: [:opaque | signals]
+
+  defp collect_signal({:use, _, [module | _]}, aliases, signals) do
+    targets = module |> alias_parts() |> candidate_targets(aliases)
+
+    cond do
+      Enum.any?(targets, &(&1 in @manual_uses)) -> [:observer | signals]
+      Enum.any?(targets, &(&1 in @known_uses)) -> signals
+      true -> [:opaque | signals]
+    end
+  end
+
+  defp collect_signal({:alias, _, _} = node, aliases, signals) do
+    observer_alias? =
+      [node]
+      |> aliases()
+      |> Map.values()
+      |> Enum.flat_map(&candidate_targets(&1, aliases))
+      |> Enum.any?(&(&1 in @manual_uses))
+
+    if observer_alias?, do: [:alias | signals], else: signals
+  end
+
+  defp collect_signal(
+         {{:., _, [{:__aliases__, _, [:Module]}, :put_attribute]}, _, _},
+         _,
+         signals
+       ),
+       do: [:opaque | signals]
+
+  defp collect_signal(_node, _aliases, signals), do: signals
+
+  defp alias_parts({:__aliases__, _, parts}), do: parts
+  defp alias_parts(_module), do: []
+
+  defp candidate_targets([], _aliases), do: []
+
+  defp candidate_targets(parts, aliases),
+    do: Enum.map([parts, resolve(parts, aliases)], &normalize_target/1)
+
+  defp normalize_target([:"Elixir" | parts]), do: normalize_target(parts)
+  defp normalize_target([:Chronicle | parts]), do: [:Cratis, :Chronicle | parts]
+  defp normalize_target(parts), do: parts
+
+  defp observer_notice(signals, name, source) do
+    subject = if name, do: slice(source, name), else: "file"
+    reason = if :opaque in signals, do: " (not statically classifiable)", else: ""
+    handles = declared_values(signals, :handles, source)
+    observes = declared_values(signals, :observes, source)
+
+    "#{subject}: left unchanged#{reason}; @handles: #{handles}; @observes: #{observes}; " <>
+      "review the 5.0 inferred subscription by hand"
+  end
+
+  defp declared_values(signals, attribute, source) do
+    case for({^attribute, value} <- signals, value != nil, do: slice(source, value)) do
+      [] -> "(none declared)"
+      values -> Enum.join(values, ", ")
+    end
+  end
 
   # --- schema ----------------------------------------------------------------------------
 

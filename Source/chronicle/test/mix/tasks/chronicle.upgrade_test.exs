@@ -29,10 +29,62 @@ defmodule Mix.Tasks.Chronicle.UpgradeTest do
   @tag :tmp_dir
   test "writes nothing on a dry run", %{tmp_dir: dir} do
     path = Path.join(dir, "event.ex")
-    source = "defmodule MyApp.R do\n  use Cratis.Chronicle.Reactors.Reactor\nend\n"
+
+    source =
+      "defmodule MyApp.E do\n  use Cratis.Chronicle.Events.EventType\n  defstruct value: 0\nend\n"
+
     File.write!(path, source)
 
     assert {[^path], []} = Upgrade.execute([dir], true)
     assert File.read!(path) == source
+  end
+
+  @tag :tmp_dir
+  test "leaves legacy references and a dynamic module name untouched", %{tmp_dir: dir} do
+    path = Path.join(dir, "reactor.ex")
+
+    source = """
+    defmodule MyApp.Parent do
+      defmodule __MODULE__.Child do
+        use Chronicle.Reactors.Reactor
+        @handles Chronicle.Events.A
+      end
+    end
+    """
+
+    File.write!(path, source)
+
+    assert {[], [notice]} = Upgrade.execute([dir], false)
+    assert File.read!(path) == source
+    assert notice =~ path
+    assert notice =~ "__MODULE__.Child"
+    assert notice =~ "@handles: Chronicle.Events.A"
+  end
+
+  @tag :tmp_dir
+  test "formats only the literal changed path", %{tmp_dir: dir} do
+    changed = Path.join(dir, "r[1].ex")
+    observer = Path.join(dir, "r1.ex")
+    source = "defmodule MyApp.R do\nuse Chronicle.Reactors.Reactor\nend\n"
+    File.write!(observer, source)
+
+    File.write!(changed, """
+    defmodule MyApp.Event do
+    use Cratis.Chronicle.Events.EventType
+    defstruct value: 0
+    end
+    """)
+
+    # A separate VM exercises the real Mix formatter without sharing task state or System.halt/1.
+    {output, 1} =
+      System.cmd("mix", ["chronicle.upgrade", changed, observer],
+        env: [{"MIX_ENV", "test"}],
+        stderr_to_stdout: true
+      )
+
+    assert output =~ "rewrote #{changed}"
+    assert output =~ "MyApp.R"
+    assert File.read!(observer) == source
+    assert File.read!(changed) =~ "\n  schema do\n    field"
   end
 end
