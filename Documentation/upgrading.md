@@ -5,7 +5,7 @@ description: Upgrade the Chronicle Elixir client to 5.0 with mix chronicle.upgra
 
 ## Upgrading to 5.0
 
-Version 5.0 changes how artifacts are declared. Event types and read models declare their fields in a `schema` block, the events a reactor or reducer handles come from its function clauses, projections are values built by `define/1`, and an artifact without `id:` gets a derived kebab-case id. `mix chronicle.upgrade` rewrites an existing application for you and keeps every id it was stored under.
+Version 5.0 changes how artifacts are declared. Event types and read models declare their fields in a `schema` block, the events a reactor or reducer handles come from its function clauses, projections are values built by `define/1`, and an artifact without `id:` gets a derived kebab-case id. `mix chronicle.upgrade` rewrites supported declarations and leaves reactors and reducers for manual review.
 
 ### Steps
 
@@ -27,7 +27,7 @@ Version 5.0 changes how artifacts are declared. Event types and read models decl
    mix chronicle.upgrade
    ```
 
-   The task rewrites `lib` and `test`, or the paths you pass (`mix chronicle.upgrade lib/my_app/events`). `--dry-run` lists the files it would change and its notices without writing. It does not compile your application, which cannot compile against 5.0 until the task has run. It also applies the 4.0 rename below, so it upgrades a 3.x application too.
+   The task rewrites `lib` and `test`, or the paths you pass (`mix chronicle.upgrade lib/my_app/events`). `--dry-run` lists the files it would change and its notices without writing. It does not compile your application. On files it rewrites, it also applies the 4.0 rename below, so it can upgrade a 3.x application too.
 
 4. Add the client to `import_deps` in `.formatter.exs`, so `field` and the other declarations format without parentheses:
 
@@ -38,7 +38,7 @@ Version 5.0 changes how artifacts are declared. Event types and read models decl
    ]
    ```
 
-5. Act on the notices the task printed. A notice names the file and what it could not decide, such as a field whose type it could not read from its default, or an `@handles` attribute no clause matches. The task exits with `1` while there are notices.
+5. Act on the notices the task printed. A notice names the file and what to review, such as a field whose type the task could not read from its default. Files that may contain a reactor or reducer are left byte-for-byte unchanged, including the 4.0 name prefixes and formatting. The notice gives each module name and lists its declared `@handles` and `@observes` values separately, as written. A file that cannot be classified statically, for example because a macro generates declarations, is also left unchanged. Review the 5.0 inferred subscription by hand before deploying. The task exits with `1` while there are notices.
 
 6. Compile:
 
@@ -74,7 +74,7 @@ end
 
 `id: "account-opened"` is what 5.0 derives for `AccountOpened`, so the task removed it.
 
-**The events a reactor or reducer handles come from its clauses.** `@handles` is removed and is now a compile error. Each `handle/2`, `handle_replay/2` or `reduce/3` clause that matches `%Event{}` handles that event. A clause that matches `%type{}` with the guard `when type in [EventA, EventB]` handles those events. A bare catch-all clause (`_event`) handles nothing of its own. Batch functions keep `@observes`. A reducer can define `initial/1`, the model the first event of an event source is reduced into instead of `nil`.
+**The events a reactor or reducer handles come from its clauses.** Chronicle 5.0 no longer supports `@handles`. The task does not edit those modules; the example below shows a manual migration. Each `handle/2`, `handle_replay/2` or `reduce/3` clause that matches `%Event{}` handles that event. A clause that matches `%type{}` with the guard `when type in [EventA, EventB]` handles those events. A bare catch-all clause (`_event`) handles nothing of its own. Batch functions keep `@observes`. A reducer can define `initial/1`, the model the first event of an event source is reduced into instead of `nil`.
 
 ```elixir
 # 4.x
@@ -107,7 +107,7 @@ defmodule MyApp.Reducers.AccountReducer do
 end
 ```
 
-When a catch-all clause relied on `@handles`, the task turns it into a `%event_type{}` clause guarded by `event_type in [...]` with the former `@handles` list.
+If a catch-all clause relied on `@handles`, review which events it should receive under 5.0 before deciding how to migrate it.
 
 **Projections can be declared on the read model.** `from_event`, `removed_with_event`, `variant_of_identity` and `enters_on_event` on the type, and `set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `subtract_from:`, `increment:`, `decrement:`, `count:`, `clear_with:`, `from_every:`, `join:`, `children_from:`, `removed_with:`, `no_auto_map:` and `not_projected:` on a field, are the counterpart of the .NET model-bound attributes. `define/1` adds to them. A projection mapping takes `{:value, constant}` for a constant and `{:event_context, path}` for an event context property, and the in-memory `Cratis.Chronicle.Testing.Projections` evaluates children, `from_every` and the event context.
 
@@ -143,7 +143,7 @@ end
 
 **`id:` is optional everywhere, and derived ids are kebab-case.** Event types, read models and webhooks derive their id from the last module segment (`MyApp.Orders.OrderPlaced` becomes `"order-placed"`). Reactors, reducers, projections, seeders and event store subscriptions derive it from the full module path (`MyApp.Shipping.Forward` becomes `"my-app-shipping-forward"`). Set the casing at compile time with `config :cratis_chronicle, :ids, :kebab` (the default), `:snake` or `:pascal`. A read model's id is also the name of its container in the sink. The defaulted-id warning and the `warn_defaulted_ids` client option are removed; delete the option from your client configuration.
 
-4.x derived different ids: a reactor, reducer, seeder or event store subscription was registered under `to_string(module)`, such as `"Elixir.MyApp.Reducers.AccountReducer"`, and a read model, projection or webhook under its last module segment, such as `"Account"`. Event types had no derived id. The task pins every id whose 5.0 default differs from the id your application registered under, which is why the reducer and read model above gained an `id:`. Nothing stored moves. It removes an explicit `id:` that equals the 5.0 default.
+4.x derived different ids: a reactor, reducer, seeder or event store subscription was registered under `to_string(module)`, such as `"Elixir.MyApp.Reducers.AccountReducer"`, and a read model, projection or webhook under its last module segment, such as `"Account"`. Event types had no derived id. For declarations it rewrites, the task pins an id whose 5.0 default differs from the id your application registered under, and removes an explicit `id:` that equals the 5.0 default. For reactors, reducers, and other files left unchanged, check the registered ids by hand. For example, the reducer migration above pins its registered id manually.
 
 `mix chronicle.ids --otp-app my_app` lists every event type, read model, reactor, reducer and projection with its id, whether the id is pinned, and the id 5.0 would derive.
 

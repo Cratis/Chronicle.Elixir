@@ -168,7 +168,7 @@ defmodule Cratis.Chronicle.Projections.ModelBoundTest do
     end
   end
 
-  defp context(sequence \\ 0) do
+  defp context(sequence) do
     %EventContext{
       sequence_number: sequence,
       occurred: ~U[2026-03-01 12:00:00Z],

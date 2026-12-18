@@ -40,8 +40,14 @@ defmodule Cratis.Chronicle.Events.UniqueModeTest do
     assert mode(PerValue) == :PerValue
   end
 
+  # Standard error is shared with every module compiling concurrently, so keep
+  # only the warnings raised by the evaluated source (reported against nofile).
   defp compile_warnings(source) do
-    ExUnit.CaptureIO.capture_io(:stderr, fn -> Code.eval_string(source) end)
+    :stderr
+    |> ExUnit.CaptureIO.capture_io(fn -> Code.eval_string(source) end)
+    |> String.split("\n\n")
+    |> Enum.filter(&(&1 =~ "nofile"))
+    |> Enum.map_join(&(&1 <> "\n\n"))
   end
 
   test "an unknown mode warns at compile time and still raises when the definition is built" do

@@ -10,15 +10,17 @@ defmodule Mix.Tasks.Chronicle.Upgrade do
 
       mix chronicle.upgrade
 
-  The task does not compile your application, which no longer compiles against 5.0 until it has
-  run. It rewrites `lib` and `test` (or the paths you give), formats the files it changed and prints
+  The task does not compile your application. It rewrites `lib` and `test` (or the paths you give),
+  formats the files it changed and prints
   everything that needs a person. Review the result with `git diff`.
 
     * `Chronicle.` module references become `Cratis.Chronicle.` (the 4.0 rename).
     * The 5.0 declarations, see `Cratis.Chronicle.Upgrade.V5`: `defstruct` becomes a `schema`
-      block, `@handles` is removed, projection macros become a `define/1` pipeline, and every id
-      whose 5.0 default differs from the id the application registered under is pinned with
-      `id:`, so no observer, read model or event type changes id.
+      block, projection macros become a `define/1` pipeline, and changed defaults are pinned
+      with `id:` on rewritten artifacts.
+    * Files that may contain a reactor or reducer, including declarations the task cannot
+      classify statically, are never changed or formatted. Review the 5.0 inferred subscription
+      by hand using the reported `@handles` and `@observes` declarations.
 
   ## Usage
 
@@ -44,15 +46,16 @@ defmodule Mix.Tasks.Chronicle.Upgrade do
   def run(args) do
     {opts, paths} = OptionParser.parse!(args, strict: [dry_run: :boolean])
     paths = if paths == [], do: ["lib", "test"], else: paths
-    {changed, notices} = execute(paths, Keyword.get(opts, :dry_run, false))
+    dry_run? = Keyword.get(opts, :dry_run, false)
+    {changed, notices} = execute(paths, dry_run?)
     notices = notices ++ formatter_notice()
 
     shell = Mix.shell()
     Enum.each(changed, &shell.info("rewrote #{&1}"))
     Enum.each(notices, &shell.error/1)
 
-    unless opts[:dry_run] or changed == [] do
-      Mix.Task.run("format", changed)
+    unless dry_run? do
+      Enum.each(changed, &format_file/1)
     end
 
     Mix.shell().info(summary(changed, notices))
@@ -65,6 +68,7 @@ defmodule Mix.Tasks.Chronicle.Upgrade do
   def execute(paths, dry_run?) do
     paths
     |> Enum.flat_map(&files/1)
+    |> Enum.uniq_by(&Path.expand/1)
     |> Enum.reduce({[], []}, fn path, {changed, notices} ->
       source = File.read!(path)
       {content, file_notices} = rewrite(source)
@@ -81,10 +85,11 @@ defmodule Mix.Tasks.Chronicle.Upgrade do
 
   @doc false
   @spec rewrite(String.t()) :: {String.t(), [String.t()]}
-  def rewrite(source) do
-    source
-    |> then(&Regex.replace(~r/(?<![\w.])Chronicle\./, &1, "Cratis.Chronicle."))
-    |> V5.rewrite()
+  def rewrite(source), do: V5.rewrite(source, rename_legacy: true)
+
+  defp format_file(path) do
+    {formatter, _opts} = Mix.Tasks.Format.formatter_for_file(path)
+    File.write!(path, formatter.(File.read!(path)))
   end
 
   defp files(path) do
@@ -114,8 +119,9 @@ defmodule Mix.Tasks.Chronicle.Upgrade do
   defp summary(changed, notices) do
     """
     #{length(changed)} file(s) rewritten, #{length(notices)} notice(s).
-    Ids whose 5.0 default differs were pinned with id:, so nothing stored moves. To move to the
-    derived ids later, see `mix chronicle.ids --otp-app <app> --movable` and the upgrading guide.
+    Changed id defaults were pinned with id: on rewritten artifacts. Check ids separately on
+    files left for manual review. To move to the derived ids later, see
+    `mix chronicle.ids --otp-app <app> --movable` and the upgrading guide.
     """
   end
 end
