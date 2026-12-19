@@ -15,7 +15,9 @@ Registration, appends and reads go through the real client code against
 `HasEventsForEventSourceId`, and the registration calls. Concurrency scopes are
 honored along every dimension, including `expecting_no_matching_event/1`.
 Constraints support `unique/2` (scoped, case-insensitive, respecting removal) and
-`unique_event_type/1`. Every other RPC — most prominently `closes_stream`
+`unique_event_type/1`. Scheduled appends are kept against a clock the spec controls with
+`Cratis.Chronicle.Testing.set_time/2` and `advance_time/2`; see
+[Scheduled appends](event-sequences.md#scheduled-appends). Every other RPC — most prominently `closes_stream`
 constraints, and the real `ReadModels`/`Projections` query surface — returns
 `{:error, {:not_supported_in_memory, rpc}}`.
 
