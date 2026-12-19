@@ -1,3 +1,5 @@
+First, read the shared rules at `.cratis/ai/rules/general.md` from the repository root.
+
 # Chronicle.Elixir — project context
 
 The idiomatic Elixir client for Cratis Chronicle (`cratis_chronicle` on Hex) —
