@@ -76,11 +76,14 @@ Chronicle server before 19.122 cannot defer: the event source fails with
 ## Passive reducers
 
 `use Cratis.Chronicle.Reducers.Reducer` accepts an `:active` option, defaulting to `true`. Set it
-to `false` for a **passive** reducer: its read model is only computed on demand (e.g. via
-`Cratis.Chronicle.ReadModels.get_instance_by_id/3`) instead of being kept warm in the background as
-events are appended — useful for a reducer whose read model backs a command-side decision
-that's read rarely, where continuous observation would be wasted work. Mirrors C#'s
-`ReducerAttribute.IsActive`.
+to `false` for a **passive** reducer: Chronicle does not observe it, so its stored read model is not
+kept up to date as events are appended. `Cratis.Chronicle.ReadModels.get_instance_by_id/3` (and
+`get/3`) does not reduce on demand by key; it returns the stored instance, which stays empty for a
+passive reducer. To get a current value, fold it client-side from the event log with
+`Cratis.Chronicle.ReadModels.DecisionReads.get/2` inside a unit of work, or
+`Cratis.Chronicle.ReadModels.DecisionReads.get_detached/2` outside one. Use a passive reducer for a
+read model that backs a command-side decision and is read rarely, where continuous observation would
+be wasted work. Mirrors C#'s `ReducerAttribute.IsActive`.
 
 ```elixir
 defmodule MyApp.Reducers.AccountReducer do
