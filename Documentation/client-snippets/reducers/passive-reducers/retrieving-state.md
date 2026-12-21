@@ -1,8 +1,12 @@
 ```elixir
 defmodule PassiveReducersReportingService do
-  # This triggers the passive reducer to compute state from events on demand.
+  # Cratis.Chronicle.read_model/2 returns the stored instance, which a passive
+  # reducer never fills. Fold the current state from the events instead.
   def generate_report(report_id) do
-    Cratis.Chronicle.read_model(PassiveReducersMonthlyRevenueReport, report_id)
+    with {:ok, read} <-
+           Cratis.Chronicle.ReadModels.DecisionReads.get_detached(PassiveReducersMonthlyRevenueReport, report_id) do
+      {:ok, read.instance}
+    end
   end
 end
 ```
