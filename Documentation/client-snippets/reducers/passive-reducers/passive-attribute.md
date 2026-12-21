@@ -17,8 +17,9 @@ defmodule PassiveReducersAdHocReport do
   end
 end
 
-# active: false makes the reducer passive: the read model is computed on demand
-# instead of being kept up to date in the background.
+# active: false makes the reducer passive: Chronicle does not observe it, so the
+# stored read model is not kept up to date. Fold a current value with
+# Cratis.Chronicle.ReadModels.DecisionReads.get_detached/2.
 defmodule PassiveReducersAdHocReportReducer do
   use Cratis.Chronicle.Reducers.Reducer, model: PassiveReducersAdHocReport, active: false
 

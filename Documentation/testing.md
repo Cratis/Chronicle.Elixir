@@ -15,7 +15,9 @@ Registration, appends and reads go through the real client code against
 `HasEventsForEventSourceId`, and the registration calls. Concurrency scopes are
 honored along every dimension, including `expecting_no_matching_event/1`.
 Constraints support `unique/2` (scoped, case-insensitive, respecting removal) and
-`unique_event_type/1`. Every other RPC — most prominently `closes_stream`
+`unique_event_type/1`. Scheduled appends are kept against a clock the spec controls with
+`Cratis.Chronicle.Testing.set_time/2` and `advance_time/2`; see
+[Scheduled appends](event-sequences.md#scheduled-appends). Every other RPC — most prominently `closes_stream`
 constraints, and the real `ReadModels`/`Projections` query surface — returns
 `{:error, {:not_supported_in_memory, rpc}}`.
 
@@ -90,7 +92,7 @@ defmodule MyApp.Accounts.ForAccount.Given.AnOpenAccount do
 end
 ```
 
-The `given:` option of a scenario applies contexts, in order, before the spec's own `setup_all`; `given/2` applies one in a pipeline (a module, `{module, argument}` or a 1-arity function), and a context composes others by calling `given/2`. `setup: {module, function}` runs `module.function(client)` first, in the process of the setup, to start fakes with `start_supervised!/1`; it returns a map that joins the test context.
+The `given:` option of a scenario applies contexts, in order, before the spec's own `setup_all`; `given_context/2` applies one in a pipeline (a module, `{module, argument}` or a 1-arity function), and a context composes others by calling `given_context/2`. `setup: {module, function}` runs `module.function(client)` first, in the process of the setup, to start fakes with `start_supervised!/1`; it returns a map that joins the test context.
 
 Contexts are scripts, so a release never contains them. Load them once in `test/test_helper.exs` with `for file <- Path.wildcard("lib/**/given/*.exs") |> Enum.sort(), do: Code.require_file(file)` and keep `mix test` from running them with `test_ignore_filters: [&String.contains?(&1, "/given/")]`.
 
