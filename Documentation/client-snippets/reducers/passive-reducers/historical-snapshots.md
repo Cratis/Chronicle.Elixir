@@ -4,10 +4,13 @@ defmodule PassiveReducersAccountBalance do
 end
 
 defmodule PassiveReducersHistoricalBalanceService do
-  # A passive reducer computes state on-demand from the full history of
-  # events — Cratis.Chronicle.read_model/2 triggers that computation.
-  def get_balance_at_date(account_id, _date) do
-    Cratis.Chronicle.read_model(PassiveReducersAccountBalance, account_id)
+  # Chronicle does not observe a passive reducer, so its stored read model stays
+  # empty. DecisionReads folds the current state from the account's events.
+  def get_balance(account_id) do
+    with {:ok, read} <-
+           Cratis.Chronicle.ReadModels.DecisionReads.get_detached(PassiveReducersAccountBalance, account_id) do
+      {:ok, read.instance}
+    end
   end
 end
 ```

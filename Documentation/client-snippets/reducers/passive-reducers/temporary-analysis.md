@@ -65,8 +65,15 @@ defmodule PassiveReducersAnalysis do
      reducers: [PassiveReducersCustomerBehaviorAnalysisReducer]}
   end
 
+  # ReadModels.get/3 would return the stored (empty) instance of a passive reducer;
+  # DecisionReads folds the analysis from the event source's events.
   def analyze(event_source_id) do
-    ReadModels.get(PassiveReducersCustomerBehaviorAnalysis, event_source_id, client: __MODULE__)
+    with {:ok, read} <-
+           ReadModels.DecisionReads.get_detached(PassiveReducersCustomerBehaviorAnalysis, event_source_id,
+             client: __MODULE__
+           ) do
+      {:ok, read.instance}
+    end
   end
 end
 ```
