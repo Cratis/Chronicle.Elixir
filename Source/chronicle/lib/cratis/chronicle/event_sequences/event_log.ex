@@ -173,9 +173,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   def append_many(_event_source_id, [], _opts), do: :ok
 
   def append_many(event_source_id, events, opts) when is_list(events) do
-    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
-
     if UnitOfWork.has_current?() do
+      event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
+
       Enum.reduce_while(events, :ok, fn event, :ok ->
         case buffer_append(event_sequence_id, event_source_id, event, opts) do
           :ok -> {:cont, :ok}
@@ -183,7 +183,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         end
       end)
     else
-      do_append_many(event_sequence_id, event_source_id, events, opts)
+      do_append_many(event_source_id, events, opts, &normalize_response/1)
     end
   end
 
@@ -227,41 +227,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     do: {:ok, %AppendResult{success?: true}}
 
   def append_many_with_result(event_source_id, events, opts) do
-    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
-
-    with {:ok, channel, config} <- resolve_append_channel(opts) do
-      namespace = Keyword.get(opts, :namespace, config.namespace)
-
-      events_to_append =
-        Enum.map(
-          events,
-          &build_event_for_event_source_id(event_source_id, &1, opts, :append_many)
-        )
-
-      with {:ok, events_to_append} <-
-             prepare_events(events_to_append, config, namespace, event_sequence_id, opts) do
-        request =
-          build_append_many_for_event_sources_request(
-            config,
-            namespace,
-            event_sequence_id,
-            events_to_append,
-            opts
-          )
-
-        case EventSequences.Stub.append_many_for_event_sources(channel, request,
-               timeout: append_timeout(opts)
-             ) do
-          {:ok, envelope} ->
-            with {:ok, response} <- unwrap_append_response(envelope, config) do
-              result_for(response, opts)
-            end
-
-          {:error, reason} ->
-            {:error, reason}
-        end
-      end
-    end
+    do_append_many(event_source_id, events, opts, &result_for(&1, opts))
   end
 
   defp result_for(response, opts) do
@@ -315,39 +281,41 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         :ok
       end
     else
-      with {:ok, channel, config} <- resolve_append_channel(opts) do
-        namespace = Keyword.get(opts, :namespace, config.namespace)
+      with_append_many_span(nil, events, opts, fn ->
+        with {:ok, channel, config} <- resolve_append_channel(opts) do
+          namespace = Keyword.get(opts, :namespace, config.namespace)
 
-        with {:ok, events} <-
-               prepare_events(
-                 DefinitionRouting.apply_defaults(events, opts),
-                 config,
-                 namespace,
-                 event_sequence_id,
-                 opts
-               ) do
-          request =
-            build_append_many_for_event_sources_request(
-              config,
-              namespace,
-              event_sequence_id,
-              events,
-              opts
-            )
+          with {:ok, events} <-
+                 prepare_events(
+                   DefinitionRouting.apply_defaults(events, opts),
+                   config,
+                   namespace,
+                   event_sequence_id,
+                   opts
+                 ) do
+            request =
+              build_append_many_for_event_sources_request(
+                config,
+                namespace,
+                event_sequence_id,
+                events,
+                opts
+              )
 
-          case EventSequences.Stub.append_many_for_event_sources(channel, request,
-                 timeout: append_timeout(opts)
-               ) do
-            {:ok, envelope} ->
-              with {:ok, response} <- unwrap_append_response(envelope, config) do
-                normalize_response(response)
-              end
+            case EventSequences.Stub.append_many_for_event_sources(channel, request,
+                   timeout: append_timeout(opts)
+                 ) do
+              {:ok, envelope} ->
+                with {:ok, response} <- unwrap_append_response(envelope, config) do
+                  normalize_response(response)
+                end
 
-            {:error, reason} ->
-              {:error, reason}
+              {:error, reason} ->
+                {:error, reason}
+            end
           end
         end
-      end
+      end)
     end
   end
 
@@ -394,41 +362,43 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         {:error, :schedules_in_unit_of_work}
 
       true ->
-        with {:ok, channel, config} <- resolve_append_channel(opts),
-             :ok <- ScheduledAppends.require_append_support(channel),
-             namespace = Keyword.get(opts, :namespace, config.namespace),
-             {:ok, events} <-
-               prepare_events(
-                 DefinitionRouting.apply_defaults(events, opts),
-                 config,
-                 namespace,
-                 event_sequence_id,
-                 opts
-               ),
-             {:ok, scheduled} <- prepare_schedules(schedules, config, opts) do
-          request =
-            config
-            |> build_append_many_for_event_sources_request(
-              namespace,
-              event_sequence_id,
-              events,
-              opts
-            )
-            |> Map.put(:Schedules, Enum.map(scheduled, &scheduled_event_to_proto/1))
+        with_append_many_span(nil, events, opts, fn ->
+          with {:ok, channel, config} <- resolve_append_channel(opts),
+               :ok <- ScheduledAppends.require_append_support(channel),
+               namespace = Keyword.get(opts, :namespace, config.namespace),
+               {:ok, events} <-
+                 prepare_events(
+                   DefinitionRouting.apply_defaults(events, opts),
+                   config,
+                   namespace,
+                   event_sequence_id,
+                   opts
+                 ),
+               {:ok, scheduled} <- prepare_schedules(schedules, config, opts) do
+            request =
+              config
+              |> build_append_many_for_event_sources_request(
+                namespace,
+                event_sequence_id,
+                events,
+                opts
+              )
+              |> Map.put(:Schedules, Enum.map(scheduled, &scheduled_event_to_proto/1))
 
-          case EventSequences.Stub.append_many_for_event_sources(channel, request,
-                 timeout: append_timeout(opts)
-               ) do
-            {:ok, envelope} ->
-              with {:ok, response} <- unwrap_append_response(envelope, config),
-                   :ok <- normalize_response(response) do
-                {:ok, schedule_results(response)}
-              end
+            case EventSequences.Stub.append_many_for_event_sources(channel, request,
+                   timeout: append_timeout(opts)
+                 ) do
+              {:ok, envelope} ->
+                with {:ok, response} <- unwrap_append_response(envelope, config),
+                     :ok <- normalize_response(response) do
+                  {:ok, schedule_results(response)}
+                end
 
-            {:error, reason} ->
-              {:error, reason}
+              {:error, reason} ->
+                {:error, reason}
+            end
           end
-        end
+        end)
     end
   end
 
@@ -620,42 +590,49 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     client = Map.get(state, :client, Cratis.Chronicle.Client)
     correlation_id = Map.fetch!(state, :correlation_id)
 
-    attributes =
-      append_span_attributes(client, event_sequence_id, nil, correlation_id: correlation_id)
-      |> Map.put("cratis.event.count", length(events))
+    opts = [client: client, correlation_id: correlation_id, event_sequence_id: event_sequence_id]
 
-    Tracing.with_telemetry_span(
-      [:cratis, :chronicle, :client, :append],
-      %{event_sequence_id: event_sequence_id, event_count: length(events)},
-      "cratis.chronicle.client.event_sequence.append_many",
-      Map.put(attributes, :kind, :client),
-      fn ->
-        with {:ok, channel, config} <- resolve_append_channel(client: client) do
-          namespace = Map.get(state, :namespace) || config.namespace
+    opts =
+      if namespace = Map.get(state, :namespace),
+        do: Keyword.put(opts, :namespace, namespace),
+        else: opts
 
-          with {:ok, events} <-
-                 prepare_events(events, config, namespace, event_sequence_id,
-                   client: client,
-                   namespace: namespace,
-                   guarded_event_sources: state |> Map.get(:decision_reads, %{}) |> Map.keys()
-                 ) do
-            request =
-              build_append_many_for_event_sources_request(
-                config,
-                namespace,
-                event_sequence_id,
-                events,
-                correlation_id: correlation_id,
-                causation: batch_causation(events),
-                identity: batch_identity(events),
-                decision_read_scopes: decision_read_scope_entries(state)
-              )
+    with_append_many_span(nil, events, opts, fn ->
+      send_transaction(state, event_sequence_id, events, opts)
+    end)
+    |> case do
+      # A kernel rejection is an error for tracing, but the unit of work must still record the
+      # commit result and complete. A transport error instead leaves it open for retry.
+      {:error, {:commit_rejected, result}} -> {:ok, result}
+      other -> other
+    end
+  end
 
-            commit_request(channel, request, config)
-          end
-        end
+  defp send_transaction(state, event_sequence_id, events, opts) do
+    with {:ok, channel, config} <- resolve_append_channel(opts) do
+      namespace = Keyword.get(opts, :namespace, config.namespace)
+
+      with {:ok, events} <-
+             prepare_events(events, config, namespace, event_sequence_id,
+               client: Keyword.fetch!(opts, :client),
+               namespace: namespace,
+               guarded_event_sources: state |> Map.get(:decision_reads, %{}) |> Map.keys()
+             ) do
+        request =
+          build_append_many_for_event_sources_request(
+            config,
+            namespace,
+            event_sequence_id,
+            events,
+            correlation_id: Keyword.fetch!(opts, :correlation_id),
+            causation: batch_causation(events),
+            identity: batch_identity(events),
+            decision_read_scopes: decision_read_scope_entries(state)
+          )
+
+        commit_request(channel, request, config)
       end
-    )
+    end
   end
 
   defp append_timeout(opts), do: Keyword.get(opts, :timeout, @default_append_timeout)
@@ -680,8 +657,11 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
             )
 
           case normalize_response(response) do
-            :ok -> {:ok, result}
-            {:error, reason} -> {:ok, %{result | success?: false, error: reason}}
+            :ok ->
+              {:ok, result}
+
+            {:error, reason} ->
+              {:error, {:commit_rejected, %{result | success?: false, error: reason}}}
           end
         end
 
@@ -1114,6 +1094,24 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           {:ok, ScheduleResult.t()} | {:error, term()}
   def schedule_append(key, %DateTime{} = due, event_source_id, event, opts \\ [])
       when is_binary(key) and key != "" and is_binary(event_source_id) do
+    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
+
+    client = Keyword.get(opts, :client, Cratis.Chronicle.Client)
+
+    attributes =
+      append_span_attributes(client, event_sequence_id, event_source_id, opts)
+      |> Map.put("cratis.event_type.id", if(is_struct(event), do: event_type_id(event), else: ""))
+
+    Tracing.with_telemetry_span(
+      [:cratis, :chronicle, :client, :schedule_append],
+      %{event_sequence_id: event_sequence_id, event_count: 1},
+      "cratis.chronicle.client.event_sequence.schedule_append",
+      Map.put(attributes, :kind, :client),
+      fn -> send_scheduled_append(key, due, event_source_id, event, opts) end
+    )
+  end
+
+  defp send_scheduled_append(key, due, event_source_id, event, opts) do
     event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
 
     with {:ok, channel, config} <- resolve_append_channel(opts),
@@ -1699,52 +1697,60 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     end
   end
 
-  defp do_append_many(event_sequence_id, event_source_id, events, opts) do
-    client = Keyword.get(opts, :client, Cratis.Chronicle.Client)
+  defp do_append_many(event_source_id, events, opts, result_for_response) do
+    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
 
-    attributes =
-      append_span_attributes(client, event_sequence_id, event_source_id, opts)
-      |> Map.put("cratis.event.count", length(events))
+    with_append_many_span(event_source_id, events, opts, fn ->
+      with {:ok, channel, config} <- resolve_append_channel(opts) do
+        namespace = Keyword.get(opts, :namespace, config.namespace)
 
-    Tracing.with_telemetry_span(
-      [:cratis, :chronicle, :client, :append],
-      %{event_sequence_id: event_sequence_id, event_count: length(events)},
-      "cratis.chronicle.client.event_sequence.append_many",
-      Map.put(attributes, :kind, :client),
-      fn ->
-        with {:ok, channel, config} <- resolve_append_channel(opts) do
-          namespace = Keyword.get(opts, :namespace, config.namespace)
+        events_to_append =
+          Enum.map(events, fn event ->
+            build_event_for_event_source_id(event_source_id, event, opts, :append_many)
+          end)
 
-          events_to_append =
-            Enum.map(events, fn event ->
-              build_event_for_event_source_id(event_source_id, event, opts, :append_many)
-            end)
+        with {:ok, events_to_append} <-
+               prepare_events(events_to_append, config, namespace, event_sequence_id, opts) do
+          request =
+            build_append_many_for_event_sources_request(
+              config,
+              namespace,
+              event_sequence_id,
+              events_to_append,
+              opts
+            )
 
-          with {:ok, events_to_append} <-
-                 prepare_events(events_to_append, config, namespace, event_sequence_id, opts) do
-            request =
-              build_append_many_for_event_sources_request(
-                config,
-                namespace,
-                event_sequence_id,
-                events_to_append,
-                opts
-              )
+          case EventSequences.Stub.append_many_for_event_sources(channel, request,
+                 timeout: append_timeout(opts)
+               ) do
+            {:ok, envelope} ->
+              with {:ok, response} <- unwrap_append_response(envelope, config) do
+                result_for_response.(response)
+              end
 
-            case EventSequences.Stub.append_many_for_event_sources(channel, request,
-                   timeout: append_timeout(opts)
-                 ) do
-              {:ok, envelope} ->
-                with {:ok, response} <- unwrap_append_response(envelope, config) do
-                  normalize_response(response)
-                end
-
-              {:error, reason} ->
-                {:error, reason}
-            end
+            {:error, reason} ->
+              {:error, reason}
           end
         end
       end
+    end)
+  end
+
+  defp with_append_many_span(event_source_id, events, opts, fun) do
+    event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
+    client = Keyword.get(opts, :client, Cratis.Chronicle.Client)
+    event_count = length(events)
+
+    attributes =
+      append_span_attributes(client, event_sequence_id, event_source_id, opts)
+      |> Map.put("cratis.event.count", event_count)
+
+    Tracing.with_telemetry_span(
+      [:cratis, :chronicle, :client, :append],
+      %{event_sequence_id: event_sequence_id, event_count: event_count},
+      "cratis.chronicle.client.event_sequence.append_many",
+      Map.put(attributes, :kind, :client),
+      fun
     )
   end
 

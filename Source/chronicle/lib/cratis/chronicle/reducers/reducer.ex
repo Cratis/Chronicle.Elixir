@@ -45,10 +45,14 @@ defmodule Cratis.Chronicle.Reducers.Reducer do
       The id keys the reducer's position, so pin it when you rename or move the module.
     * `:active` — whether Chronicle actively keeps this reducer's read model up
       to date as events are appended. Defaults to `true`. Set to `false` for a
-      **passive** reducer: its read model is only computed on demand (e.g. via
-      `Cratis.Chronicle.ReadModels.get/3`) and is not kept warm in the background —
-      useful for a reducer whose only purpose is a command-side decision
-      that's read rarely, where continuous observation would be wasted work.
+      **passive** reducer: Chronicle does not observe it, so its stored read model is
+      not kept up to date. `Cratis.Chronicle.ReadModels.get/3` does not reduce on demand
+      by key; it returns the stored instance, which stays empty for a passive reducer.
+      To get a current value, fold it client-side from the event log with
+      `Cratis.Chronicle.ReadModels.DecisionReads.get/2` (inside a unit of work) or
+      `Cratis.Chronicle.ReadModels.DecisionReads.get_detached/2`. Use it for a reducer
+      whose only purpose is a command-side decision, where continuous observation
+      would be wasted work.
     * `:generation_delivery` — `:compatibility` (default) or `:pinned`. See
       "Pinned generation delivery" below.
     * `:batch_size` — `:max_concurrency` is how many read models (event sources) of one page are
