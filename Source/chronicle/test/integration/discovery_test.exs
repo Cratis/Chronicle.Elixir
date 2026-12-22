@@ -18,13 +18,14 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
   end
 
   # Same id and generation as OrderPlacedV1, with a field added — the struct changed shape
-  # without a bumped generation.
+  # without a bumped generation. The added field is a number, because the kernel refuses an
+  # added text, list or object property that has no default.
   defmodule OrderPlacedV1Changed do
     use Cratis.Chronicle.Events.EventType, id: "disco-order-placed", generation: 1
 
     schema do
       field :total, :string, default: nil
-      field :currency, :string, default: nil
+      field :quantity, :integer, default: nil
     end
   end
 
@@ -50,42 +51,23 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
   defp connection_string, do: System.fetch_env!("CHRONICLE_INTEGRATION_CONNECTION_STRING")
 
   describe "schema_changed_without_generation" do
-    # The kernel itself refuses a generation's schema to change without a bump, independent of
-    # our own `drift_policy` — so neither :warn nor :fail ever reaches :registered here. The
-    # policies still differ in *why* registration is stuck: under :fail, our own drift check
-    # refuses before ever calling the kernel; under :warn, it logs and proceeds, and it is the
-    # kernel's own rejection that stops registration.
-    test "a changed event struct with no generation bump is reported under :warn, and blocks locally under :fail" do
+    # The kernel accepts an added property on a generation it already has. Our own drift check still
+    # reports it: under :fail it refuses before calling the kernel, under :warn it logs and registers.
+    test "a changed event struct with no generation bump blocks locally under :fail, and is reported and registered under :warn" do
       event_store = unique_store("disco-schema")
 
       {:ok, _} =
         Cratis.Chronicle.Client.start_link(
-          name: :disco_schema_warn_client,
+          name: :disco_schema_original_client,
           connection_string: connection_string(),
           event_store: event_store,
           discover: false,
           event_types: [OrderPlacedV1]
         )
 
-      :ok = Cratis.Chronicle.Client.await_registration(:disco_schema_warn_client, 60_000)
+      :ok = Cratis.Chronicle.Client.await_registration(:disco_schema_original_client, 60_000)
 
-      {:ok, _} =
-        Cratis.Chronicle.Client.start_link(
-          name: :disco_schema_warn_client2,
-          connection_string: connection_string(),
-          event_store: event_store,
-          discover: false,
-          event_types: [OrderPlacedV1Changed],
-          drift_policy: :warn,
-          registration: [initial_delay: 200, max_delay: 200]
-        )
-
-      warn_status = wait_for_attempt(:disco_schema_warn_client2)
-      assert match?({:exception, _}, warn_status.error)
-
-      findings = Cratis.Chronicle.Client.identity_drift(:disco_schema_warn_client2)
-      assert Enum.any?(findings, &(&1.reason == :schema_changed_without_generation))
-
+      # :fail goes first. Once the client under :warn has registered, the kernel has the changed shape.
       {:ok, _} =
         Cratis.Chronicle.Client.start_link(
           name: :disco_schema_fail_client,
@@ -101,6 +83,22 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
       assert match?({:artifact_identity_drift, _}, fail_status.error)
 
       findings = Cratis.Chronicle.Client.identity_drift(:disco_schema_fail_client)
+      assert Enum.any?(findings, &(&1.reason == :schema_changed_without_generation))
+
+      {:ok, _} =
+        Cratis.Chronicle.Client.start_link(
+          name: :disco_schema_warn_client,
+          connection_string: connection_string(),
+          event_store: event_store,
+          discover: false,
+          event_types: [OrderPlacedV1Changed],
+          drift_policy: :warn,
+          registration: [initial_delay: 200, max_delay: 200]
+        )
+
+      :ok = Cratis.Chronicle.Client.await_registration(:disco_schema_warn_client, 60_000)
+
+      findings = Cratis.Chronicle.Client.identity_drift(:disco_schema_warn_client)
       assert Enum.any?(findings, &(&1.reason == :schema_changed_without_generation))
     end
   end

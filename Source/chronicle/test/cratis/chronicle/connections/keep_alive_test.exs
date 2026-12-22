@@ -63,6 +63,10 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
   end
 
   describe "the status the kernel reports" do
+    # The captured log is shared with every test that runs at the same time, so look
+    # only for what a status can say, never for an empty log.
+    @status_line ~r/Chronicle (reports|is accepting)/
+
     defp run_with(statuses) do
       stream = Enum.map(statuses, &{:ok, %{Status: &1}})
 
@@ -72,7 +76,7 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
     end
 
     test "is quiet while the kernel is accepting" do
-      assert run_with([:Accepting, :Accepting]) == ""
+      refute run_with([:Accepting, :Accepting]) =~ @status_line
     end
 
     test "reads a keepalive without a status as accepting" do
@@ -81,7 +85,7 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
           KeepAlive.run(self(), [{:ok, %{}}, {:ok, :keepalive}], :channel, "c", answering(self()))
         end)
 
-      assert log == ""
+      refute log =~ @status_line
     end
 
     test "warns once when the kernel becomes busy, however many keepalives say so" do

@@ -642,11 +642,12 @@ defmodule Cratis.Chronicle.Integration.ClientParityTest do
     assert :ok = EventLog.append("big-2", registered("big-2", email: "big2@example.com"), @opts)
   end
 
-  test "retry of a partition that never failed reports it as not found" do
+  test "retry of a partition that never failed is answered by the kernel" do
     assert {:ok, outcome} =
              Cratis.Chronicle.Observers.retry_partition(Spy, "no-such-partition", @opts)
 
-    assert outcome in [:partition_not_found, :started]
+    # A kernel that runs partition recovery as a job accepts it before it looks for the partition.
+    assert outcome in [:partition_not_found, :started, :accepted]
   end
 
   test "seeding goes through the kernel and a later entry on a seeded source is applied" do
