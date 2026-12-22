@@ -106,8 +106,10 @@ per client start; registration retries reuse its result.
 
 :::note[The kernel has its own rule for schema changes]
 The kernel validates schemas in `RegisterEventTypes`, independent of `:drift_policy`. By default it accepts
-properties added to a generation it already has, and rejects a breaking change without a new generation. A server
-administrator can turn off the first part for an event store, and additions are then rejected too.
+number and boolean properties added to a generation it already has, and rejects a breaking change without
+a new generation. From Chronicle 19.268.0 it also rejects an added text, list or object property that has no default
+value. `default: nil` in the Elixir schema doesn't count as one, so add such a field in a new generation. A server
+administrator can turn off additions for an event store, and all of them are then rejected.
 
 Under `:warn`, a change the kernel accepts is logged and registered. A change it rejects makes registration fail
 for the kernel's own reason. `:fail` stops before the kernel is asked, also for an added property.

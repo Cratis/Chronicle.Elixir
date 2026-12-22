@@ -18,13 +18,14 @@ defmodule Cratis.Chronicle.Integration.DiscoveryTest do
   end
 
   # Same id and generation as OrderPlacedV1, with a field added — the struct changed shape
-  # without a bumped generation.
+  # without a bumped generation. The added field is a number, because the kernel refuses an
+  # added text, list or object property that has no default.
   defmodule OrderPlacedV1Changed do
     use Cratis.Chronicle.Events.EventType, id: "disco-order-placed", generation: 1
 
     schema do
       field :total, :string, default: nil
-      field :currency, :string, default: nil
+      field :quantity, :integer, default: nil
     end
   end
 
