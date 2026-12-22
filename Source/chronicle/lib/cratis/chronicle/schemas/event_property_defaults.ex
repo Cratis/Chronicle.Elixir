@@ -16,7 +16,7 @@ defmodule Cratis.Chronicle.Schemas.EventPropertyDefaults do
     do: collect_type(type, path <> "/additionalProperties", defaults)
 
   defp collect_type(module, path, defaults) when is_atom(module) do
-    if function_exported?(module, :__chronicle_schema__, 0) do
+    if Code.ensure_loaded?(module) and function_exported?(module, :__chronicle_schema__, 0) do
       Enum.reduce(module.__chronicle_schema__(), defaults, fn field, acc ->
         pointer = path <> "/properties/" <> escape(Serialization.wire_key(field.name, :camel))
         collect_type(field.type, pointer, put_default(field, pointer, acc))

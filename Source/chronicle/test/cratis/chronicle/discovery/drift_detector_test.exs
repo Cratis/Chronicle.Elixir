@@ -138,11 +138,19 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
       end
     end
 
-    test "finds schema_changed_without_generation when a property's type changes" do
-      assert {:ok, [drift]} = detect_event_drift(TrackedEvent, %{"name" => %{"type" => "number"}})
-      assert drift.kind == :event_type
-      assert drift.reason == :schema_changed_without_generation
-      assert drift.severity == :warning
+    for {description, stored_properties} <- [
+          {"a property's type changes", %{"name" => %{"type" => "number"}}},
+          {"a stored property is missing locally",
+           %{"name" => %{"type" => "string"}, "extra" => %{"type" => "string"}}}
+        ] do
+      test "finds schema_changed_without_generation when #{description}" do
+        assert {:ok, [drift]} =
+                 detect_event_drift(TrackedEvent, unquote(Macro.escape(stored_properties)))
+
+        assert drift.kind == :event_type
+        assert drift.reason == :schema_changed_without_generation
+        assert drift.severity == :warning
+      end
     end
 
     test "finds observer_missing_from_code for a client-owned reactor absent from the report" do
