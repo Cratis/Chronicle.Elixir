@@ -52,7 +52,7 @@ defmodule Cratis.Chronicle.MixProject do
     [
       # 19.268.1 includes the event generation property defaults contract.
       {:cratis_chronicle_contracts, ">= 19.268.1 and < 20.0.0"},
-      {:grpc, "~> 1.0.6"},
+      {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
       {:opentelemetry_api, "~> 1.4"},
