@@ -98,6 +98,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   # Large batches can take longer than gRPC's 10 s unary default; a deadline that fires after
   # the kernel has committed makes the caller retry and duplicate events.
   @default_append_timeout 60_000
+  @default_read_timeout 60_000
 
   @doc """
   Appends a single event to the event log for the given event source.
@@ -637,6 +638,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
 
   defp append_timeout(opts), do: Keyword.get(opts, :timeout, @default_append_timeout)
 
+  # A read returns every matching event in one response; gRPC's own default of 10 seconds is too short for a long log.
+  defp read_timeout(opts), do: Keyword.get(opts, :timeout, @default_read_timeout)
+
   defp commit_request(channel, request, config) do
     case EventSequences.Stub.append_many_for_event_sources(channel, request,
            timeout: @default_append_timeout
@@ -685,6 +689,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
 
     * `:decode` — when `true`, returns `Cratis.Chronicle.Events.AppendedEvent` structs whose `:event`
       is the event struct (default: `false`, the raw wire events)
+    * `:timeout` — gRPC deadline in milliseconds or `:infinity` (default: `60_000`)
 
   Returns `{:ok, [appended_event]}` or `{:error, reason}`.
   """
@@ -709,7 +714,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventTypeIds: event_type_ids
         )
 
-      case EventSequences.Stub.for_event_source_id_and_event_types(channel, request) do
+      case EventSequences.Stub.for_event_source_id_and_event_types(channel, request,
+             timeout: read_timeout(opts)
+           ) do
         {:ok, envelope} -> envelope |> WireResult.unwrap() |> maybe_decode(config, opts)
         {:error, reason} -> {:error, reason}
       end
@@ -746,6 +753,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     * `:event_types` — list of event type modules to filter by (default: all)
     * `:decode` — when `true`, returns `Cratis.Chronicle.Events.AppendedEvent` structs whose `:event`
       is the event struct (default: `false`, the raw wire events)
+    * `:timeout` — gRPC deadline in milliseconds or `:infinity` (default: `60_000`)
 
   Returns `{:ok, [appended_event]}` or `{:error, reason}`.
   """
@@ -767,7 +775,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventTypeIds: event_type_ids
         )
 
-      case EventSequences.Stub.from_sequence_number(channel, request) do
+      case EventSequences.Stub.from_sequence_number(channel, request, timeout: read_timeout(opts)) do
         {:ok, envelope} -> envelope |> WireResult.unwrap() |> maybe_decode(config, opts)
         {:error, reason} -> {:error, reason}
       end
