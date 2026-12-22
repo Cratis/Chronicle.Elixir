@@ -66,7 +66,8 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     assert :ok = EventTypes.register(channel, store, [OrderPlacedWithDetails])
 
     assert {:ok, [event]} = EventLog.get_for_event_source("order-1", client: @client)
-    assert %{"orderId" => "one", "currency" => "NOK"} = Jason.decode!(event."Content")
+    assert %{"orderId" => "one", "currency" => "NOK"} = content = Jason.decode!(event."Content")
+    assert content["note"] == nil
 
     assert :ok = EventTypes.register(channel, store, [OrderPlaced])
   end

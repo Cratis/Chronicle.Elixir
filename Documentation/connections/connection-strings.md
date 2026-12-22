@@ -86,7 +86,7 @@ PKCS#12 loading requires the `openssl` executable. If OpenSSL 3 rejects an older
 
 A configured client certificate must use the Mint gRPC adapter, and `disableTls=true` cannot be combined with a client certificate. Conflicting custom TLS identity options and Mint module-level `transport_opts` are rejected at startup because grpc 1.0.5 still merges module options after the credential and would otherwise replace the client identity. The client always sends `enable_push: false` to Mint; application-level `config :grpc, GRPC.Client.Adapters.Mint, client_settings: [...]` must also include `enable_push: false`, or connection startup fails. OTP 28 supports Ed25519 client identities with TLS 1.3 only; for TLS 1.2, use an RSA or ECDSA identity.
 
-The client requires grpc 1.x, Mint 1.11 or later, contracts 19.125 or later, and Elixir 1.18 or later. It explicitly selects the Mint adapter; grpc 1.x makes Gun optional and no longer requires you to supervise `GRPC.Client.Supervisor`. If your application calls `GRPC.Stub.connect/2` independently, select `adapter: GRPC.Client.Adapters.Mint` there too (or add Gun as a direct dependency).
+The client requires grpc 1.x, Mint 1.11 or later, contracts 19.268.1 or later, and Elixir 1.18 or later. It explicitly selects the Mint adapter; grpc 1.x makes Gun optional and no longer requires you to supervise `GRPC.Client.Supervisor`. If your application calls `GRPC.Stub.connect/2` independently, select `adapter: GRPC.Client.Adapters.Mint` there too (or add Gun as a direct dependency).
 
 ## Several hosts and DNS SRV
 

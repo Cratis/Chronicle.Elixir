@@ -32,9 +32,17 @@ defmodule Cratis.Chronicle.Schemas.EventPropertyDefaults do
   # reject adding a protected property with a default rather than silently dropping it.
   defp put_default(%{declared_default?: true, default: value}, pointer, defaults)
        when not is_nil(value),
-       do: Map.put(defaults, pointer, Serialization.to_json(value))
+       do: put_encoded(value, pointer, defaults)
 
   defp put_default(_field, _pointer, defaults), do: defaults
+
+  # A default that is always overridden never needed a JSON form, so it must not stop
+  # registration. Without a proposal the kernel refuses the field only if it is newly added.
+  defp put_encoded(value, pointer, defaults) do
+    Map.put(defaults, pointer, Serialization.to_json(value))
+  rescue
+    _error in [Protocol.UndefinedError, Jason.EncodeError] -> defaults
+  end
 
   defp escape(token), do: token |> String.replace("~", "~0") |> String.replace("/", "~1")
 end

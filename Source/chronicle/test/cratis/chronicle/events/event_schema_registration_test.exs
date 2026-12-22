@@ -55,6 +55,16 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
     end
   end
 
+  defmodule Unencodable do
+    use Cratis.Chronicle.Events.EventType, id: "unencodable-default"
+
+    schema do
+      field :range, :string, default: {1, 2}
+      field :text, :string, default: <<255>>
+      field :currency, :string, default: "NOK"
+    end
+  end
+
   test "registers nullable property declarations and explicit wire defaults for every generation" do
     registration = EventTypes.build_registration([Order, OrderV1], "store", Migrators.new([]))
     assert [v1, v2] = registration."Generations"
@@ -103,6 +113,12 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
            }
 
     assert v2."PropertiesRequiringDefaults" == []
+  end
+
+  test "does not let a default without a JSON form stop registration" do
+    registration = EventTypes.build_registration([Unencodable], "store", Migrators.new([]))
+    assert [generation] = registration."Generations"
+    assert generation."PropertyDefaults" == %{"/properties/currency" => ~s("NOK")}
   end
 
   test "preserves protected fields and sends proposals for kernel validation" do
