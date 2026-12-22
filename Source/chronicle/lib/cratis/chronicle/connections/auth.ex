@@ -162,9 +162,11 @@ defmodule Cratis.Chronicle.Connections.Auth do
       case status do
         200 ->
           case Jason.decode(resp_body) do
-            {:ok, %{"access_token" => token} = resp} -> {:ok, {token, expires_in(resp)}}
-            {:ok, _resp} -> {:error, :missing_access_token}
-            {:error, _reason} -> {:error, :invalid_json}
+            {:ok, %{"access_token" => token} = resp} when is_binary(token) and token != "" ->
+              {:ok, {token, expires_in(resp)}}
+
+            _ ->
+              {:error, {:invalid_token_response, 200}}
           end
 
         other ->
