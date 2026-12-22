@@ -114,10 +114,11 @@ Reactors register as replayable, and projections and reducers are rewindable. Wh
 
 ## Calls during an outage
 
-Appends and queries are not queued or retried while the client is disconnected. Treat them like any other remote call:
+Calls are not queued while the client is disconnected. Treat them like any other remote call:
 
 - Expect `{:error, :not_connected}` while the client has no channel, and decide whether to retry, fail the request, or wait with `Lifecycle.wait_until/3`.
 - A call that races a dying channel returns `{:error, %GRPC.RPCError{status: 14}}` (unavailable). A reply the gRPC transport can't read, such as the kernel rejecting an unauthenticated call, returns `{:error, %GRPC.RPCError{status: 13}}`. Version 3.5.0 raised or exited in the caller in both cases.
+- If Chronicle returns `Unavailable` during a unary read by key without a session, a read of all instances, or a paged query, the client tries that RPC up to five times within its original 10-second deadline. The Elixir gRPC library does not pass error trailers to the client, so it waits with jittered backoff rather than using `retry-after`. An unreachable server can also return `Unavailable`, so a read that has a channel but cannot reach the server can wait up to about 10 seconds before failing. The client stops retrying if its channel closes. Reads with a session ID (which can open a server-side projection for a model computed on read), appends and streams are not retried on `Unavailable`.
 - A successful `:ok` means Chronicle stored the event. An error from a call that timed out doesn't prove the write failed; see [Event sequences](../event-sequences.md#appending-and-waiting-for-observer-completion).
 
 ## Expired and rotated tokens
