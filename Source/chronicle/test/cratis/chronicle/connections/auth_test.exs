@@ -98,6 +98,42 @@ defmodule Cratis.Chronicle.Connections.AuthTest do
     assert_closed(result_agent, System.monotonic_time(:millisecond) + 6_000)
   end
 
+  test "a failed token request reports the status and standard error code but never the body" do
+    for {status, body, expected} <- [
+          {401, ~s({"error":"invalid_client","error_description":"echoed-value"}),
+           {:http_error, 401, "invalid_client"}},
+          {400, ~s({"error":"echoed-value"}), {:http_error, 400, :no_standard_error_code}},
+          {502, "posted echoed-value", {:http_error, 502, :no_standard_error_code}},
+          {200, ~s({"other":"echoed-value"}), :missing_access_token},
+          {200, ~s({"other":"echoed-value"), :invalid_json}
+        ] do
+      assert {:error, expected} == fetch_from_server(status, body)
+    end
+  end
+
+  defp fetch_from_server(status, body) do
+    {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true])
+    {:ok, {_, port}} = :inet.sockname(listener)
+
+    server =
+      Task.async(fn ->
+        {:ok, socket} = :gen_tcp.accept(listener, 5_000)
+        {:ok, _request} = :gen_tcp.recv(socket, 0, 5_000)
+
+        :gen_tcp.send(
+          socket,
+          "HTTP/1.1 #{status} Status\r\ncontent-length: #{byte_size(body)}\r\n\r\n#{body}"
+        )
+
+        await_closed(socket)
+        :gen_tcp.close(listener)
+      end)
+
+    result = Auth.fetch_token_with_expiry("127.0.0.1", port, "id", "echoed-value", true, true)
+    Task.await(server)
+    result
+  end
+
   defp assert_closed(agent, deadline) do
     case Agent.get(agent, & &1) do
       :closed ->

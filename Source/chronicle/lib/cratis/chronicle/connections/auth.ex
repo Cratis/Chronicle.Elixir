@@ -6,6 +6,19 @@ defmodule Cratis.Chronicle.Connections.Auth do
 
   # Fetches OAuth2 Bearer tokens using the client credentials grant via HTTP/2.
 
+  @standard_error_codes ~w(
+    invalid_request
+    invalid_client
+    invalid_grant
+    unauthorized_client
+    unsupported_grant_type
+    invalid_scope
+    access_denied
+    unsupported_response_type
+    server_error
+    temporarily_unavailable
+  )
+
   @doc """
   Fetches an OAuth2 access token using the client credentials grant.
 
@@ -150,12 +163,12 @@ defmodule Cratis.Chronicle.Connections.Auth do
         200 ->
           case Jason.decode(resp_body) do
             {:ok, %{"access_token" => token} = resp} -> {:ok, {token, expires_in(resp)}}
-            {:ok, resp} -> {:error, {:missing_access_token, resp}}
-            {:error, reason} -> {:error, {:json_decode, reason}}
+            {:ok, _resp} -> {:error, :missing_access_token}
+            {:error, _reason} -> {:error, :invalid_json}
           end
 
         other ->
-          {:error, {:http_error, other, resp_body}}
+          {:error, {:http_error, other, standard_error_code(resp_body)}}
       end
     else
       {:error, conn, reason} ->
@@ -168,6 +181,21 @@ defmodule Cratis.Chronicle.Connections.Auth do
   rescue
     e -> {:error, {:exception, e}}
   end
+
+  # An endpoint, proxy or gateway can echo request values in the response body, and these
+  # errors are logged. Only the status and a standard OAuth error code leave this module.
+  defp standard_error_code(body) do
+    case Jason.decode(body) do
+      {:ok, %{"error" => code}} when code in @standard_error_codes -> code
+      _ -> :no_standard_error_code
+    end
+  end
+
+  # Mint attaches the bytes it could not parse to some of its errors.
+  defp without_response_data(%Mint.HTTPError{reason: reason}) when is_tuple(reason),
+    do: elem(reason, 0)
+
+  defp without_response_data(reason), do: reason
 
   # `expires_in` is RECOMMENDED but not required by OAuth2, and some servers
   # send it as a string.
@@ -251,7 +279,7 @@ defmodule Cratis.Chronicle.Connections.Auth do
 
       {:error, conn, reason, _} ->
         close_connection(conn)
-        {:error, {:stream_error, reason}}
+        {:error, {:stream_error, without_response_data(reason)}}
 
       :unknown ->
         receive_response(conn, status, body)
