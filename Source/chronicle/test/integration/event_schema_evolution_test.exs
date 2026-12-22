@@ -35,6 +35,7 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
 
     schema do
       field :delivery_note, :string, default: nil
+      field :parcel_count, :integer, default: nil
     end
   end
 
@@ -78,7 +79,9 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
   } do
     registration = EventTypes.build_registration([ShipmentScheduled], store, Migrators.new([]))
     [generation] = registration."Generations"
-    legacy_schema = ~s({"type":"object","properties":{"deliveryNote":{"type":"string"}}})
+
+    legacy_schema =
+      ~s({"type":"object","properties":{"deliveryNote":{"type":"string"},"parcelCount":{"type":"number"}}})
 
     legacy_registration = %{
       registration
@@ -92,6 +95,11 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     assert {:ok, response} = Contracts.EventTypes.Stub.register_event_types(channel, request)
     assert {:ok, _} = WireResult.unwrap(response)
     assert :ok = EventTypes.register(channel, store, [ShipmentScheduled])
+
+    assert :ok = EventLog.append("shipment-1", %ShipmentScheduled{}, client: @client)
+    assert {:ok, [event]} = EventLog.get_for_event_source("shipment-1", client: @client)
+    assert Jason.decode!(event."Content")["parcelCount"] == nil
+
     assert {:ok, response} = Contracts.EventTypes.Stub.register_event_types(channel, request)
     assert {:ok, _} = WireResult.unwrap(response)
   end

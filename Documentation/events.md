@@ -77,6 +77,17 @@ generation instead. An added PII or encrypted field cannot have a non-nil defaul
 
 See [Discovery](./discovery.md) for how the drift policy handles added fields.
 
+### Null values are stored as null
+
+Earlier versions of the client did not record that a field with a `nil` default is nullable. The
+kernel then stored a `nil` number as `0` and a `nil` boolean as `false`. Now the value stays null.
+Events that are already stored keep the value they have, so a read model can contain both.
+
+This also changes unique constraints that include such a field. A null value no longer takes part in
+the claimed value, where it used to count as `0` or `false`. A value claimed before the upgrade
+therefore does not block the same value with a null after it. Check these constraints before you
+upgrade.
+
 ## Validation errors
 
 A few event type and migration mistakes are checked before the client connects. The client logs
