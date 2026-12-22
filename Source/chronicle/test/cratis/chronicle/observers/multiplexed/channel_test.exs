@@ -36,6 +36,14 @@ defmodule Cratis.Chronicle.Observers.Multiplexed.ChannelTest do
     %{channel: pid, calls: calls}
   end
 
+  # The next `count` messages in the order they were written, over however many writes they took.
+  defp written_messages(count) when count <= 0, do: []
+
+  defp written_messages(count) do
+    assert_receive {:wrote, _, %{Messages: messages}}, 500
+    messages ++ written_messages(count - length(messages))
+  end
+
   # The replies the kernel feeds the process that reads them, until it ends or fails the call.
   defp replies do
     Stream.unfold(:running, fn
@@ -205,16 +213,14 @@ defmodule Cratis.Chronicle.Observers.Multiplexed.ChannelTest do
     end
 
     test "keeps the order of one stream's messages" do
-      %{channel: channel} = start_channel(flush_interval: 50)
+      %{channel: channel} = start_channel()
       stream = open!(channel)
 
       for delivery_id <- 1..3,
           do: ObserverStream.send_request(stream, reactor_result(delivery_id))
 
-      assert_receive {:wrote, _, %{Messages: messages}}, 500
-
       assert [nil, 1, 2, 3] =
-               Enum.map(messages, fn message ->
+               Enum.map(written_messages(4), fn message ->
                  case message."Reactor"."Content" do
                    %{Value1: %{DeliveryId: id}} -> id
                    _ -> nil
