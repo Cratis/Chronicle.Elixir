@@ -47,6 +47,12 @@ defmodule Cratis.Chronicle.Schema do
 
   A field cannot be both `pii` and `encrypted`.
 
+  For event types, a `nil` default makes the field nullable. Nullable fields need Chronicle
+  19.226.1 or later. From 19.268.0, Chronicle records an explicit non-nil default for an added
+  field and fills it into older events. Use a constant, not a computed value such as the current
+  time. Chronicle refuses a later change to the recorded default; use a new generation instead.
+  An added PII or encrypted field cannot have a non-nil default.
+
   In a read model (or a child type of one) a field also takes **projection options** that say where
   its value comes from: `set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `count:`,
   `clear_with:`, `from_every:`, `join:`, `children_from:`, `removed_with:` and the others of
@@ -321,6 +327,7 @@ defmodule Cratis.Chronicle.Schema do
       name: name,
       type: type,
       default: Keyword.get_lazy(opts, :default, fn -> default(type, mappings) end),
+      declared_default?: Keyword.has_key?(opts, :default),
       pii: pii,
       encrypted: encrypted,
       mappings: mappings

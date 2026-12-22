@@ -11,7 +11,8 @@ defmodule Cratis.Chronicle.Discovery.EventSchemaShape do
   so renaming a property is a shape change but reordering keys, widening `integer` to
   `number`, or `["string", "null"]` versus `"string"` is not. Used by
   `Cratis.Chronicle.Discovery.DriftDetector` to notice a generation whose struct changed without a
-  bumped `:generation`.
+  bumped `:generation`. The `?` format marker and kernel-recorded defaults and
+  `x-addedInPlace` annotations do not affect this shape.
   """
 
   @max_depth 64

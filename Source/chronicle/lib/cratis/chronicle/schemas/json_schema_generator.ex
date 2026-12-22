@@ -65,6 +65,8 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
       whose content is serialized as camelCase); `:identity` keeps the field
       name as-is (used for read models, whose stored properties are snake_case).
       Defaults to `:identity`.
+    * `:nullable_formats` — add Chronicle's `?` format marker to fields with a `nil`
+      default, without changing their type. Used for event registration; defaults to `false`.
 
   PII fields are discovered through the module's `__chronicle_pii__/0` accessor
   when present, and recursively through the `__chronicle_pii__/0` of any field's
@@ -73,31 +75,21 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
   """
   @spec generate(module(), keyword()) :: String.t()
   def generate(module, opts \\ []) do
-    key_transform = Keyword.get(opts, :key_transform, :identity)
-    properties = struct_properties(module, key_transform)
+    options = %{
+      key_transform: Keyword.get(opts, :key_transform, :identity),
+      nullable_formats: Keyword.get(opts, :nullable_formats, false)
+    }
+
+    properties = struct_properties(module, options)
 
     check_no_conflicting_metadata!(properties)
 
     Jason.encode!(%{"type" => "object", "properties" => properties})
   end
 
-  defp struct_properties(module, key_transform) do
+  defp struct_properties(module, options) do
     if function_exported?(module, :__struct__, 0) do
-      pii = pii_for(module)
-      encrypted = encrypted_for(module)
-      types = Cratis.Chronicle.Serialization.field_types(module)
-
-      module.__struct__()
-      |> Map.from_struct()
-      |> Enum.map(fn {key, default_value} ->
-        schema =
-          typed_schema(Map.get(types, key), default_value, key_transform)
-          |> maybe_add_compliance(Map.get(pii, key))
-          |> maybe_add_security(Map.get(encrypted, key))
-
-        {transform_key(key, key_transform), schema}
-      end)
-      |> Map.new()
+      struct_properties(module, options, module.__struct__())
     else
       %{}
     end
@@ -156,9 +148,9 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
 
   # Use "number" without a format so the kernel converts JSON numbers via the
   # double path, which is the only one that works for JsonElement-backed numbers.
-  defp property_schema(value, _key_transform) when is_integer(value), do: %{"type" => "number"}
-  defp property_schema(value, _key_transform) when is_float(value), do: %{"type" => "number"}
-  defp property_schema(value, _key_transform) when is_boolean(value), do: %{"type" => "boolean"}
+  defp property_schema(value, _options) when is_integer(value), do: %{"type" => "number"}
+  defp property_schema(value, _options) when is_float(value), do: %{"type" => "number"}
+  defp property_schema(value, _options) when is_boolean(value), do: %{"type" => "boolean"}
 
   # A struct field is either a Cratis.Chronicle.Concept (described by the schema of
   # its wrapped value, not the wrapper struct — the same rule its
@@ -170,11 +162,11 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
   # descending into its internal representation would produce a nonsensical
   # schema. `function_exported?/3` cannot appear in a guard, so the dispatch
   # happens in the function body instead of via multiple clauses.
-  defp property_schema(%module{} = value, key_transform) do
+  defp property_schema(%module{} = value, options) do
     cond do
       function_exported?(module, :__chronicle_concept__, 1) ->
         value.value
-        |> property_schema(key_transform)
+        |> property_schema(options)
         |> maybe_add_compliance(module |> pii_for() |> Map.get(:value))
         |> maybe_add_security(module |> encrypted_for() |> Map.get(:value))
 
@@ -182,7 +174,7 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
         %{"type" => "string"}
 
       true ->
-        %{"type" => "object", "properties" => struct_properties(module, key_transform, value)}
+        %{"type" => "object", "properties" => struct_properties(module, options, value)}
     end
   end
 
@@ -191,58 +183,58 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
   # so a list field whose elements should carry compliance metadata (e.g. a
   # list of PII concepts) needs at least one representative element as its
   # default value. An empty default carries no type information to infer from.
-  defp property_schema([first | _rest], key_transform) do
-    %{"type" => "array", "items" => property_schema(first, key_transform)}
+  defp property_schema([first | _rest], options) do
+    %{"type" => "array", "items" => property_schema(first, options)}
   end
 
-  defp property_schema([], _key_transform),
+  defp property_schema([], _options),
     do: %{"type" => "array", "items" => %{"type" => "string"}}
 
   # A plain map holds free-form key/value data: an object whose keys are data and are
   # never transformed. When the default carries entries the value type is inferred from
   # the first one; an empty default stays permissive.
-  defp property_schema(value, key_transform) when is_map(value) and not is_struct(value) do
+  defp property_schema(value, options) when is_map(value) and not is_struct(value) do
     case Enum.at(value, 0) do
       {_key, first} ->
-        %{"type" => "object", "additionalProperties" => property_schema(first, key_transform)}
+        %{"type" => "object", "additionalProperties" => property_schema(first, options)}
 
       nil ->
         %{"type" => "object"}
     end
   end
 
-  defp property_schema(_value, _key_transform), do: %{"type" => "string"}
+  defp property_schema(_value, _options), do: %{"type" => "string"}
 
   # The declared type of a schema field (see Cratis.Chronicle.Schema). A struct without a schema
   # declares no types, and its fields are described from their defaults.
-  defp typed_schema(nil, default, key_transform), do: property_schema(default, key_transform)
+  defp typed_schema(nil, default, options), do: property_schema(default, options)
 
-  defp typed_schema(type, _default, _key_transform) when type in [:string, :uuid],
+  defp typed_schema(type, _default, _options) when type in [:string, :uuid],
     do: %{"type" => "string"}
 
-  defp typed_schema(type, _default, _key_transform) when type in [:integer, :float],
+  defp typed_schema(type, _default, _options) when type in [:integer, :float],
     do: %{"type" => "number"}
 
-  defp typed_schema(:boolean, _default, _key_transform), do: %{"type" => "boolean"}
+  defp typed_schema(:boolean, _default, _options), do: %{"type" => "boolean"}
 
-  defp typed_schema(type, _default, _key_transform)
+  defp typed_schema(type, _default, _options)
        when type in [:datetime, :naive_datetime, :date, :time],
        do: %{"type" => "string"}
 
-  defp typed_schema(:map, _default, _key_transform), do: %{"type" => "object"}
+  defp typed_schema(:map, _default, _options), do: %{"type" => "object"}
 
-  defp typed_schema({:enum, _values}, _default, _key_transform), do: %{"type" => "string"}
+  defp typed_schema({:enum, _values}, _default, _options), do: %{"type" => "string"}
 
-  defp typed_schema({:map, type}, _default, key_transform),
-    do: %{"type" => "object", "additionalProperties" => typed_schema(type, nil, key_transform)}
+  defp typed_schema({:map, type}, _default, options),
+    do: %{"type" => "object", "additionalProperties" => typed_schema(type, nil, options)}
 
-  defp typed_schema({:list, type}, _default, key_transform),
-    do: %{"type" => "array", "items" => typed_schema(type, nil, key_transform)}
+  defp typed_schema({:list, type}, _default, options),
+    do: %{"type" => "array", "items" => typed_schema(type, nil, options)}
 
-  defp typed_schema(module, _default, key_transform) when is_atom(module),
-    do: property_schema(module.__struct__(), key_transform)
+  defp typed_schema(module, _default, options) when is_atom(module),
+    do: property_schema(module.__struct__(), options)
 
-  defp struct_properties(module, key_transform, value) do
+  defp struct_properties(module, options, value) do
     pii = pii_for(module)
     encrypted = encrypted_for(module)
     types = Cratis.Chronicle.Serialization.field_types(module)
@@ -251,14 +243,20 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
     |> Map.from_struct()
     |> Enum.map(fn {key, default_value} ->
       schema =
-        typed_schema(Map.get(types, key), default_value, key_transform)
+        typed_schema(Map.get(types, key), default_value, options)
+        |> maybe_mark_nullable(default_value, options)
         |> maybe_add_compliance(Map.get(pii, key))
         |> maybe_add_security(Map.get(encrypted, key))
 
-      {transform_key(key, key_transform), schema}
+      {transform_key(key, options.key_transform), schema}
     end)
     |> Map.new()
   end
+
+  defp maybe_mark_nullable(schema, nil, %{nullable_formats: true}),
+    do: Map.update(schema, "format", "?", &(&1 <> "?"))
+
+  defp maybe_mark_nullable(schema, _default, _options), do: schema
 
   defp maybe_add_compliance(schema, nil), do: schema
 

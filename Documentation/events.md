@@ -67,6 +67,16 @@ cannot be combined with `:id` - a module is either the current event type or a p
 of one, not both. See [Migrations](./migrations.md) for bridging generations with a
 `Cratis.Chronicle.Events.Migration`.
 
+### Add fields to an existing generation
+
+A `nil` default makes an event field nullable. Nullable fields need Chronicle 19.226.1 or later.
+From 19.268.0, an added text, list, or object field must be nullable or have an explicit default.
+The kernel records the default and fills it into older events. Use a constant, not a computed value
+such as the current time. The kernel refuses a later change to the recorded default; use a new
+generation instead. An added PII or encrypted field cannot have a non-nil default.
+
+See [Discovery](./discovery.md) for how the drift policy handles added fields.
+
 ## Validation errors
 
 A few event type and migration mistakes are checked before the client connects. The client logs

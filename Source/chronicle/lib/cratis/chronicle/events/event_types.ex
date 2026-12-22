@@ -22,7 +22,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
   """
 
   alias Cratis.Chronicle.Events.Migrators
-  alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
+  alias Cratis.Chronicle.Schemas.{EventPropertyDefaults, JsonSchemaGenerator}
 
   alias Cratis.Chronicle.WireResult
 
@@ -146,7 +146,8 @@ defmodule Cratis.Chronicle.Events.EventTypes do
       |> Enum.map(fn module ->
         struct(EventTypeGenerationDefinition,
           Generation: module.__chronicle_event_type__(:generation),
-          Schema: generate_schema(module)
+          Schema: generate_schema(module),
+          PropertyDefaults: EventPropertyDefaults.collect(module)
         )
       end)
       |> append_unknown_generations(Migrators.generations_for(migrators, event_type_id))
@@ -208,7 +209,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
   # Event content is serialized as camelCase, so the schema uses camelCase keys.
   # PII-adorned fields carry compliance metadata into the schema.
   defp generate_schema(module) do
-    schema = JsonSchemaGenerator.generate(module, key_transform: :camel)
+    schema = JsonSchemaGenerator.generate(module, key_transform: :camel, nullable_formats: true)
 
     case module.__chronicle_event_type__(:compensation_for) do
       nil ->

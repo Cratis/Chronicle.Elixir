@@ -154,7 +154,10 @@ defmodule Cratis.Chronicle.Discovery.DriftDetector do
          stored_shape when not is_nil(stored_shape) <- EventSchemaShape.of(stored."Schema"),
          local_shape when not is_nil(local_shape) <-
            EventSchemaShape.of(
-             JsonSchemaGenerator.generate(artifact.module, key_transform: :camel)
+             JsonSchemaGenerator.generate(artifact.module,
+               key_transform: :camel,
+               nullable_formats: true
+             )
            ),
          true <- stored_shape != local_shape do
       [
