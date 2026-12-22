@@ -52,7 +52,7 @@ defmodule Cratis.Chronicle.MixProject do
     [
       # 19.239 brings the Branches service and the rehearsal and branch on the event context.
       {:cratis_chronicle_contracts, "~> 19.245"},
-      {:grpc, "~> 1.0.6"},
+      {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
       {:opentelemetry_api, "~> 1.4"},
