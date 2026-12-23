@@ -122,7 +122,7 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
 
   describe "detect/3" do
     for {description, module, stored_properties} <- [
-          {"the stored schema lacks the local nullable marker", TrackedEvent,
+          {"neither schema has a nullable marker", TrackedEvent,
            %{"name" => %{"type" => "string"}}},
           {"only the stored schema has the nullable marker", NoteAdded,
            %{"itemId" => %{"type" => "string"}, "text" => %{"type" => "string", "format" => "?"}}},

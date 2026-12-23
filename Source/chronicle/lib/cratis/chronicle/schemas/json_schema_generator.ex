@@ -65,8 +65,9 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
       whose content is serialized as camelCase); `:identity` keeps the field
       name as-is (used for read models, whose stored properties are snake_case).
       Defaults to `:identity`.
-    * `:nullable_formats` — add Chronicle's `?` format marker to fields with a `nil`
-      default, without changing their type. Used for event registration; defaults to `false`.
+    * `:nullable_formats` — add Chronicle's bare `?` marker to unformatted text, list and
+      object fields with a `nil` default, excluding UUIDs and enums. Used for event
+      registration on supported kernels; defaults to `false`.
 
   PII fields are discovered through the module's `__chronicle_pii__/0` accessor
   when present, and recursively through the `__chronicle_pii__/0` of any field's
@@ -242,9 +243,11 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
     value
     |> Map.from_struct()
     |> Enum.map(fn {key, default_value} ->
+      type = Map.get(types, key)
+
       schema =
-        typed_schema(Map.get(types, key), default_value, options)
-        |> maybe_mark_nullable(default_value, options)
+        typed_schema(type, default_value, options)
+        |> maybe_mark_nullable(type, default_value, options)
         |> maybe_add_compliance(Map.get(pii, key))
         |> maybe_add_security(Map.get(encrypted, key))
 
@@ -253,10 +256,23 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGenerator do
     |> Map.new()
   end
 
-  defp maybe_mark_nullable(schema, nil, %{nullable_formats: true}),
-    do: Map.update(schema, "format", "?", &(&1 <> "?"))
+  defp maybe_mark_nullable(%{"type" => kind} = schema, type, nil, %{nullable_formats: true})
+       when kind in ["string", "array", "object"] do
+    if nullable_format_allowed?(type), do: Map.put_new(schema, "format", "?"), else: schema
+  end
 
-  defp maybe_mark_nullable(schema, _default, _options), do: schema
+  defp maybe_mark_nullable(schema, _type, _default, _options), do: schema
+
+  defp nullable_format_allowed?(:uuid), do: false
+  defp nullable_format_allowed?({:enum, _}), do: false
+
+  defp nullable_format_allowed?(module) when is_atom(module) do
+    if function_exported?(module, :__chronicle_concept__, 1),
+      do: module.__chronicle_concept__(:type) != :uuid,
+      else: true
+  end
+
+  defp nullable_format_allowed?(_type), do: true
 
   defp maybe_add_compliance(schema, nil), do: schema
 

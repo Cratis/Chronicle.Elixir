@@ -21,6 +21,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
         )
   """
 
+  alias Cratis.Chronicle.Contracts.Host.Server.Stub, as: Server
   alias Cratis.Chronicle.Events.Migrators
   alias Cratis.Chronicle.Schemas.{EventPropertyDefaults, JsonSchemaGenerator}
 
@@ -36,6 +37,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
   }
 
   @unknown_generation_schema "{}"
+  @nullable_marker_since Version.parse!("19.226.1")
 
   @doc """
   Registers event type modules and their migrations with Chronicle.
@@ -55,13 +57,18 @@ defmodule Cratis.Chronicle.Events.EventTypes do
       when is_list(event_type_modules) and is_list(migration_modules) do
     migrators = Migrators.new(migration_modules)
 
+    groups =
+      event_type_modules |> Enum.uniq() |> Enum.group_by(& &1.__chronicle_event_type__(:id))
+
+    registrations = build_registrations(groups, event_store, migrators, true)
+
     registrations =
-      event_type_modules
-      |> Enum.uniq()
-      |> Enum.group_by(& &1.__chronicle_event_type__(:id))
-      |> Enum.map(fn {_event_type_id, modules} ->
-        build_registration(modules, event_store, migrators)
-      end)
+      if Enum.any?(registrations, &has_nullable_marker?/1) and
+           not supports_nullable_marker?(channel) do
+        build_registrations(groups, event_store, migrators, false)
+      else
+        registrations
+      end
 
     request =
       struct(RegisterEventTypesRequest,
@@ -76,6 +83,32 @@ defmodule Cratis.Chronicle.Events.EventTypes do
 
       {:error, reason} ->
         {:error, reason}
+    end
+  rescue
+    error in EventPropertyDefaults.InvalidDefault -> {:error, error}
+  end
+
+  defp build_registrations(groups, event_store, migrators, nullable_formats?) do
+    Enum.map(groups, fn {_event_type_id, modules} ->
+      build_registration(modules, event_store, migrators, nullable_formats?)
+    end)
+  end
+
+  defp has_nullable_marker?(registration) do
+    Enum.any?(registration."Generations", fn gen ->
+      String.contains?(gen."Schema", ~s("format":"?"))
+    end)
+  end
+
+  # Query the registration channel, not an append channel or a cached server version.
+  # A missing RPC, failed probe or unknown version leaves registration on the legacy schema.
+  defp supports_nullable_marker?(channel) do
+    with {:ok, %{Version: text}} <-
+           Server.get_version_info(channel, %Google.Protobuf.Empty{}, timeout: 5_000),
+         {:ok, %Version{pre: []} = version} <- Version.parse(text) do
+      Version.compare(version, @nullable_marker_since) != :lt
+    else
+      _ -> false
     end
   end
 
@@ -135,7 +168,10 @@ defmodule Cratis.Chronicle.Events.EventTypes do
   end
 
   @doc false
-  def build_registration(modules, event_store, migrators) do
+  def build_registration(modules, event_store, migrators),
+    do: build_registration(modules, event_store, migrators, true)
+
+  defp build_registration(modules, event_store, migrators, nullable_formats?) do
     sorted_modules = Enum.sort_by(modules, & &1.__chronicle_event_type__(:generation))
     latest_module = List.last(sorted_modules)
     event_type_id = latest_module.__chronicle_event_type__(:id)
@@ -146,8 +182,8 @@ defmodule Cratis.Chronicle.Events.EventTypes do
       |> Enum.map(fn module ->
         struct(EventTypeGenerationDefinition,
           Generation: module.__chronicle_event_type__(:generation),
-          Schema: generate_schema(module),
-          PropertyDefaults: EventPropertyDefaults.collect(module)
+          PropertyDefaults: EventPropertyDefaults.collect(module),
+          Schema: generate_schema(module, nullable_formats?)
         )
       end)
       |> append_unknown_generations(Migrators.generations_for(migrators, event_type_id))
@@ -174,7 +210,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
           Tombstone: latest_module.__chronicle_event_type__(:tombstone)
         ),
       Visibility: visibility(modules),
-      Schema: generate_schema(latest_module),
+      Schema: generate_schema(latest_module, nullable_formats?),
       Generations: generation_definitions,
       Migrations: migration_definitions,
       EventStore: event_store
@@ -208,8 +244,12 @@ defmodule Cratis.Chronicle.Events.EventTypes do
 
   # Event content is serialized as camelCase, so the schema uses camelCase keys.
   # PII-adorned fields carry compliance metadata into the schema.
-  defp generate_schema(module) do
-    schema = JsonSchemaGenerator.generate(module, key_transform: :camel, nullable_formats: true)
+  defp generate_schema(module, nullable_formats?) do
+    schema =
+      JsonSchemaGenerator.generate(module,
+        key_transform: :camel,
+        nullable_formats: nullable_formats?
+      )
 
     case module.__chronicle_event_type__(:compensation_for) do
       nil ->
