@@ -83,14 +83,6 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     )
   end
 
-  # Unset is reflection, which is what a definition without a schema has always meant to the kernel.
-  defp schema_to_proto(%__MODULE__{type: :grpc, grpc_descriptor_set: descriptor_set})
-       when is_binary(descriptor_set) and byte_size(descriptor_set) > 0 do
-    struct(GrpcSchema, Source: :Descriptor, FileDescriptorSet: descriptor_set)
-  end
-
-  defp schema_to_proto(%__MODULE__{}), do: nil
-
   defp endpoint_to_proto(%__MODULE__{type: type} = definition) do
     struct(ExternalServiceEndpoint,
       Type: database_type_to_proto(type),
@@ -105,6 +97,14 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
         )
     )
   end
+
+  # Unset is reflection, which is what a definition without a schema has always meant to the kernel.
+  defp schema_to_proto(%__MODULE__{type: :grpc, grpc_descriptor_set: descriptor_set})
+       when is_binary(descriptor_set) and byte_size(descriptor_set) > 0 do
+    struct(GrpcSchema, Source: :Descriptor, FileDescriptorSet: descriptor_set)
+  end
+
+  defp schema_to_proto(%__MODULE__{}), do: nil
 
   defp database_type_to_proto(:ms_sql), do: :MsSql
   defp database_type_to_proto(:postgre_sql), do: :PostgreSql
