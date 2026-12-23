@@ -50,8 +50,9 @@ defmodule Cratis.Chronicle.MixProject do
 
   defp deps do
     [
-      # 19.239 brings the Branches service and the rehearsal and branch on the event context.
-      {:cratis_chronicle_contracts, "~> 19.245"},
+      # 19.239 brings the Branches service and the rehearsal and branch on the event context. 19.271 brings
+      # the gRPC schema of an external service (a descriptor set the kernel honors instead of reflection).
+      {:cratis_chronicle_contracts, "~> 19.271"},
       {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
