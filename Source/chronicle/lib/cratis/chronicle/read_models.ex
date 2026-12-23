@@ -1066,6 +1066,12 @@ defmodule Cratis.Chronicle.ReadModels do
     end
   end
 
+  # Runs a read-model retrieval with connection-aware resilience: it waits for the
+  # connection to be registered and transparently retries the transient
+  # "reducer is not connected" error the kernel returns during the brief
+  # post-connect settle window.
+  defp call_resilient(config, fun), do: Resilience.call(Map.get(config, :lifecycle), fun)
+
   defp read_model_id(model_module), do: model_module.__chronicle_read_model__(:id)
 
   defp decode_models(module, instances) do
