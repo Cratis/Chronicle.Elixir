@@ -321,7 +321,7 @@ defmodule Cratis.Chronicle.ReadModels do
           EventSourceId: Keyword.get(opts, :event_source_id, "")
         )
 
-      case call_resilient(config, fn -> ReadModels.Stub.get_instance_by_key(channel, request) end) do
+      case Resilience.read(config, channel, {:get_instance_by_key, request}) do
         {:ok, response} ->
           instance =
             case Map.get(response, :ReadModel, "") do
@@ -387,7 +387,7 @@ defmodule Cratis.Chronicle.ReadModels do
           EventCount: event_count
         )
 
-      case call_resilient(config, fn -> ReadModels.Stub.get_all_instances(channel, request) end) do
+      case Resilience.read(config, channel, {:get_all_instances, request}) do
         {:ok, response} ->
           instances = decode_models(model_module, Map.get(response, :Instances, []))
 
@@ -531,7 +531,7 @@ defmodule Cratis.Chronicle.ReadModels do
           PageSize: page_size
         )
 
-      case call_resilient(config, fn -> ReadModels.Stub.get_instances(channel, request) end) do
+      case Resilience.read(config, channel, {:get_instances, request}) do
         {:ok, response} ->
           instances = decode_models(model_module, Map.get(response, :Instances, []))
 
