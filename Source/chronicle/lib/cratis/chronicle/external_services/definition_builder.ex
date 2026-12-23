@@ -24,7 +24,8 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             database: "",
             username: "",
             password: "",
-            options: %{}
+            options: %{},
+            grpc_descriptor_set: nil
 
   @type t :: %__MODULE__{
           type: :http | :grpc | :ms_sql | :postgre_sql,
@@ -36,7 +37,8 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
           database: String.t(),
           username: String.t(),
           password: String.t(),
-          options: %{optional(String.t()) => String.t()}
+          options: %{optional(String.t()) => String.t()},
+          grpc_descriptor_set: binary() | nil
         }
 
   @doc """
@@ -56,8 +58,9 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   @doc """
   Configures the service as a gRPC endpoint a capture can call a method on.
 
-  The server must have gRPC server reflection enabled, as the capture reads the
-  method's types from it. Authorization and headers apply as for an HTTP endpoint,
+  By default the kernel reads the method's types from the server's gRPC reflection, so
+  the server must have it enabled. A server without reflection is described by a
+  descriptor set instead: see `with_grpc_descriptor_set/2`. Authorization and headers apply as for an HTTP endpoint,
   the headers being sent as call metadata. A capture on it names the method as its
   route: `api_source("Spectrum", route: "spectrum.Parameters/FindParametersStream", poll: "5m")`.
   """
@@ -65,6 +68,45 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   def grpc(%__MODULE__{} = builder, url) when is_binary(url) do
     %{builder | type: :grpc, url: url}
   end
+
+  @doc """
+  Describes the messages of a gRPC endpoint with a protobuf descriptor set, so the kernel
+  never asks the server for them and the server needs no gRPC reflection.
+
+  `descriptor_set` is a serialized `google.protobuf.FileDescriptorSet` of the service and
+  every file it imports, as `protoc --descriptor_set_out=spectrum.desc --include_imports
+  spectrum.proto` writes it. What is registered is what the kernel reads with: it is a
+  snapshot of the `.proto` the client has, so register it again when the service changes
+  (a client does on every connection). Without it, or after `with_grpc_reflection/1`, the
+  kernel uses the server's reflection. Building raises when the endpoint is not gRPC.
+  """
+  @spec with_grpc_descriptor_set(t(), binary()) :: t()
+  def with_grpc_descriptor_set(%__MODULE__{} = builder, descriptor_set)
+      when is_binary(descriptor_set) and byte_size(descriptor_set) > 0 do
+    %{builder | grpc_descriptor_set: descriptor_set}
+  end
+
+  def with_grpc_descriptor_set(%__MODULE__{}, _descriptor_set) do
+    raise ArgumentError, "a gRPC descriptor set is a non-empty binary"
+  end
+
+  @doc """
+  Describes the messages of a gRPC endpoint with a descriptor set read from a file.
+
+  Reads the file now, so a missing file fails here and not when the service is registered.
+  See `with_grpc_descriptor_set/2`.
+  """
+  @spec with_grpc_descriptor_set_file(t(), Path.t()) :: t()
+  def with_grpc_descriptor_set_file(%__MODULE__{} = builder, path) do
+    with_grpc_descriptor_set(builder, File.read!(path))
+  end
+
+  @doc """
+  Has the kernel ask the gRPC server for its messages through server reflection. That is
+  the default; this undoes `with_grpc_descriptor_set/2`.
+  """
+  @spec with_grpc_reflection(t()) :: t()
+  def with_grpc_reflection(%__MODULE__{} = builder), do: %{builder | grpc_descriptor_set: nil}
 
   @doc """
   Configures HTTP basic authentication.
@@ -132,6 +174,11 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   """
   @spec build(t(), String.t(), String.t()) :: Definition.t()
   def build(%__MODULE__{} = builder, id, name) when is_binary(id) and is_binary(name) do
+    if builder.grpc_descriptor_set != nil and builder.type != :grpc do
+      raise ArgumentError,
+            "the external service #{inspect(name)} has a gRPC descriptor set, but it is not a gRPC endpoint"
+    end
+
     %Definition{
       id: id,
       name: name,
@@ -144,7 +191,8 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       database: builder.database,
       username: builder.username,
       password: builder.password,
-      options: builder.options
+      options: builder.options,
+      grpc_descriptor_set: builder.grpc_descriptor_set
     }
   end
 

@@ -12,6 +12,7 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     DatabaseEndpointConfiguration,
     ExternalServiceDefinition,
     ExternalServiceEndpoint,
+    GrpcSchema,
     HttpEndpointConfiguration,
     OAuthAuthorization,
     OneOf_BasicAuthorization_BearerTokenAuthorization_OAuthAuthorization
@@ -28,7 +29,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
             database: "",
             username: "",
             password: "",
-            options: %{}
+            options: %{},
+            grpc_descriptor_set: nil
 
   @type authorization ::
           {:basic, %{username: String.t(), password: String.t()}}
@@ -53,7 +55,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
           database: String.t(),
           username: String.t(),
           password: String.t(),
-          options: %{optional(String.t()) => String.t()}
+          options: %{optional(String.t()) => String.t()},
+          grpc_descriptor_set: binary() | nil
         }
 
   @doc false
@@ -75,7 +78,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
           Url: definition.url,
           Authorization: authorization_to_proto(definition.authorization),
           Headers: definition.headers
-        )
+        ),
+      Schema: schema_to_proto(definition)
     )
   end
 
@@ -93,6 +97,14 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
         )
     )
   end
+
+  # Unset is reflection, which is what a definition without a schema has always meant to the kernel.
+  defp schema_to_proto(%__MODULE__{type: :grpc, grpc_descriptor_set: descriptor_set})
+       when is_binary(descriptor_set) and byte_size(descriptor_set) > 0 do
+    struct(GrpcSchema, Source: :Descriptor, FileDescriptorSet: descriptor_set)
+  end
+
+  defp schema_to_proto(%__MODULE__{}), do: nil
 
   defp database_type_to_proto(:ms_sql), do: :MsSql
   defp database_type_to_proto(:postgre_sql), do: :PostgreSql
@@ -160,7 +172,8 @@ defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
       database: text(definition.database),
       username: redact(definition.username),
       password: redact(definition.password),
-      options: count(definition.options)
+      options: count(definition.options),
+      grpc_descriptor_set: size(definition.grpc_descriptor_set)
     ]
 
     container_doc(
@@ -186,6 +199,11 @@ defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
 
   defp count(map) when is_map(map), do: map_size(map)
   defp count(_other), do: :redacted
+
+  # A descriptor set describes a service and holds no secret, but it is large: show how large.
+  defp size(nil), do: nil
+  defp size(set) when is_binary(set), do: "#{byte_size(set)} bytes"
+  defp size(_other), do: :redacted
 
   defp port(port) when is_integer(port), do: port
   defp port(_other), do: :redacted

@@ -29,7 +29,7 @@ Register an HTTP endpoint with bearer-token authentication and a custom header:
 
 ## Registering a gRPC service
 
-A gRPC service is registered like an HTTP one, with the same authorization and headers; the headers are sent as call metadata. A [capture](captures.md) on it names the method to call, and Chronicle reads it through the server's reflection, so **the server must have gRPC server reflection enabled**:
+A gRPC service is registered like an HTTP one, with the same authorization and headers; the headers are sent as call metadata. A [capture](captures.md) on it names the method to call. Chronicle needs a description of the method's messages, and by default it asks the server's reflection for it, so **the server must have gRPC server reflection enabled**:
 
 ```elixir
 :ok =
@@ -39,6 +39,19 @@ A gRPC service is registered like an HTTP one, with the same authorization and h
     |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.with_bearer_token(token)
   end)
 ```
+
+Many servers do not expose reflection. Give the service a **descriptor set** instead and Chronicle builds the method from it and never asks the server for its types. Write the set with `protoc --descriptor_set_out=spectrum.desc --include_imports spectrum.proto`:
+
+```elixir
+Cratis.Chronicle.ExternalServices.register("Spectrum", fn builder ->
+  builder
+  |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.grpc("https://spectrum.example.com")
+  |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.with_grpc_descriptor_set_file("priv/spectrum.desc")
+  |> Cratis.Chronicle.ExternalServices.DefinitionBuilder.with_bearer_token(token)
+end)
+```
+
+What the client registers is what the kernel reads with, so a changed `.proto` takes effect when the client registers the service again, which it does on every connection. `with_grpc_descriptor_set/2` takes the bytes, and `with_grpc_reflection/1` goes back to the default.
 
 This needs a Chronicle kernel with gRPC external services; older kernels refuse the endpoint type.
 
