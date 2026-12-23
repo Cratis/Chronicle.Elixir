@@ -4,7 +4,11 @@
 defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
   use ExUnit.Case, async: true
 
-  alias Cratis.Chronicle.Contracts.EventTypes.RegisterEventTypesRequest
+  alias Cratis.Chronicle.Contracts.EventTypes.{
+    EventTypeGenerationDefinition,
+    RegisterEventTypesRequest
+  }
+
   alias Cratis.Chronicle.Contracts.Host.ServerVersionInfo
   alias Cratis.Chronicle.Events.{EventTypes, Migrators}
 
@@ -41,7 +45,7 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
       field :shipped_at, :date
       field :labels, {:list, :string}, default: nil
       field :quantity, :integer
-      field :currency, Currency, default: %Currency{value: "NOK"}
+      field :currency, Currency, default: %Currency{value: "USD"}
       field :old_currency, Currency, default: nil
       field :status, {:enum, [:pending, :shipped]}, default: :pending
       field :placed_on, :date, default: ~D[2026-01-02]
@@ -78,23 +82,6 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
     end
   end
 
-  defmodule OrderRouted do
-    use Cratis.Chronicle.Events.EventType, id: "esr-order-routed"
-
-    schema do
-      field :addresses, {:list, Address}, default: [%Address{unit: "bad-default"}]
-    end
-  end
-
-  defmodule OrderWeighed do
-    use Cratis.Chronicle.Events.EventType, id: "esr-order-weighed"
-
-    schema do
-      # Decimal is optional. Serialization sees this struct shape when it is installed.
-      field :mass, :float, default: %{__struct__: Decimal, sign: 1, coef: 12345, exp: -5}
-    end
-  end
-
   defmodule ShipmentScheduled do
     use Cratis.Chronicle.Events.EventType, id: "esr-shipment-scheduled"
 
@@ -115,22 +102,25 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
                ~s("parcels":{"type":"number"},"shipmentId":{"type":"string"},"status":{"type":"string"}},"type":"object"})
   end
 
-  test "registers nullable property declarations and explicit wire defaults for every generation" do
-    registration =
-      EventTypes.build_registration([OrderPlaced, OrderPlacedV1], "store", Migrators.new([]))
+  test "bulk registration sends nullable schemas without publishing local defaults" do
+    response = {:ok, %ServerVersionInfo{Version: "19.226.1"}}
+    modules = [OrderPlaced, OrderPlacedV1, ContactRecorded]
 
-    assert [v1, v2] = registration."Generations"
+    assert :ok = EventTypes.register(channel(response), "store", modules)
+    assert_receive {:registration, %RegisterEventTypesRequest{Types: registrations}}
+
+    assert %{"esr-order-placed" => order, "esr-contact-recorded" => contact} =
+             Map.new(registrations, &{&1."Type"."Id", &1})
+
+    assert [v1, v2] = order."Generations"
     assert v1."Generation" == 1
     assert v2."Generation" == 2
-    assert registration."Schema" == v2."Schema"
+    assert order."Schema" == v2."Schema"
 
     assert Jason.decode!(v1."Schema")["properties"] == %{
              "orderNote" => %{"type" => "string", "format" => "?"},
              "confirmed" => %{"type" => "boolean"}
            }
-
-    assert v1."PropertyDefaults" == %{"/properties/confirmed" => "false"}
-    assert v1."PropertiesRequiringDefaults" == []
 
     address_schema = %{
       "type" => "object",
@@ -155,17 +145,15 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
              "odd~/fieldName" => %{"type" => "number"}
            }
 
-    assert v2."PropertyDefaults" == %{
-             "/properties/currency" => ~s("NOK"),
-             "/properties/status" => ~s("pending"),
-             "/properties/placedOn" => ~s("2026-01-02"),
-             "/properties/address/properties/cityName" => ~s("Oslo"),
-             "/properties/addresses/items/properties/cityName" => ~s("Oslo"),
-             "/properties/otherAddresses/additionalProperties/properties/cityName" => ~s("Oslo"),
-             "/properties/odd~0~1fieldName" => "5"
-           }
+    assert %OrderPlaced{currency: %Currency{value: "USD"}} = struct(OrderPlaced)
+    assert %OrderPlacedV1{confirmed: false} = struct(OrderPlacedV1)
 
-    assert v2."PropertiesRequiringDefaults" == []
+    assert [protected] = contact."Generations"
+    properties = Jason.decode!(protected."Schema")["properties"]
+    assert %{"compliance" => [_], "type" => "string"} = properties["personal"]
+    assert %{"security" => [_], "type" => "string"} = properties["confidential"]
+
+    for generation <- [v1, v2, protected], do: assert_no_proposals(generation)
   end
 
   test "uses the registering channel's version each time and keeps legacy schemas on unknown versions" do
@@ -192,9 +180,6 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
         assert Jason.decode!(generation."Schema")["properties"]["orderNote"]["format"] ==
                  expected_marker
       end
-
-      assert List.last(registered."Generations")."PropertyDefaults"["/properties/currency"] ==
-               ~s("NOK")
     end
   end
 
@@ -204,42 +189,25 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
     refute_received :version_probe
   end
 
-  for {module, pointer, expected_type, guidance} <- [
-        {ParcelsCounted, "/properties/n", ":integer", nil},
-        {OrderRouted, "/properties/addresses/items/properties/unit", ":integer", nil},
-        {OrderWeighed, "/properties/mass", ":float",
-         "use a number for :float or a decimal string"}
-      ] do
-    test "refuses invalid defaults in #{inspect(module)} without reporting the value" do
-      assert {:error, error} = EventTypes.register(channel(nil), "store", [unquote(module)])
-      message = Exception.message(error)
-      assert message =~ inspect(unquote(module))
-      assert message =~ unquote(pointer)
-      assert message =~ unquote(expected_type)
-      assert_guidance(message, unquote(guidance))
-      refute message =~ "bad-default"
-      refute message =~ "12345"
-      refute_received {:registration, _}
-      refute_received :version_probe
-    end
-  end
+  test "registration does not validate a local default as a proposal" do
+    assert :ok = EventTypes.register(channel(nil), "store", [ParcelsCounted])
 
-  test "preserves protected fields and sends proposals for kernel validation" do
-    registration = EventTypes.build_registration([ContactRecorded], "store", Migrators.new([]))
+    assert_receive {:registration, %RegisterEventTypesRequest{Types: [registration]}}
     assert [generation] = registration."Generations"
-    properties = Jason.decode!(generation."Schema")["properties"]
-
-    assert properties["personal"]["compliance"] != []
-    assert properties["confidential"]["security"] != []
-
-    assert generation."PropertyDefaults" == %{
-             "/properties/personal" => ~s("placeholder"),
-             "/properties/confidential" => ~s("placeholder")
-           }
+    assert Jason.decode!(generation."Schema")["properties"] == %{"n" => %{"type" => "number"}}
+    assert_no_proposals(generation)
   end
 
-  defp assert_guidance(_message, nil), do: :ok
-  defp assert_guidance(message, expected), do: assert(message =~ expected)
+  defp assert_no_proposals(generation) do
+    baseline =
+      struct(EventTypeGenerationDefinition,
+        Generation: generation."Generation",
+        Schema: generation."Schema"
+      )
+
+    assert EventTypeGenerationDefinition.encode(generation) ==
+             EventTypeGenerationDefinition.encode(baseline)
+  end
 
   defp channel(version_response) do
     %GRPC.Channel{

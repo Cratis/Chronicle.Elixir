@@ -108,14 +108,10 @@ per client start; registration retries reuse its result.
 The kernel validates schemas in `RegisterEventTypes`, independent of `:drift_policy`. Drift ignores
 bare `?` format markers. Registration sends them only on Chronicle 19.226.1 or later, as described in
 [Events](./events.md#append-optional-fields-as-nil). From 19.268.0, an added text, list, or object field
-must be nullable or have an explicit default. The kernel records that default and fills it into older
-events. Use a constant, not a computed value such as the current time. The kernel refuses a later
-change to the recorded default; use a new generation instead. A server administrator can turn off
-additions for an event store. An added number or boolean field needs no default. An added PII or
-encrypted field cannot have a non-nil default. A breaking change needs a new generation.
-
-Under `:warn`, a change the kernel accepts is logged and registered. A change it rejects makes registration fail
-for the kernel's own reason. `:fail` stops before the kernel is asked, also for an added property.
+must be nullable or have an explicit kernel default. Ordinary Elixir registration does not publish
+struct defaults, so use a new generation for an added field if the kernel requires a default. A
+server administrator can turn off additions for an event store. An added number or boolean field
+needs no default. A breaking change needs a new generation.
 :::
 
 Read the most recent findings at any time:

@@ -49,12 +49,8 @@ defmodule Cratis.Chronicle.Schema do
 
   On Chronicle 19.226.1 or later, event registration marks unformatted text, lists, objects and
   date/time fields with a `nil` default as nullable. It does not mark integers, booleans, UUIDs or
-  enums. From 19.268.0, Chronicle records an explicit non-nil default for an added field and fills
-  it into older events. Use a constant of the field's type, not a computed value such as the current
-  time. For a `Decimal`, use a number for `:float` or a decimal string for `:string` instead. The
-  kernel does not use member defaults on a wholly new nested struct; set a default on the struct
-  field itself. Chronicle refuses later changes to recorded defaults; use a new generation instead.
-  An added PII or encrypted field cannot have a non-nil default.
+  enums. The kernel preserves explicit nulls from 19.268.0. Field defaults remain local to
+  Elixir; registration does not publish them to the kernel.
 
   In a read model (or a child type of one) a field also takes **projection options** that say where
   its value comes from: `set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `count:`,

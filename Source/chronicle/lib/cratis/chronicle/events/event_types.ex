@@ -23,7 +23,7 @@ defmodule Cratis.Chronicle.Events.EventTypes do
 
   alias Cratis.Chronicle.Contracts.Host.Server.Stub, as: Server
   alias Cratis.Chronicle.Events.Migrators
-  alias Cratis.Chronicle.Schemas.{EventPropertyDefaults, JsonSchemaGenerator}
+  alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
 
   alias Cratis.Chronicle.WireResult
 
@@ -84,8 +84,6 @@ defmodule Cratis.Chronicle.Events.EventTypes do
       {:error, reason} ->
         {:error, reason}
     end
-  rescue
-    error in EventPropertyDefaults.InvalidDefault -> {:error, error}
   end
 
   defp build_registrations(groups, event_store, migrators, nullable_formats?) do
@@ -182,7 +180,6 @@ defmodule Cratis.Chronicle.Events.EventTypes do
       |> Enum.map(fn module ->
         struct(EventTypeGenerationDefinition,
           Generation: module.__chronicle_event_type__(:generation),
-          PropertyDefaults: EventPropertyDefaults.collect(module),
           Schema: generate_schema(module, nullable_formats?)
         )
       end)

@@ -26,7 +26,7 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     schema do
       field :order_id, :string
       field :note, :string, default: nil
-      field :currency, :string, default: "NOK"
+      field :currency, :string, default: "USD"
     end
   end
 
@@ -53,23 +53,6 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     unique(:reference, name: "ese-reference", mode: :per_value)
   end
 
-  defmodule RatePublished do
-    use Cratis.Chronicle.Events.EventType, id: "ese-rate-published"
-
-    schema do
-      field :name, :string
-    end
-  end
-
-  defmodule RatePublishedWithFraction do
-    use Cratis.Chronicle.Events.EventType, id: "ese-rate-published"
-
-    schema do
-      field :name, :string
-      field :fraction, :float, default: 0.1
-    end
-  end
-
   @client :event_schema_evolution_it_client
   @client_opts [client: @client]
 
@@ -90,22 +73,24 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     %{channel: channel, store: store}
   end
 
-  test "adds nullable and defaulted fields in place and keeps earlier clients working", %{
+  test "SDK registration preserves a recorded default that differs from the local default", %{
     channel: channel,
     store: store
   } do
     assert :ok = EventTypes.register(channel, store, [OrderPlaced])
     assert :ok = EventLog.append("order-1", %OrderPlaced{order_id: "one"}, @client_opts)
+
+    # Add the property through the raw registration RPC so the kernel records the default.
+    schema =
+      ~s({"type":"object","properties":{"orderId":{"type":"string"},) <>
+        ~s("note":{"type":"string","format":"?"},"currency":{"type":"string","default":"NOK"}}})
+
+    assert :ok = register_raw_schema(channel, store, OrderPlacedWithDetails, schema)
+    assert %{"orderId" => "one", "currency" => "NOK"} = stored_content("order-1")
+
+    assert %OrderPlacedWithDetails{currency: "USD"} = struct(OrderPlacedWithDetails)
     assert :ok = EventTypes.register(channel, store, [OrderPlacedWithDetails])
-
-    opts = Keyword.merge(@client_opts, decode: true, event_types: [OrderPlacedWithDetails])
-    assert {:ok, [decoded]} = EventLog.get_for_event_source("order-1", opts)
-    assert %OrderPlacedWithDetails{order_id: "one", currency: "NOK"} = decoded.event
-    refute Map.has_key?(decoded.raw, "note")
-
-    assert :ok = EventTypes.register(channel, store, [OrderPlaced])
-    assert :ok = EventLog.append("order-2", %OrderPlaced{order_id: "two"}, @client_opts)
-    assert %{"currency" => "NOK", "orderId" => "two"} == stored_content("order-2")
+    assert %{"orderId" => "one", "currency" => "NOK"} = stored_content("order-1")
   end
 
   test "accepts explicit nulls only for marked fields and keeps missing values stable across rollback",
@@ -121,7 +106,7 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     marked = ["deliveryNote", "labels", "routing", "shipOn"]
     unmarked = ["confirmed", "parcelCount"]
 
-    assert :ok = register_legacy(channel, store, legacy_schema)
+    assert :ok = register_raw_schema(channel, store, ShipmentScheduled, legacy_schema)
     assert :ok = append_content("before-missing", %{})
     assert %{"confirmed" => false, "parcelCount" => 0} == stored_content("before-missing")
     assert_refused("before", marked ++ unmarked)
@@ -132,7 +117,7 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     assert_refused("after", unmarked)
     after_null = assert_stored_nulls("after-null", marked)
 
-    assert :ok = register_legacy(channel, store, legacy_schema)
+    assert :ok = register_raw_schema(channel, store, ShipmentScheduled, legacy_schema)
     assert :ok = append_content("rollback-missing", %{})
 
     for source <- ["before-missing", "after-missing", "rollback-missing"] do
@@ -169,18 +154,11 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
              EventLog.append("second-text", assigned, @client_opts)
   end
 
-  @tag :requires_fractional_default_fix
-  test "registers the same fractional default twice", %{channel: channel, store: store} do
-    assert :ok = EventTypes.register(channel, store, [RatePublished])
-    assert :ok = EventTypes.register(channel, store, [RatePublishedWithFraction])
-    assert :ok = EventTypes.register(channel, store, [RatePublishedWithFraction])
-  end
-
-  defp register_legacy(channel, store, schema) do
-    registration = EventTypes.build_registration([ShipmentScheduled], store, Migrators.new([]))
+  defp register_raw_schema(channel, store, module, schema) do
+    registration = EventTypes.build_registration([module], store, Migrators.new([]))
     [generation] = registration."Generations"
-    legacy = %{registration | Schema: schema, Generations: [%{generation | Schema: schema}]}
-    request = struct(Contracts.RegisterEventTypesRequest, EventStore: store, Types: [legacy])
+    raw = %{registration | Schema: schema, Generations: [%{generation | Schema: schema}]}
+    request = struct(Contracts.RegisterEventTypesRequest, EventStore: store, Types: [raw])
 
     with {:ok, response} <- Contracts.EventTypes.Stub.register_event_types(channel, request),
          {:ok, _} <- WireResult.unwrap(response),

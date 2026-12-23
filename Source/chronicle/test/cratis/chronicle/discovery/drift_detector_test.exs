@@ -125,12 +125,7 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
           {"neither schema has a nullable marker", TrackedEvent,
            %{"name" => %{"type" => "string"}}},
           {"only the stored schema has the nullable marker", NoteAdded,
-           %{"itemId" => %{"type" => "string"}, "text" => %{"type" => "string", "format" => "?"}}},
-          {"the kernel has recorded an in-place default", NoteAdded,
-           %{
-             "itemId" => %{"type" => "string"},
-             "text" => %{"type" => "string", "default" => "note", "x-addedInPlace" => true}
-           }}
+           %{"itemId" => %{"type" => "string"}, "text" => %{"type" => "string", "format" => "?"}}}
         ] do
       test "finds no drift when #{description}" do
         assert {:ok, []} =

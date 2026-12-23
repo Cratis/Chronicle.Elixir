@@ -50,8 +50,8 @@ defmodule Cratis.Chronicle.MixProject do
 
   defp deps do
     [
-      # 19.268.1 includes the event generation property defaults contract.
-      {:cratis_chronicle_contracts, ">= 19.268.1 and < 20.0.0"},
+      # 19.239 brings the Branches service and the rehearsal and branch on the event context.
+      {:cratis_chronicle_contracts, "~> 19.245"},
       {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
