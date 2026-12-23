@@ -8,8 +8,12 @@ defmodule Cratis.Chronicle.ReadModels.UnavailableRetryTest do
   alias Cratis.Chronicle.Connections.Connection
 
   alias Cratis.Chronicle.Contracts.ReadModels.{
+    GetAllInstancesRequest,
+    GetAllInstancesResponse,
     GetInstanceByKeyRequest,
-    GetInstanceByKeyResponse
+    GetInstanceByKeyResponse,
+    GetInstancesRequest,
+    GetInstancesResponse
   }
 
   alias Cratis.Chronicle.Contracts.Sequences.AppendRequest
@@ -92,6 +96,35 @@ defmodule Cratis.Chronicle.ReadModels.UnavailableRetryTest do
     remaining = 9_900 - delay
     assert_received {:attempt, %GetInstanceByKeyRequest{}, ^remaining}
     refute_received {:attempt, _, _}
+  end
+
+  for {rpc, request, response} <- [
+        {:get_all_instances, GetAllInstancesRequest, GetAllInstancesResponse},
+        {:get_instances, GetInstancesRequest, GetInstancesResponse}
+      ] do
+    test "retries an unavailable #{rpc}", ctx do
+      response = struct(unquote(response))
+      respond(ctx, [{unavailable(), 0}, {{:ok, response}, 0}])
+
+      assert read(ctx, ctx.wait, {unquote(rpc), struct(unquote(request))}) == {:ok, response}
+      assert_received {:attempt, %unquote(request){}, _}
+      assert_received {:attempt, %unquote(request){}, _}
+      refute_received {:attempt, _, _}
+    end
+  end
+
+  test "gives a read its full timeout again after waiting for its reducer", ctx do
+    settle = {:error, %GRPC.RPCError{status: 2, message: "reducer is not connected"}}
+    response = %GetInstanceByKeyResponse{ReadModel: ~s({"id":"entry"})}
+    respond(ctx, [{settle, 9_900}, {unavailable(), 0}, {{:ok, response}, 0}])
+
+    assert read(ctx) == {:ok, response}
+    assert_received {:attempt, %GetInstanceByKeyRequest{}, 10_000}
+    assert_received {:attempt, %GetInstanceByKeyRequest{}, 10_000}
+    assert_received {:waited, 250}
+    assert_received {:waited, delay}
+    remaining = 10_000 - delay
+    assert_received {:attempt, %GetInstanceByKeyRequest{}, ^remaining}
   end
 
   test "gives up after five attempts and returns the last unavailable error", ctx do
@@ -220,8 +253,8 @@ defmodule Cratis.Chronicle.ReadModels.UnavailableRetryTest do
 
   defp read(ctx), do: read(ctx, ctx.wait)
 
-  defp read(ctx, wait) do
-    Resilience.read(ctx.config, ctx.channel, {:get_instance_by_key, %GetInstanceByKeyRequest{}},
+  defp read(ctx, wait, call \\ {:get_instance_by_key, %GetInstanceByKeyRequest{}}) do
+    Resilience.read(ctx.config, ctx.channel, call,
       now: fn -> Agent.get(ctx.clock, & &1.now) end,
       wait: wait
     )

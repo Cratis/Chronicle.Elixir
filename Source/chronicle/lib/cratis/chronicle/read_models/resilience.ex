@@ -70,8 +70,8 @@ defmodule Cratis.Chronicle.ReadModels.Resilience do
         waited: 0,
         now: now,
         deadline: now.() + @unary_timeout,
-        # Once Unavailable is seen, use one budget from the first attempt;
-        # do not restart the reducer settle loop inside a retry.
+        # Retries on Unavailable share the deadline of the attempt that first got it.
+        # A retry while the reducer connects is a new call with a full timeout.
         retry_unavailable?: true,
         alive?: fn -> channel_alive?(connection, channel) end,
         backoff: @initial_backoff
@@ -104,7 +104,8 @@ defmodule Cratis.Chronicle.ReadModels.Resilience do
 
       {:error, error} = result ->
         if state.attempt < state.settle_limit and reducer_not_connected?(error) do
-          wait_and_retry(fun, state, state.settle_delay, result)
+          state.wait.(state.settle_delay)
+          attempt(fun, state |> advance(state.settle_delay) |> renew_deadline())
         else
           result
         end
@@ -146,13 +147,13 @@ defmodule Cratis.Chronicle.ReadModels.Resilience do
     end
   end
 
-  defp wait_and_retry(fun, state, delay, _result) do
-    state.wait.(delay)
-    attempt(fun, advance(state, delay))
-  end
-
   defp advance(state, delay),
     do: %{state | attempt: state.attempt + 1, waited: state.waited + delay}
+
+  defp renew_deadline(%{deadline: _} = state),
+    do: %{state | deadline: state.now.() + @unary_timeout}
+
+  defp renew_deadline(state), do: state
 
   defp jitter(backoff) do
     range = div(backoff, 5)
