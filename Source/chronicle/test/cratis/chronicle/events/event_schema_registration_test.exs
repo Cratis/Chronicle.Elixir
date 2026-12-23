@@ -102,6 +102,40 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
                ~s("parcels":{"type":"number"},"shipmentId":{"type":"string"},"status":{"type":"string"}},"type":"object"})
   end
 
+  test "direct registration omits proposals for current and historical generations" do
+    registration =
+      EventTypes.build_registration([OrderPlaced, OrderPlacedV1], "store", Migrators.new([]))
+
+    assert [%{Generation: 1} = historical, %{Generation: 2} = current] =
+             registration."Generations"
+
+    for generation <- [historical, current], do: assert_no_proposals(generation)
+  end
+
+  if System.get_env("CRATIS_DEFAULT_AWARE_CONTRACTS") == "1" or
+       Map.has_key?(struct(EventTypeGenerationDefinition), :PropertyDefaults) do
+    test "the omission check rejects a round-tripped property default proposal" do
+      path = "/properties/quantity"
+      defaults = %{path => Jason.encode!(42)}
+
+      proposal =
+        struct!(EventTypeGenerationDefinition,
+          Generation: 2,
+          Schema: ~s({"type":"object","properties":{"quantity":{"type":"number"}}}),
+          PropertyDefaults: defaults,
+          PropertiesRequiringDefaults: [path]
+        )
+
+      decoded =
+        proposal
+        |> EventTypeGenerationDefinition.encode()
+        |> EventTypeGenerationDefinition.decode()
+
+      assert %{PropertyDefaults: ^defaults, PropertiesRequiringDefaults: [^path]} = decoded
+      assert_raise ExUnit.AssertionError, fn -> assert_no_proposals(decoded) end
+    end
+  end
+
   test "bulk registration sends nullable schemas without publishing local defaults" do
     response = {:ok, %ServerVersionInfo{Version: "19.226.1"}}
     modules = [OrderPlaced, OrderPlacedV1, ContactRecorded]
@@ -160,6 +194,7 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
     for {version, expected_marker} <- [
           {"19.226.0", nil},
           {"19.226.1", "?"},
+          {"19.269.0", "?"},
           {"19.9.1000", nil},
           {"19.1000.0", "?"},
           {"19.269.0-rc.1", nil},
@@ -179,6 +214,8 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
       for generation <- registered."Generations" do
         assert Jason.decode!(generation."Schema")["properties"]["orderNote"]["format"] ==
                  expected_marker
+
+        assert_no_proposals(generation)
       end
     end
   end
