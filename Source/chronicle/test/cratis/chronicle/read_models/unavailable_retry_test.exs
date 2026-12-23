@@ -35,7 +35,8 @@ defmodule Cratis.Chronicle.ReadModels.UnavailableRetryTest do
 
   defmodule Adapter do
     def send_request(stream, encoded, _opts) do
-      GRPC.Client.Stream.put_payload(stream, :request, stream.request_mod.decode(encoded))
+      request = encoded |> IO.iodata_to_binary() |> stream.request_mod.decode()
+      GRPC.Client.Stream.put_payload(stream, :request, request)
     end
 
     def receive_data(%{channel: %{adapter_payload: payload}} = stream, opts) do
