@@ -54,6 +54,22 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
     end
   end
 
+  describe "waiting for a connection that does not come" do
+    test "returns the timeout error" do
+      assert Connection.connect(start([]), 10) == {:error, :timeout}
+    end
+
+    test "returns the timeout error when the connection process is too busy to answer" do
+      conn = start([])
+      :sys.suspend(conn)
+
+      assert Connection.connect(conn, 10) == {:error, :timeout}
+
+      :sys.resume(conn)
+      refute Connection.connected?(conn)
+    end
+  end
+
   describe "session channel" do
     test "is the main channel unless a dedicated one is asked for" do
       channel = channel_with_conn(self())

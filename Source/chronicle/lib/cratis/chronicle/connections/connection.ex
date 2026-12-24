@@ -129,6 +129,9 @@ defmodule Cratis.Chronicle.Connections.Connection do
   @spec connect(GenServer.server(), timeout()) :: :ok | {:error, :timeout}
   def connect(connection, timeout \\ @default_connect_timeout) do
     GenServer.call(connection, {:await_connected, timeout}, call_timeout(timeout))
+  catch
+    # The connection process was too busy to answer in time.
+    :exit, {:timeout, _} -> {:error, :timeout}
   end
 
   @doc """
