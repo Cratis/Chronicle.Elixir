@@ -80,9 +80,7 @@ defmodule Cratis.Chronicle.Reactors.Dispatch do
     outcomes =
       message
       |> PageMessages.partitions_of()
-      |> Enum.map(fn partition ->
-        %{PartitionSettlement.outcome(partition.partition, :failed, 0) | messages: [reason]}
-      end)
+      |> Enum.map(&PartitionSettlement.failed_without_observation(&1.partition, reason))
 
     encode_result(message, outcomes)
   end

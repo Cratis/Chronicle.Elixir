@@ -4,6 +4,9 @@
 defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
   use ExUnit.Case, async: false
 
+  # The kernel reads this value as "no event was observed"; 0 is the first event.
+  @no_event_observed 18_446_744_073_709_551_615
+
   alias Cratis.Chronicle.Connections.Lifecycle
   alias Cratis.Chronicle.Observers.{BatchContext, BatchFunctions, EventBatch}
   alias Cratis.Chronicle.Reactors.{Dispatch, Handler}
@@ -259,7 +262,20 @@ defmodule Cratis.Chronicle.Reactors.BatchDispatchTest do
         )
 
       assert %{State: 2, LastSuccessfulObservation: 1} = by_partition(message)["a"]
-      assert %{State: 2, LastSuccessfulObservation: 0} = by_partition(message)["b"]
+
+      assert %{State: 2, LastSuccessfulObservation: @no_event_observed} =
+               by_partition(message)["b"]
+    end
+
+    test "observes no event of a delivery that expired before it was handled" do
+      message =
+        Dispatch.expired_result(page([{"a", [event(Registered, "a", 3, "bob")]}]), "expired")
+
+      assert %{
+               State: 2,
+               LastSuccessfulObservation: @no_event_observed,
+               ExceptionMessages: ["expired"]
+             } = by_partition(message)["a"]
     end
 
     test "refuses events returned from a batch function" do

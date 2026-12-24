@@ -11,6 +11,9 @@ defmodule Cratis.Chronicle.Observers.PartitionSettlement do
 
   alias Cratis.Chronicle.Observers.PartitionFailedInBatch
 
+  # The kernel's value for "no event was observed". 0 is the position of the first event.
+  @no_event_observed 18_446_744_073_709_551_615
+
   @typedoc "A failure or deferral at an event of a partition."
   @type problem :: %{
           partition: String.t(),
@@ -93,7 +96,7 @@ defmodule Cratis.Chronicle.Observers.PartitionSettlement do
         handled = Enum.filter(sequence_numbers, &(&1 < problem.at))
 
         %{
-          outcome(partition, problem.state, List.last(handled) || 0)
+          outcome(partition, problem.state, List.last(handled) || @no_event_observed)
           | messages: problem.messages,
             stack_trace: problem.stack_trace,
             retry_after: problem.retry_after
@@ -114,6 +117,11 @@ defmodule Cratis.Chronicle.Observers.PartitionSettlement do
       read_model_state: ""
     }
   end
+
+  @doc "A failed outcome for `partition` when no event of it was observed."
+  @spec failed_without_observation(String.t(), String.t()) :: outcome()
+  def failed_without_observation(partition, message),
+    do: %{outcome(partition, :failed, @no_event_observed) | messages: [message]}
 
   @doc "The wire value of an observation state: Success = 1, Failed = 2, Deferred = 3."
   @spec encode_state(:success | :failed | :deferred) :: 1 | 2 | 3
