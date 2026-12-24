@@ -229,11 +229,9 @@ defmodule Cratis.Chronicle.Serialization do
 
   defp cast(value, _type, _default, _style), do: value
 
-  defp cast_into(value, module, style) when is_map(value) do
+  defp cast_into(value, module, style) do
     if function_exported?(module, :__struct__, 0), do: decode(module, value, style), else: value
   end
-
-  defp cast_into(value, _module, _style), do: value
 
   defp parse({:ok, result}, _fallback), do: result
   defp parse(_error, fallback), do: fallback
