@@ -229,8 +229,12 @@ defmodule Cratis.Chronicle.Serialization do
 
   defp cast(value, _type, _default, _style), do: value
 
+  # `function_exported?/3` does not load a module. In a VM that loads on demand (a release in interactive mode, `mix run`) the
+  # nested struct's module is often not loaded yet, and without this the value stayed a plain map with string keys.
   defp cast_into(value, module, style) when is_map(value) do
-    if function_exported?(module, :__struct__, 0), do: decode(module, value, style), else: value
+    if Code.ensure_loaded?(module) and function_exported?(module, :__struct__, 0),
+      do: decode(module, value, style),
+      else: value
   end
 
   defp cast_into(value, _module, _style), do: value
