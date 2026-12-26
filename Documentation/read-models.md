@@ -180,6 +180,9 @@ end
 same read model, receives changes that happen while it runs, and re-establishes its subscription
 after a reconnect.
 
+A client that works in a branch starts only the read model reactors that opt in for the branch name with
+`runs_in_branch: "Simulation"`. See [Rehearsals and branches](./rehearsals-and-branches.md).
+
 ## Decision reads and the Dynamic Consistency Boundary
 
 `Cratis.Chronicle.ReadModels.DecisionReads` folds a read model at a key and carries forward the exact

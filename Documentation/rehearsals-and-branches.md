@@ -114,7 +114,7 @@ defmodule MyApp.Reactors.QuoteCalculator do
 end
 ```
 
-`runs_in_branch:` takes one name or a list, and names are compared exactly. Projection and event type definitions are shared by every rehearsal and branch.
+`runs_in_branch:` takes one name or a list, and names are compared exactly. `Cratis.Chronicle.ReadModels.Reactor` takes the same option. Projection and event type definitions are shared by every rehearsal and branch.
 
 ## Where an event was appended
 
