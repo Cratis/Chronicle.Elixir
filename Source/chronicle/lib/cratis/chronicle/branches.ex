@@ -260,11 +260,13 @@ defmodule Cratis.Chronicle.Branches do
 
   @doc """
   Checks whether a reactor runs in branches with a given name: whether it opted in with
-  `use Cratis.Chronicle.Reactors.Reactor, runs_in_branch: name`. Names are compared exactly.
+  `use Cratis.Chronicle.Reactors.Reactor, runs_in_branch: name`, or the same option on
+  `Cratis.Chronicle.ReadModels.Reactor`. Names are compared exactly.
   """
   @spec runs_in?(module(), String.t()) :: boolean()
   def runs_in?(reactor, branch) when is_atom(reactor) and is_binary(branch) do
-    branch in runs_in_branches(reactor)
+    branch in runs_in_branches(reactor, :__chronicle_reactor__) or
+      branch in runs_in_branches(reactor, :__chronicle_read_model_reactor__)
   end
 
   @doc """
@@ -293,8 +295,8 @@ defmodule Cratis.Chronicle.Branches do
 
   def scoped_namespace?(_), do: false
 
-  defp runs_in_branches(reactor) do
-    reactor.__chronicle_reactor__(:runs_in_branch)
+  defp runs_in_branches(reactor, metadata) do
+    apply(reactor, metadata, [:runs_in_branch])
   rescue
     _ in [UndefinedFunctionError, FunctionClauseError] -> []
   end

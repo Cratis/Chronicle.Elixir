@@ -370,7 +370,11 @@ defmodule Cratis.Chronicle.Client do
 
     constraints = Enum.uniq(Keyword.get(opts, :constraints, []) ++ discovered.constraints)
 
-    read_model_reactors = Enum.uniq(Keyword.get(opts, :read_model_reactors, []))
+    read_model_reactors =
+      Keyword.get(opts, :read_model_reactors, [])
+      |> Enum.uniq()
+      |> admitted_reactors(namespace, branch_name)
+
     seeders = Enum.uniq(Keyword.get(opts, :seeders, []) ++ discovered.seeders)
     webhooks = Enum.uniq(Keyword.get(opts, :webhooks, []) ++ discovered.webhooks)
     captures = Enum.uniq(Keyword.get(opts, :captures, []) ++ discovered.captures)
