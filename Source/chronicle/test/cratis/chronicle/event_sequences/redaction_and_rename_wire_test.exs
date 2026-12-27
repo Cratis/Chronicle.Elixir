@@ -17,8 +17,17 @@ defmodule Cratis.Chronicle.EventSequences.RedactionAndRenameWireTest do
       assert {:error, {:exception, ["storage unavailable"]}} = run(unquote(command), opts)
     end
 
-    test "#{command} returns :ok when the kernel carried it out", %{opts: opts} do
+    test "#{command} returns :ok when the kernel accepted it", %{opts: opts} do
       assert :ok = run(unquote(command), opts)
+    end
+  end
+
+  for command <- [:redact, :redact_for_event_source] do
+    test "#{command} reports that the kernel found the request invalid", %{opts: opts} do
+      validation = %Wire.ValidationResult{Message: "A reason for the redaction is required."}
+      put_response(:envelope, ValidationResults: [validation])
+
+      assert {:error, {:validation_results, [^validation]}} = run(unquote(command), opts)
     end
   end
 

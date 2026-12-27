@@ -409,7 +409,7 @@ defmodule ConsoleSample do
         case EventLog.redact(sequence_number, reason) do
           :ok ->
             IO.puts(
-              "\n[redact] Permanently redacted event ##{sequence_number} for #{full_name(person)}. This cannot be undone — its content is gone from the log."
+              "\n[redact] Chronicle accepted the redaction of event ##{sequence_number} for #{full_name(person)}. It erases the content in the background, and this cannot be undone."
             )
 
           {:error, reason} ->
@@ -434,7 +434,7 @@ defmodule ConsoleSample do
     case EventLog.redact_for_event_source(@sample_customer.id, reason) do
       :ok ->
         IO.puts(
-          "\n[redact] Permanently erased every event for customer #{@sample_customer.full_name} (#{@sample_customer.id}). Press V afterward to see the read model reflect the erasure."
+          "\n[redact] Chronicle accepted the erasure of every event for customer #{@sample_customer.full_name} (#{@sample_customer.id}) and carries it out in the background. Press V afterward to see the read model reflect the erasure."
         )
 
       {:error, reason} ->

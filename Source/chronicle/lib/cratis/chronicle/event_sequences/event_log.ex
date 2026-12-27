@@ -879,6 +879,10 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   Redacts a single event at a specific sequence number, permanently replacing
   its content for compliance/GDPR erasure. This is destructive and irreversible.
 
+  `:ok` means that Chronicle accepted the request. Chronicle erases the content afterwards, in
+  the background, so it can still be readable for a while. Returns `{:error, reason}` when
+  Chronicle refuses or fails the request.
+
   ## Options
 
     * `:client` — the client name (default: `Cratis.Chronicle.Client`)
@@ -914,6 +918,10 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   Redacts all events for a given event source, optionally filtered to
   specific event types. Permanently replaces content for compliance/GDPR
   erasure. This is destructive and irreversible.
+
+  `:ok` means that Chronicle accepted the request. Chronicle erases the content afterwards, in
+  the background, so it can still be readable for a while. Returns `{:error, reason}` when
+  Chronicle refuses or fails the request.
 
   ## Options
 

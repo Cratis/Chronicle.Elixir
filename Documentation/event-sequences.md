@@ -508,8 +508,11 @@ the third argument:
   )
 ```
 
-Both functions return `{:error, reason}` when Chronicle refuses or fails the redaction, so
-treat the content as erased only after `:ok`.
+`:ok` means that Chronicle accepted the request, not that the content is erased. Chronicle
+overwrites the events afterwards, in the background. To check that an event is erased, read it
+again: it has `redacted?: true` when the redaction is finished.
+
+Both functions return `{:error, reason}` when Chronicle refuses or fails the request.
 
 Both functions accept `:client`, `:namespace` and `:event_sequence_id`, plus the
 `:correlation_id`, `:identity` and `:causation` context overrides described in
