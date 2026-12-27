@@ -903,9 +903,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      case EventSequences.Stub.redact(channel, request) do
-        {:ok, _response} -> :ok
-        {:error, reason} -> {:error, reason}
+      with {:ok, envelope} <- EventSequences.Stub.redact(channel, request),
+           {:ok, _} <- WireResult.unwrap(envelope) do
+        :ok
       end
     end
   end
@@ -940,9 +940,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      case EventSequences.Stub.redact_for_event_source(channel, request) do
-        {:ok, _response} -> :ok
-        {:error, reason} -> {:error, reason}
+      with {:ok, envelope} <- EventSequences.Stub.redact_for_event_source(channel, request),
+           {:ok, _} <- WireResult.unwrap(envelope) do
+        :ok
       end
     end
   end

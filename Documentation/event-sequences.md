@@ -508,6 +508,9 @@ the third argument:
   )
 ```
 
+Both functions return `{:error, reason}` when Chronicle refuses or fails the redaction, so
+treat the content as erased only after `:ok`.
+
 Both functions accept `:client`, `:namespace` and `:event_sequence_id`, plus the
 `:correlation_id`, `:identity` and `:causation` context overrides described in
 [Context management](context.md). They ignore the other `append/3` options, such as
