@@ -1,7 +1,7 @@
 # Copyright (c) Cratis. All rights reserved.
 # Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-defmodule Cratis.Chronicle.EventSequences.RefusedCommandsTest do
+defmodule Cratis.Chronicle.EventSequences.RedactionAndRenameWireTest do
   use Cratis.Chronicle.AppendWireCase, async: true
 
   for command <- [:redact, :redact_for_event_source, :rename_identity] do
@@ -20,6 +20,12 @@ defmodule Cratis.Chronicle.EventSequences.RefusedCommandsTest do
     test "#{command} returns :ok when the kernel carried it out", %{opts: opts} do
       assert :ok = run(unquote(command), opts)
     end
+  end
+
+  test "redact_for_event_source sends the ids of the event types", %{opts: opts} do
+    :ok = run(:redact_for_event_source, opts)
+
+    assert %Wire.RedactForEventSourceRequest{EventTypes: ["append-wire-event"]} = take_request()
   end
 
   defp run(:redact, opts), do: EventLog.redact(42, "erasure", opts)

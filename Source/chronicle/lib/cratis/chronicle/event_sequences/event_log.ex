@@ -925,7 +925,6 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     with {:ok, channel, config} <- resolve_channel(opts) do
       namespace = Keyword.get(opts, :namespace, config.namespace)
       event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
-      wire_event_types = Enum.map(event_types, &build_event_type_for_module/1)
 
       request =
         struct(RedactForEventSourceRequest,
@@ -934,7 +933,7 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventSequenceId: event_sequence_id,
           EventSourceId: event_source_id,
           Reason: reason,
-          EventTypes: wire_event_types,
+          EventTypes: Enum.map(event_types, & &1.__chronicle_event_type__(:id)),
           CorrelationId: build_correlation_id(opts),
           Causation: causation_entries_to_proto(build_causation_entries(opts, :plain)),
           CausedBy: identity_to_proto(build_identity(opts))
