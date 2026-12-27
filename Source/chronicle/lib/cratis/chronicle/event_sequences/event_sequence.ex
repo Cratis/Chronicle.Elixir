@@ -234,6 +234,9 @@ defmodule Cratis.Chronicle.EventSequences.EventSequence do
 
   @doc """
   Redacts a single event at a specific sequence number.
+
+  `:ok` means that Chronicle accepted the request, not that the content is erased. See
+  `Cratis.Chronicle.EventSequences.EventLog.redact/3`.
   """
   @spec redact(t(), non_neg_integer(), String.t(), keyword()) :: :ok | {:error, term()}
   def redact(%__MODULE__{} = event_sequence, sequence_number, reason, opts \\ []) do
@@ -247,6 +250,9 @@ defmodule Cratis.Chronicle.EventSequences.EventSequence do
   @doc """
   Redacts all events for a given event source, optionally filtered to
   specific event types.
+
+  `:ok` means that Chronicle accepted the request, not that the content is erased. See
+  `Cratis.Chronicle.EventSequences.EventLog.redact_for_event_source/4`.
   """
   @spec redact_for_event_source(t(), String.t(), String.t(), [module()], keyword()) ::
           :ok | {:error, term()}

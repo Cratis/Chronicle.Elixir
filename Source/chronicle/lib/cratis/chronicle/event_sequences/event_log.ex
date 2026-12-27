@@ -879,6 +879,10 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   Redacts a single event at a specific sequence number, permanently replacing
   its content for compliance/GDPR erasure. This is destructive and irreversible.
 
+  `:ok` means that Chronicle accepted the request. Chronicle erases the content afterwards, in
+  the background, so it can still be readable for a while. Returns `{:error, reason}` when
+  Chronicle refuses or fails the request.
+
   ## Options
 
     * `:client` — the client name (default: `Cratis.Chronicle.Client`)
@@ -903,9 +907,9 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      case EventSequences.Stub.redact(channel, request) do
-        {:ok, _response} -> :ok
-        {:error, reason} -> {:error, reason}
+      with {:ok, envelope} <- EventSequences.Stub.redact(channel, request),
+           {:ok, _} <- WireResult.unwrap(envelope) do
+        :ok
       end
     end
   end
@@ -914,6 +918,10 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
   Redacts all events for a given event source, optionally filtered to
   specific event types. Permanently replaces content for compliance/GDPR
   erasure. This is destructive and irreversible.
+
+  `:ok` means that Chronicle accepted the request. Chronicle erases the content afterwards, in
+  the background, so it can still be readable for a while. Returns `{:error, reason}` when
+  Chronicle refuses or fails the request.
 
   ## Options
 
@@ -925,7 +933,6 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
     with {:ok, channel, config} <- resolve_channel(opts) do
       namespace = Keyword.get(opts, :namespace, config.namespace)
       event_sequence_id = Keyword.get(opts, :event_sequence_id, @event_log_id)
-      wire_event_types = Enum.map(event_types, &build_event_type_for_module/1)
 
       request =
         struct(RedactForEventSourceRequest,
@@ -934,15 +941,15 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventSequenceId: event_sequence_id,
           EventSourceId: event_source_id,
           Reason: reason,
-          EventTypes: wire_event_types,
+          EventTypes: Enum.map(event_types, & &1.__chronicle_event_type__(:id)),
           CorrelationId: build_correlation_id(opts),
           Causation: causation_entries_to_proto(build_causation_entries(opts, :plain)),
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      case EventSequences.Stub.redact_for_event_source(channel, request) do
-        {:ok, _response} -> :ok
-        {:error, reason} -> {:error, reason}
+      with {:ok, envelope} <- EventSequences.Stub.redact_for_event_source(channel, request),
+           {:ok, _} <- WireResult.unwrap(envelope) do
+        :ok
       end
     end
   end
