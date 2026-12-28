@@ -205,7 +205,11 @@ defmodule Cratis.Chronicle.ReadModels.Watchers.Watcher do
           EventSequenceId: state.event_sequence_id
         )
 
-      ReadModels.Stub.watch(channel, request)
+      ReadModels.Stub.watch(
+        channel,
+        request,
+        Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :watch)
+      )
     end
   end
 end

@@ -28,6 +28,11 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
   @refresh_margin 60_000
   # Minimum pause between failed fetch attempts.
   @failed_fetch_retry_delay 5_000
+  # How long one fetch may take. The provider answers every RPC's header request, so a token endpoint that never answers (the TCP connect
+  # alone can take half a minute) must not hold them all.
+  @fetch_timeout 12_000
+  # How long a caller waits for its headers: a fetch, and a little over.
+  @call_timeout @fetch_timeout + 3_000
   # Assumed lifetime when the token response carries no expires_in.
   @default_expires_in 3_600
 
@@ -44,6 +49,7 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
     * `:connection_string` — the `Cratis.Chronicle.Connections.ConnectionString` whose
       credentials and authority to fetch tokens with (required).
     * `:fetch_fun` — test-only seam replacing the OAuth2 token fetch.
+    * `:fetch_timeout` — milliseconds one fetch may take (default `12_000`).
   """
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts) do
@@ -60,7 +66,10 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
   """
   @spec authorization_headers(GenServer.server()) :: %{optional(String.t()) => String.t()}
   def authorization_headers(provider) do
-    GenServer.call(provider, :authorization_headers)
+    GenServer.call(provider, :authorization_headers, @call_timeout)
+  catch
+    # No headers rather than an RPC that crashes its caller: the kernel's rejection is handled by the session, a dead provider is not.
+    :exit, {reason, _call} when reason in [:timeout, :noproc, :normal, :shutdown] -> %{}
   end
 
   @doc """
@@ -87,6 +96,7 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
             Keyword.get(opts, :certificate_authorities)
           )
         end),
+      fetch_timeout: Keyword.get(opts, :fetch_timeout, @fetch_timeout),
       token: nil,
       expires_at: nil,
       last_failed_fetch: nil
@@ -143,7 +153,7 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
   end
 
   defp fetch(state) do
-    case state.fetch_fun.(state.connection_string) do
+    case fetch_bounded(state) do
       {:ok, {token, expires_in}} ->
         CredentialRegistry.remember(token)
         lifetime = (expires_in || @default_expires_in) * 1_000
@@ -160,6 +170,27 @@ defmodule Cratis.Chronicle.Connections.TokenProvider do
         else
           %{state | token: nil, expires_at: nil}
         end
+    end
+  end
+
+  # The fetch runs in its own process so one that hangs, or raises, is an error like any other instead of a stuck or crashed provider.
+  defp fetch_bounded(state) do
+    fetch_fun = state.fetch_fun
+    connection_string = state.connection_string
+
+    task =
+      Task.async(fn ->
+        try do
+          fetch_fun.(connection_string)
+        rescue
+          exception -> {:error, {:exception, exception.__struct__}}
+        end
+      end)
+
+    case Task.yield(task, state.fetch_timeout) || Task.shutdown(task, :brutal_kill) do
+      {:ok, result} -> result
+      {:exit, reason} -> {:error, {:fetch_crashed, reason}}
+      nil -> {:error, :fetch_timeout}
     end
   end
 

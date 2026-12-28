@@ -600,7 +600,14 @@ defmodule Cratis.Chronicle.ReadModels do
       resilient_result =
         with {:ok, envelope} <-
                call_resilient(config, fn ->
-                 ReadModelExplorer.Stub.all_snapshots_for_read_model(channel, request)
+                 ReadModelExplorer.Stub.all_snapshots_for_read_model(
+                   channel,
+                   request,
+                   Cratis.Chronicle.Connections.CallDeadline.opts(
+                     ReadModelExplorer.Stub,
+                     :all_snapshots_for_read_model
+                   )
+                 )
                end) do
           WireResult.unwrap(envelope)
         end
@@ -667,7 +674,11 @@ defmodule Cratis.Chronicle.ReadModels do
           Type: struct(ReadModelType, Identifier: model_id, Generation: 1)
         )
 
-      case ReadModels.Stub.get_occurrences(channel, request) do
+      case ReadModels.Stub.get_occurrences(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :get_occurrences)
+           ) do
         {:ok, response} ->
           occurrences =
             Map.get(response, :Occurrences, [])
@@ -702,7 +713,11 @@ defmodule Cratis.Chronicle.ReadModels do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = struct(GetDefinitionsRequest, EventStore: config.event_store)
 
-      case ReadModels.Stub.get_definitions(channel, request) do
+      case ReadModels.Stub.get_definitions(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :get_definitions)
+           ) do
         {:ok, response} ->
           definitions =
             Map.get(response, :ReadModels, [])
@@ -905,7 +920,14 @@ defmodule Cratis.Chronicle.ReadModels do
   end
 
   defp observe_loop(channel, request, model_module, subscriber, filter, sort) do
-    case MaterializedReadModels.Stub.observe_instances(channel, request) do
+    case MaterializedReadModels.Stub.observe_instances(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             MaterializedReadModels.Stub,
+             :observe_instances
+           )
+         ) do
       {:ok, reply_stream} ->
         Enum.each(reply_stream, fn
           {:ok, response} ->
@@ -954,7 +976,11 @@ defmodule Cratis.Chronicle.ReadModels do
   end
 
   defp watch_loop(channel, request, model_module, subscriber) do
-    case ReadModels.Stub.watch(channel, request) do
+    case ReadModels.Stub.watch(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :watch)
+         ) do
       {:ok, reply_stream} ->
         Enum.each(reply_stream, fn
           {:ok, changeset} ->
@@ -1044,7 +1070,11 @@ defmodule Cratis.Chronicle.ReadModels do
           SessionId: session_id
         )
 
-      case ReadModels.Stub.dehydrate_session(channel, request) do
+      case ReadModels.Stub.dehydrate_session(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :dehydrate_session)
+           ) do
         {:ok, _response} -> :ok
         {:error, reason} -> {:error, reason}
       end
@@ -1244,7 +1274,11 @@ defmodule Cratis.Chronicle.ReadModels do
               Payload: payload
             )
 
-          case Compliance.Stub.release(channel, request) do
+          case Compliance.Stub.release(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(Compliance.Stub, :release)
+               ) do
             {:ok, response} ->
               if Map.get(response, :HasError, false) do
                 instance

@@ -145,7 +145,11 @@ defmodule Cratis.Chronicle.Observers do
       request =
         struct(AllObserversRequest, EventStore: config.event_store, Namespace: namespace)
 
-      case Observers.Stub.get_observers(channel, request) do
+      case Observers.Stub.get_observers(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Observers.Stub, :get_observers)
+           ) do
         {:ok, response} ->
           observers =
             response
@@ -200,7 +204,11 @@ defmodule Cratis.Chronicle.Observers do
           EventSequenceId: event_sequence_id
         )
 
-      case Observers.Stub.remove_observer(channel, request) do
+      case Observers.Stub.remove_observer(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Observers.Stub, :remove_observer)
+           ) do
         {:ok, response} ->
           {:ok, decode_removal_result(response)}
 
@@ -244,7 +252,11 @@ defmodule Cratis.Chronicle.Observers do
           Partition: partition
         )
 
-      case Observers.Stub.retry_partition(channel, request) do
+      case Observers.Stub.retry_partition(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Observers.Stub, :retry_partition)
+           ) do
         {:ok, response} -> {:ok, decode_retry_outcome(Map.get(response, :Outcome))}
         {:error, reason} -> {:error, reason}
       end
@@ -274,7 +286,14 @@ defmodule Cratis.Chronicle.Observers do
           RetryImmediately: Keyword.get(opts, :retry_immediately, true)
         )
 
-      case Observers.Stub.clear_partition_quarantine(channel, request) do
+      case Observers.Stub.clear_partition_quarantine(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Observers.Stub,
+               :clear_partition_quarantine
+             )
+           ) do
         {:ok, response} ->
           {:ok,
            %{
@@ -302,7 +321,14 @@ defmodule Cratis.Chronicle.Observers do
           EventSequenceId: Keyword.get(opts, :event_sequence_id, @event_log_id)
         )
 
-      case Observers.Stub.clear_observer_quarantine(channel, request) do
+      case Observers.Stub.clear_observer_quarantine(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Observers.Stub,
+               :clear_observer_quarantine
+             )
+           ) do
         {:ok, _} -> :ok
         {:error, reason} -> {:error, reason}
       end
@@ -386,7 +412,11 @@ defmodule Cratis.Chronicle.Observers do
           EventSequenceId: event_sequence_id
         )
 
-      case Observers.Stub.fast_forward(channel, request) do
+      case Observers.Stub.fast_forward(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Observers.Stub, :fast_forward)
+           ) do
         {:ok, response} -> {:ok, decode_fast_forward_result(response)}
         {:error, reason} -> {:error, reason}
       end

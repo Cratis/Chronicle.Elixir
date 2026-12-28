@@ -95,7 +95,11 @@ defmodule Cratis.Chronicle.Jobs do
           Namespace: Keyword.get(opts, :namespace, config.namespace)
         )
 
-      case Jobs.Stub.all_jobs(channel, request) do
+      case Jobs.Stub.all_jobs(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Jobs.Stub, :all_jobs)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Enum.map(data || [], &job_from_proto/1)}
@@ -115,7 +119,11 @@ defmodule Cratis.Chronicle.Jobs do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = build_job_request(GetJobStepsRequest, config, opts, job_id)
 
-      case Jobs.Stub.get_job_steps(channel, request) do
+      case Jobs.Stub.get_job_steps(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Jobs.Stub, :get_job_steps)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Enum.map(data || [], &job_step_from_proto/1)}

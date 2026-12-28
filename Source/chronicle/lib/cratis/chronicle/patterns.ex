@@ -200,7 +200,13 @@ defmodule Cratis.Chronicle.Patterns do
           MaximumResults: Keyword.get(opts, :max_results, 0)
         )
 
-      fetch_patterns(fn -> Patterns.Stub.matching_patterns(channel, request) end)
+      fetch_patterns(fn ->
+        Patterns.Stub.matching_patterns(
+          channel,
+          request,
+          Cratis.Chronicle.Connections.CallDeadline.opts(Patterns.Stub, :matching_patterns)
+        )
+      end)
     end
   end
 
@@ -235,7 +241,13 @@ defmodule Cratis.Chronicle.Patterns do
           MaximumResults: Keyword.get(opts, :max_results, 0)
         )
 
-      fetch_patterns(fn -> Patterns.Stub.usual_actions(channel, request) end)
+      fetch_patterns(fn ->
+        Patterns.Stub.usual_actions(
+          channel,
+          request,
+          Cratis.Chronicle.Connections.CallDeadline.opts(Patterns.Stub, :usual_actions)
+        )
+      end)
     end
   end
 
@@ -304,7 +316,13 @@ defmodule Cratis.Chronicle.Patterns do
           GroupingKey: grouping_key
         )
 
-      fetch_patterns(fn -> Patterns.Stub.patterns_for_scope(channel, request) end)
+      fetch_patterns(fn ->
+        Patterns.Stub.patterns_for_scope(
+          channel,
+          request,
+          Cratis.Chronicle.Connections.CallDeadline.opts(Patterns.Stub, :patterns_for_scope)
+        )
+      end)
     end
   end
 
@@ -321,7 +339,15 @@ defmodule Cratis.Chronicle.Patterns do
         )
 
       resilient_result =
-        with {:ok, envelope} <- Patterns.Stub.all_pattern_scopes(channel, request) do
+        with {:ok, envelope} <-
+               Patterns.Stub.all_pattern_scopes(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(
+                   Patterns.Stub,
+                   :all_pattern_scopes
+                 )
+               ) do
           WireResult.unwrap(envelope)
         end
 

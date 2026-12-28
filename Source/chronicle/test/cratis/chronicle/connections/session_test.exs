@@ -134,6 +134,214 @@ defmodule Cratis.Chronicle.Connections.SessionTest do
     assert_receive {:chronicle_lifecycle, :disconnected, _}, 1_000
   end
 
+  describe "an observer reports its connection refused" do
+    @describetag capture_log: true
+
+    setup %{lifecycle: lifecycle, session: session} do
+      send(session, :keepalive_received)
+      assert_receive {:chronicle_lifecycle, :connected, _}, 1_000
+      :sys.replace_state(session, fn state -> %{state | watchdog_timer: make_ref()} end)
+
+      %{
+        lifecycle: lifecycle,
+        session: session,
+        connection_id: :sys.get_state(session).connection_id
+      }
+    end
+
+    test "and the session keeps the connection while the refusal is young", %{
+      session: session,
+      connection_id: id
+    } do
+      Session.connection_refused(session, id)
+      Session.connection_refused(session, id)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+
+    test "and resets the session once the refusals have lasted the threshold", %{
+      session: session,
+      connection_id: id
+    } do
+      Session.connection_refused(session, id)
+      _ = :sys.get_state(session)
+
+      :sys.replace_state(session, fn state ->
+        put_in(state.reset_policy.first_refusal_at, state.reset_policy.first_refusal_at - 150_000)
+      end)
+
+      Session.connection_refused(session, id)
+
+      assert_receive {:chronicle_lifecycle, :disconnected, _}, 1_000
+    end
+
+    test "and ignores a refusal of a connection id it no longer uses", %{session: session} do
+      for _ <- 1..3, do: Session.connection_refused(session, "a-connection-id-from-before")
+      :sys.replace_state(session, fn state -> state end)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+
+    test "and does not reset when the application turned lasting-refusal resets off", %{
+      lifecycle: lifecycle
+    } do
+      {:ok, session} =
+        start_session(
+          connection: :unused,
+          lifecycle: lifecycle,
+          auto_connect: false,
+          session_reset: [reset_on_lasting_refusal: false]
+        )
+
+      send(session, :keepalive_received)
+      :sys.replace_state(session, fn state -> %{state | watchdog_timer: make_ref()} end)
+      id = :sys.get_state(session).connection_id
+
+      Session.connection_refused(session, id)
+
+      :sys.replace_state(session, fn state ->
+        put_in(state.reset_policy.first_refusal_at, state.reset_policy.first_refusal_at - 150_000)
+      end)
+
+      Session.connection_refused(session, id)
+      _ = :sys.get_state(session)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+  end
+
+  describe "a session reset held back by pacing" do
+    @describetag capture_log: true
+
+    setup %{lifecycle: lifecycle, session: session} do
+      send(session, :keepalive_received)
+      assert_receive {:chronicle_lifecycle, :connected, _}, 1_000
+      :sys.replace_state(session, fn state -> %{state | watchdog_timer: make_ref()} end)
+      %{session: session, lifecycle: lifecycle}
+    end
+
+    test "is asked again when its wait is over, and only then resets", %{session: session} do
+      id = :sys.get_state(session).connection_id
+      # A reset a moment ago: the next one is paced.
+      :sys.replace_state(session, fn state ->
+        policy = %{
+          state.reset_policy
+          | last_reset_at: System.monotonic_time(:millisecond),
+            pacing_interval: 60_000
+        }
+
+        %{state | reset_policy: policy}
+      end)
+
+      Session.session_lost(session, id)
+      assert_receive {:scheduled, :reset_due, delay}, 1_000
+      assert delay > 0 and delay <= 60_000
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 100
+
+      # Its wait is over.
+      :sys.replace_state(session, fn state ->
+        %{
+          state
+          | reset_policy: %{
+              state.reset_policy
+              | last_reset_at: state.reset_policy.last_reset_at - 61_000
+            }
+        }
+      end)
+
+      send(session, :reset_due)
+
+      assert_receive {:chronicle_lifecycle, :disconnected, _}, 1_000
+    end
+
+    test "is scheduled once, however many observers report", %{session: session} do
+      id = :sys.get_state(session).connection_id
+
+      :sys.replace_state(session, fn state ->
+        %{
+          state
+          | reset_policy: %{
+              state.reset_policy
+              | last_reset_at: System.monotonic_time(:millisecond),
+                pacing_interval: 60_000
+            }
+        }
+      end)
+
+      for _ <- 1..4, do: Session.session_lost(session, id)
+      _ = :sys.get_state(session)
+
+      assert_receive {:scheduled, :reset_due, _}, 1_000
+      refute_receive {:scheduled, :reset_due, _}, 100
+    end
+  end
+
+  describe "the answers to the kernel's keepalives" do
+    setup %{lifecycle: lifecycle, session: session} do
+      send(session, :keepalive_received)
+      assert_receive {:chronicle_lifecycle, :connected, _}, 1_000
+      # The session runs, so what its answers report is about it.
+      :sys.replace_state(session, fn state -> %{state | watchdog_timer: make_ref()} end)
+      %{lifecycle: lifecycle, session: session}
+    end
+
+    test "a failed answer does not drop the session", %{session: session} do
+      send(session, {:keepalive_answer_failed, :timeout})
+      send(session, :watchdog)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+
+    test "answers that keep failing for the keepalive timeout drop it", %{session: session} do
+      send(session, {:keepalive_answer_failed, :timeout})
+      backdate_answers_failing(session, 10_000)
+      send(session, :watchdog)
+
+      assert_receive {:chronicle_lifecycle, :disconnected, _}, 1_000
+    end
+
+    test "a later answer that succeeds ends the run of failures", %{session: session} do
+      send(session, {:keepalive_answer_failed, :timeout})
+      backdate_answers_failing(session, 10_000)
+      send(session, :keepalive_answered)
+      send(session, :watchdog)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+
+    test "failures shorter than the configured keepalive timeout are forgiven", %{
+      lifecycle: lifecycle
+    } do
+      {:ok, session} =
+        start_session(
+          connection: :unused,
+          lifecycle: lifecycle,
+          auto_connect: false,
+          keepalive_timeout: 60_000
+        )
+
+      send(session, :keepalive_received)
+      :sys.replace_state(session, fn state -> %{state | watchdog_timer: make_ref()} end)
+      send(session, {:keepalive_answer_failed, :timeout})
+      backdate_answers_failing(session, 30_000)
+      send(session, :watchdog)
+
+      refute_receive {:chronicle_lifecycle, :disconnected, _}, 200
+    end
+
+    test "an answer for a session that is gone says nothing about the next one", %{
+      session: session
+    } do
+      :sys.replace_state(session, fn state ->
+        %{state | watchdog_timer: nil, keepalive_task: nil}
+      end)
+
+      send(session, {:keepalive_answer_failed, :timeout})
+
+      assert :sys.get_state(session).answers_failing_since == nil
+    end
+  end
+
   test "keeps the session while keepalives keep arriving", %{
     lifecycle: lifecycle,
     session: session
@@ -435,6 +643,12 @@ defmodule Cratis.Chronicle.Connections.SessionTest do
   defp backdate_last_keepalive(session, by_ms) do
     :sys.replace_state(session, fn state ->
       %{state | last_keepalive: state.last_keepalive - by_ms}
+    end)
+  end
+
+  defp backdate_answers_failing(session, by_ms) do
+    :sys.replace_state(session, fn state ->
+      %{state | answers_failing_since: state.answers_failing_since - by_ms}
     end)
   end
 

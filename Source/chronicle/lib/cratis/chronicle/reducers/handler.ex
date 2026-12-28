@@ -96,6 +96,10 @@ defmodule Cratis.Chronicle.Reducers.Handler do
         Keyword.get(opts, :session_lost_fun, fn connection_id ->
           Session.session_lost(Session.name_for(client), connection_id)
         end),
+      connection_refused_fun:
+        Keyword.get(opts, :connection_refused_fun, fn connection_id ->
+          Session.connection_refused(Session.name_for(client), connection_id)
+        end),
       send_after_fun: Keyword.get(opts, :send_after_fun, &Process.send_after(self(), &1, &2)),
       backoff:
         ReconnectBackoff.new(
@@ -123,6 +127,7 @@ defmodule Cratis.Chronicle.Reducers.Handler do
       establish_fun: :redacted,
       send_fun: :redacted,
       session_lost_fun: :redacted,
+      connection_refused_fun: :redacted,
       send_after_fun: :redacted
     )
   end
@@ -233,6 +238,15 @@ defmodule Cratis.Chronicle.Reducers.Handler do
         state = teardown(state)
         state.session_lost_fun.(connection_id)
         state
+
+      # The kernel refused this connection id. That can pass, so the stream is retried with the usual backoff; the session counts the
+      # refusals and resets itself, with a new connection id, once they have lasted (see `Session.connection_refused/2`).
+      :connection_refused when not is_nil(state.lifecycle) ->
+        Logger.warning("Reducer #{state.module} was refused by the kernel: #{inspect(reason)}")
+        connection_id = state.connection_id
+        state = teardown(state)
+        state.connection_refused_fun.(connection_id)
+        StreamReconnect.schedule(state)
 
       # A CANCELLED status reaching the handler came from the server: the handler
       # kills its own receiver before it could report one. Unlike the .NET client,

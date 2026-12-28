@@ -97,7 +97,11 @@ defmodule Cratis.Chronicle.Projections do
           Declaration: declaration
         )
 
-      case Projections.Stub.preview(channel, request) do
+      case Projections.Stub.preview(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Projections.Stub, :preview)
+           ) do
         {:ok, response} -> decode_preview(response, Keyword.get(opts, :read_model))
         {:error, reason} -> {:error, reason}
       end
@@ -126,7 +130,14 @@ defmodule Cratis.Chronicle.Projections do
       id = projection_id(module_or_id)
       request = struct(GetAllDeclarationsRequest, EventStore: config.event_store)
 
-      case Projections.Stub.get_all_declarations(channel, request) do
+      case Projections.Stub.get_all_declarations(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Projections.Stub,
+               :get_all_declarations
+             )
+           ) do
         {:ok, response} ->
           case Enum.find(Map.get(response, :items, []), &(Map.get(&1, :Identifier) == id)) do
             nil ->
