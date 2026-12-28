@@ -27,7 +27,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   alias Cratis.Chronicle.Projections.DictionaryKeys
   alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
   alias Cratis.Chronicle.Serialization
-  alias Cratis.Chronicle.Sinks.WellKnownSinkTypes
+  alias Cratis.Chronicle.Sinks.{ExternalServiceSink, WellKnownSinkTypes}
 
   alias Cratis.Chronicle.WireResult
   alias Cratis.Chronicle.Contracts.EventStores.{EventStores, EnsureEventStoreRequest}
@@ -471,7 +471,10 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
     end
   end
 
-  defp register_read_models(channel, state) do
+  @doc false
+  # The read model definitions a registration sends. State needs `:read_models`, `:reducers`,
+  # `:projections`, `:graphs`, `:default_sink_type_id` and `:default_graph_sink_type_id`.
+  def read_model_definitions(state) do
     projection_definitions =
       state.read_models
       |> Enum.filter(& &1.__chronicle_read_model__(:has_projection?))
@@ -482,11 +485,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           Type: struct(ReadModelType, Identifier: model_id, Generation: 1),
           ContainerName: model_id,
           DisplayName: model_id,
-          Sink:
-            struct(SinkDefinition,
-              ConfigurationId: struct(BclGuid),
-              TypeId: sink_type_id(state, rm.__chronicle_read_model__(:passive?))
-            ),
+          Sink: sink_definition(state, rm, rm.__chronicle_read_model__(:passive?)),
           Schema: generate_read_model_schema(rm),
           ObserverType: 2,
           ObserverIdentifier: model_id,
@@ -506,11 +505,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           Type: struct(ReadModelType, Identifier: model_id, Generation: 1),
           ContainerName: model_id,
           DisplayName: model_id,
-          Sink:
-            struct(SinkDefinition,
-              ConfigurationId: struct(BclGuid),
-              TypeId: state.default_sink_type_id
-            ),
+          Sink: sink_definition(state, model_module, false),
           Schema: generate_read_model_schema(model_module),
           ObserverType: 1,
           ObserverIdentifier: reducer_id,
@@ -530,11 +525,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           Type: struct(ReadModelType, Identifier: model_id, Generation: 1),
           ContainerName: model_id,
           DisplayName: model_id,
-          Sink:
-            struct(SinkDefinition,
-              ConfigurationId: struct(BclGuid),
-              TypeId: sink_type_id(state, proj.__chronicle_projection__(:passive?))
-            ),
+          Sink: sink_definition(state, model_module, proj.__chronicle_projection__(:passive?)),
           Schema: generate_read_model_schema(model_module),
           ObserverType: 2,
           ObserverIdentifier: projection_id,
@@ -549,9 +540,12 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
         &DefinitionBuilder.read_model_definition(&1, state.default_graph_sink_type_id)
       )
 
-    all_definitions =
-      projection_definitions ++
-        reducer_definitions ++ declarative_projection_definitions ++ graph_definitions
+    projection_definitions ++
+      reducer_definitions ++ declarative_projection_definitions ++ graph_definitions
+  end
+
+  defp register_read_models(channel, state) do
+    all_definitions = read_model_definitions(state)
 
     if Enum.empty?(all_definitions) do
       :ok
@@ -600,6 +594,21 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   # metadata into the schema.
   defp generate_read_model_schema(module) do
     JsonSchemaGenerator.generate(module, key_transform: :identity)
+  end
+
+  # A read model that declares an external service sink is stored there, by its projection and its
+  # reducer alike; otherwise the client's default sink applies.
+  defp sink_definition(state, model_module, passive?) do
+    case model_module.__chronicle_read_model__(:external_service_sink) do
+      nil ->
+        struct(SinkDefinition,
+          ConfigurationId: struct(BclGuid),
+          TypeId: sink_type_id(state, passive?)
+        )
+
+      sink ->
+        ExternalServiceSink.to_proto(sink)
+    end
   end
 
   # Passive projections never write to a materialized sink, so they register with the None sink.

@@ -12,6 +12,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     DatabaseEndpointConfiguration,
     ExternalServiceDefinition,
     ExternalServiceEndpoint,
+    ExternalServiceOperation,
+    ExternalServiceWrites,
     GrpcSchema,
     HttpEndpointConfiguration,
     OAuthAuthorization,
@@ -30,7 +32,34 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
             username: "",
             password: "",
             options: %{},
-            grpc_descriptor_set: nil
+            grpc_descriptor_set: nil,
+            allow_writes: false,
+            operations: %{}
+
+  @typedoc """
+  A write operation of an external service, in the shape of its endpoint kind.
+
+  An HTTP operation carries a `:method` (a verb), a `:route` holding `{key}`, `:headers` and
+  `:body` (`:read_model` or `:empty`). A gRPC operation carries a `:method`
+  (`package.Service/Method`), a `:key_field` and a `:body_field` (empty: the read model is the
+  request message).
+  """
+  @type operation ::
+          %{
+            kind: :http,
+            role: :upsert | :remove | :read,
+            method: String.t(),
+            route: String.t(),
+            headers: %{optional(String.t()) => String.t()},
+            body: :read_model | :empty
+          }
+          | %{
+              kind: :grpc,
+              role: :upsert | :remove | :read,
+              method: String.t(),
+              key_field: String.t(),
+              body_field: String.t()
+            }
 
   @type authorization ::
           {:basic, %{username: String.t(), password: String.t()}}
@@ -56,7 +85,9 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
           username: String.t(),
           password: String.t(),
           options: %{optional(String.t()) => String.t()},
-          grpc_descriptor_set: binary() | nil
+          grpc_descriptor_set: binary() | nil,
+          allow_writes: boolean(),
+          operations: %{optional(String.t()) => operation()}
         }
 
   @doc false
@@ -79,7 +110,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
           Authorization: authorization_to_proto(definition.authorization),
           Headers: definition.headers
         ),
-      Schema: schema_to_proto(definition)
+      Schema: schema_to_proto(definition),
+      Writes: writes_to_proto(definition)
     )
   end
 
@@ -97,6 +129,42 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
         )
     )
   end
+
+  # No write part at all is what a service that is only read has always meant to the kernel.
+  defp writes_to_proto(%__MODULE__{allow_writes: false, operations: operations})
+       when map_size(operations) == 0,
+       do: nil
+
+  defp writes_to_proto(%__MODULE__{} = definition) do
+    struct(ExternalServiceWrites,
+      AllowWrites: definition.allow_writes,
+      Operations:
+        Map.new(definition.operations, fn {name, op} -> {name, operation_to_proto(op)} end)
+    )
+  end
+
+  defp operation_to_proto(%{kind: :http} = op) do
+    struct(ExternalServiceOperation,
+      Role: role_to_proto(op.role),
+      Method: op.method,
+      Route: op.route,
+      Headers: op.headers,
+      Body: if(op.body == :empty, do: :Empty, else: :ReadModel)
+    )
+  end
+
+  defp operation_to_proto(%{kind: :grpc} = op) do
+    struct(ExternalServiceOperation,
+      Role: role_to_proto(op.role),
+      Method: op.method,
+      KeyField: op.key_field,
+      BodyField: op.body_field
+    )
+  end
+
+  defp role_to_proto(:upsert), do: :Upsert
+  defp role_to_proto(:remove), do: :Remove
+  defp role_to_proto(:read), do: :Read
 
   # Unset is reflection, which is what a definition without a schema has always meant to the kernel.
   defp schema_to_proto(%__MODULE__{type: :grpc, grpc_descriptor_set: descriptor_set})
@@ -173,7 +241,9 @@ defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
       username: redact(definition.username),
       password: redact(definition.password),
       options: count(definition.options),
-      grpc_descriptor_set: size(definition.grpc_descriptor_set)
+      grpc_descriptor_set: size(definition.grpc_descriptor_set),
+      allow_writes: definition.allow_writes,
+      operations: count(definition.operations)
     ]
 
     container_doc(

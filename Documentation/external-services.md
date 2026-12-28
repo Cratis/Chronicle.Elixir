@@ -85,6 +85,7 @@ The scope argument of `with_oauth/5` is optional. Omit it and no scope is reques
 - `ms_sql/6` and `postgre_sql/6` configure a database endpoint — mutually exclusive with `http/2`, `grpc/2` and each other; the last call wins.
 - `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` (or `with_oauth/5` with an optional scope) are mutually exclusive with each other and only meaningful for HTTP and gRPC endpoints.
 - `with_header/3` adds or replaces an HTTP header sent with every request.
+- `allow_writes/1`, `http_upsert/5`, `http_remove/5`, `http_read/5`, `grpc_upsert/5`, `grpc_remove/4` and `grpc_read/4` declare the [write operations](#writing-state-to-an-external-service) of an HTTP or gRPC service.
 - `with_option/3` adds a provider-specific option to a database endpoint's connection configuration.
 
 The authentication setters in this catalog are alternatives, not a cumulative pipeline to run.
@@ -98,6 +99,55 @@ builder
 |> DefinitionBuilder.with_oauth("https://login.example.com", "client-id", "client-secret", "api.read")
 |> DefinitionBuilder.with_header("x-tenant", "acme")
 ```
+
+## Writing state to an external service
+
+A service can also be the storage of a read model: Chronicle writes the read model's state to it and nothing is materialized in Chronicle. Declare the write operations on the service, allow writes, and name the service and operations in a read model's [external service sink](sinks.md#storing-a-read-model-in-an-external-service). HTTP and gRPC services have separate operation shapes; a service takes only the shape of its own endpoint kind.
+
+Writes are off until you call `allow_writes/1`: the permission is per service.
+
+### HTTP operations
+
+`http_upsert/5`, `http_remove/5` and `http_read/5` take the operation name, an HTTP verb (an atom or a string), and a route relative to the service's address holding `{key}` where the key of the instance goes. Options: `headers:` (a map sent with the call) and `body: :empty` to send no body (the default sends the read model as JSON).
+
+```elixir
+alias Cratis.Chronicle.ExternalServices.DefinitionBuilder
+
+:ok =
+  Cratis.Chronicle.ExternalServices.register("CustomersApi", fn builder ->
+    builder
+    |> DefinitionBuilder.http("https://api.example.com")
+    |> DefinitionBuilder.with_bearer_token(token)
+    |> DefinitionBuilder.allow_writes()
+    |> DefinitionBuilder.http_upsert("PutCustomer", :put, "/customers/{key}")
+    |> DefinitionBuilder.http_remove("DeleteCustomer", :delete, "/customers/{key}", body: :empty)
+    |> DefinitionBuilder.http_read("GetCustomer", :get, "/customers/{key}", body: :empty)
+  end)
+```
+
+### gRPC operations
+
+`grpc_upsert/5`, `grpc_remove/4` and `grpc_read/4` take the operation name, a unary method as `package.Service/Method`, and the request field the key goes in. `grpc_upsert/5` takes an optional last argument, the request field the read model goes in; leave it empty and the read model is the request message.
+
+```elixir
+:ok =
+  Cratis.Chronicle.ExternalServices.register("CustomersGrpc", fn builder ->
+    builder
+    |> DefinitionBuilder.grpc("https://customers.example.com")
+    |> DefinitionBuilder.allow_writes()
+    |> DefinitionBuilder.grpc_upsert("Put", "customers.Customers/Put", "id", "customer")
+    |> DefinitionBuilder.grpc_remove("Delete", "customers.Customers/Delete", "id")
+    |> DefinitionBuilder.grpc_read("Get", "customers.Customers/Get", "id")
+  end)
+```
+
+Building raises `ArgumentError` before anything is sent when:
+
+- an HTTP operation is declared on a gRPC service, a gRPC operation on an HTTP service, or either on a database service, or `allow_writes/1` is called on a database service;
+- an HTTP verb is not one of GET, PUT, POST, PATCH or DELETE, a route has no `{key}` or is not relative to the service;
+- a gRPC method is not `package.Service/Method`, or a name, route or key field is blank.
+
+Every write carries a stable idempotency key and the correlation id (HTTP headers `Idempotency-Key` and `X-Correlation-Id`, gRPC metadata `idempotency-key` and `x-correlation-id`). Register the service before the client registers a read model that names it. See [External service sinks](/chronicle/sinks/external-service/) for what happens on a write, replay and echo protection.
 
 ## Using a named client
 
