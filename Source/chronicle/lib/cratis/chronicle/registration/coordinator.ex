@@ -426,7 +426,8 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   defp ensure_event_store(channel, event_store) do
     case EventStores.Stub.ensure_event_store(
            channel,
-           struct(EnsureEventStoreRequest, Name: event_store)
+           struct(EnsureEventStoreRequest, Name: event_store),
+           Cratis.Chronicle.Connections.CallDeadline.opts(EventStores.Stub, :ensure_event_store)
          ) do
       {:ok, envelope} ->
         with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
@@ -448,7 +449,8 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
   defp do_ensure_namespace(channel, event_store, namespace) do
     case Namespaces.Stub.ensure_namespace(
            channel,
-           struct(EnsureNamespaceRequest, EventStore: event_store, Namespace: namespace)
+           struct(EnsureNamespaceRequest, EventStore: event_store, Namespace: namespace),
+           Cratis.Chronicle.Connections.CallDeadline.opts(Namespaces.Stub, :ensure_namespace)
          ) do
       {:ok, envelope} ->
         with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
@@ -562,7 +564,11 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           Source: 1
         )
 
-      case ReadModels.Stub.register_many(channel, request) do
+      case ReadModels.Stub.register_many(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(ReadModels.Stub, :register_many)
+           ) do
         {:ok, _} -> :ok
         {:error, reason} -> {:error, {:register_read_models, reason}}
       end
@@ -652,7 +658,12 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
           FullSet: false
         )
 
-      with {:ok, _} <- Projections.Stub.register(channel, request),
+      with {:ok, _} <-
+             Projections.Stub.register(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(Projections.Stub, :register)
+             ),
            :ok <-
              AcceptedRegistration.wait(
                channel,

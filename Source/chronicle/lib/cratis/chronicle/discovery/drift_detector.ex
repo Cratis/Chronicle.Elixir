@@ -275,7 +275,11 @@ defmodule Cratis.Chronicle.Discovery.DriftDetector do
   defp fetch_all_event_types(channel, event_store) do
     request = struct(AllEventTypesRequest, EventStore: event_store)
 
-    case EventTypes.Stub.all_event_types(channel, request) do
+    case EventTypes.Stub.all_event_types(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(EventTypes.Stub, :all_event_types)
+         ) do
       {:ok, envelope} -> WireResult.unwrap(envelope)
       {:error, reason} -> {:error, reason}
     end
@@ -285,7 +289,14 @@ defmodule Cratis.Chronicle.Discovery.DriftDetector do
     request =
       struct(AllEventTypeGenerationsRequest, EventStore: event_store, EventTypeId: event_type_id)
 
-    case EventTypes.Stub.all_event_type_generations(channel, request) do
+    case EventTypes.Stub.all_event_type_generations(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             EventTypes.Stub,
+             :all_event_type_generations
+           )
+         ) do
       {:ok, envelope} -> WireResult.unwrap(envelope)
       {:error, reason} -> {:error, reason}
     end
@@ -294,7 +305,11 @@ defmodule Cratis.Chronicle.Discovery.DriftDetector do
   defp fetch_observers(channel, event_store, namespace) do
     request = struct(AllObserversRequest, EventStore: event_store, Namespace: namespace)
 
-    case Observers.Stub.get_observers(channel, request) do
+    case Observers.Stub.get_observers(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(Observers.Stub, :get_observers)
+         ) do
       {:ok, response} ->
         {:ok,
          response

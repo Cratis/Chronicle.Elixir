@@ -367,7 +367,14 @@ defmodule Cratis.Chronicle.Seeding do
     with config when is_map(config) <- Cratis.Chronicle.Client.config(client),
          {:ok, channel} <- Cratis.Chronicle.Connections.Connection.channel(config.connection),
          {:ok, envelope} <-
-           Cratis.Chronicle.Contracts.Seeding.EventSeeding.Stub.seed_events(channel, request),
+           Cratis.Chronicle.Contracts.Seeding.EventSeeding.Stub.seed_events(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Cratis.Chronicle.Contracts.Seeding.EventSeeding.Stub,
+               :seed_events
+             )
+           ),
          {:ok, _} <- Cratis.Chronicle.WireResult.unwrap(envelope) do
       :ok
     else

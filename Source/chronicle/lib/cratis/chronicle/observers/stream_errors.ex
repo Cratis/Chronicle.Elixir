@@ -13,20 +13,42 @@ defmodule Cratis.Chronicle.Observers.StreamErrors do
   #     (`ClientIsNotConnected`), typically because it restarted. Retrying the same
   #     stream with the same connection id can never work; the whole client must
   #     reconnect with a new connection id.
+  #   * `:connection_refused` - the kernel will not let this connection id observe
+  #     (PERMISSION_DENIED, "The connection is not available to the caller."). It can still
+  #     pass on the same id, so the observer retries; a refusal that lasts resets the session.
+  #   * `:store_access_refused` - the kernel enforces store entitlements and this client no
+  #     longer holds the access (PERMISSION_DENIED with the entitlement trailer). A new
+  #     session cannot change that, so it is a failure that is not retried as a refusal.
   #   * `:failure` - anything else.
 
   # gRPC status codes.
   @cancelled 1
   @unavailable 14
+  @permission_denied 7
+
+  @connection_refused_detail "The connection is not available to the caller."
+  @store_access_refused_detail "Access to the System event store requires administrator privileges."
 
   @session_lost_marker "ClientIsNotConnected"
 
-  @type kind :: :cancelled | :connection_lost | :session_lost | :failure
+  @type kind ::
+          :cancelled
+          | :connection_lost
+          | :session_lost
+          | :connection_refused
+          | :store_access_refused
+          | :failure
 
   @doc "Classifies the reason an observation stream ended."
   @spec classify(term()) :: kind()
   def classify(%GRPC.RPCError{status: @cancelled}), do: :cancelled
   def classify(%GRPC.RPCError{status: @unavailable}), do: :connection_lost
+
+  def classify(%GRPC.RPCError{status: @permission_denied, message: @connection_refused_detail}),
+    do: :connection_refused
+
+  def classify(%GRPC.RPCError{status: @permission_denied, message: @store_access_refused_detail}),
+    do: :store_access_refused
 
   def classify(%GRPC.RPCError{message: message}) do
     if session_lost?(message), do: :session_lost, else: :failure

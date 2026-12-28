@@ -25,7 +25,11 @@ defmodule Cratis.Chronicle.EventStores do
   def get_all(opts \\ []) do
     with {:ok, channel, _config} <- resolve_channel(opts),
          {:ok, envelope} <-
-           EventStores.Stub.all_event_stores(channel, %Google.Protobuf.Empty{}),
+           EventStores.Stub.all_event_stores(
+             channel,
+             %Google.Protobuf.Empty{},
+             Cratis.Chronicle.Connections.CallDeadline.opts(EventStores.Stub, :all_event_stores)
+           ),
          {:ok, data} <- WireResult.unwrap(envelope) do
       {:ok, items_from_response(data)}
     else
@@ -49,7 +53,8 @@ defmodule Cratis.Chronicle.EventStores do
              channel,
              struct(AllNamespacesRequest,
                EventStore: Keyword.get(opts, :event_store, config.event_store)
-             )
+             ),
+             Cratis.Chronicle.Connections.CallDeadline.opts(Namespaces.Stub, :all_namespaces)
            ),
          {:ok, data} <- WireResult.unwrap(envelope) do
       {:ok, items_from_response(data)}

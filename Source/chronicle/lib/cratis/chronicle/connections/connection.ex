@@ -71,6 +71,7 @@ defmodule Cratis.Chronicle.Connections.Connection do
     ConnectionString,
     CredentialRegistry,
     DnsResolver,
+    EndpointOrder,
     LoadBalancer,
     ResponseCrashRedaction,
     Status,
@@ -261,6 +262,9 @@ defmodule Cratis.Chronicle.Connections.Connection do
       connection_monitor: nil,
       connect_attempt: nil,
       pending_connects: [],
+      endpoint_order: EndpointOrder.new(),
+      connected_address: nil,
+      attempt_info: %{},
       # Round-robin's counter starts at a random offset (not 0) so a fleet of
       # clients reconnecting together doesn't all dial the same first host;
       # it belongs here, in the one `Connection` process it is scoped to,
@@ -396,6 +400,7 @@ defmodule Cratis.Chronicle.Connections.Connection do
   def handle_cast(:reconnect, state) do
     state =
       state
+      |> record_drop()
       |> disconnect_channel()
       |> cancel_append_check()
       |> Map.merge(%{connected?: false, channel: nil, connection_process: nil})
@@ -425,6 +430,12 @@ defmodule Cratis.Chronicle.Connections.Connection do
      %{state | connect_attempt: attempt, round_robin_counter: state.round_robin_counter + 1}}
   end
 
+  # What a connect attempt learned about the endpoints, sent just before its result.
+  def handle_info({:attempt_info, attempt, info}, %{connect_attempt: attempt} = state),
+    do: {:noreply, %{state | attempt_info: info}}
+
+  def handle_info({:attempt_info, _attempt, _info}, state), do: {:noreply, state}
+
   def handle_info(
         {:connect_result, attempt, {:ok, channel, session_channel}},
         %{connect_attempt: attempt} = state
@@ -438,10 +449,23 @@ defmodule Cratis.Chronicle.Connections.Connection do
         {:connect_result, attempt, {:error, _reason}},
         %{connect_attempt: attempt} = state
       ) do
+    order =
+      case state.attempt_info do
+        %{failed_first: failed_first} ->
+          state.endpoint_order
+          |> EndpointOrder.attempt_failed(failed_first)
+          |> EndpointOrder.record_leader(failed_first)
+
+        _ ->
+          state.endpoint_order
+      end
+
     {:noreply,
      schedule_reconnect(%{
        state
-       | connect_attempt: nil,
+       | endpoint_order: order,
+         attempt_info: %{},
+         connect_attempt: nil,
          channel: nil,
          connected?: false,
          connection_process: nil
@@ -559,6 +583,7 @@ defmodule Cratis.Chronicle.Connections.Connection do
     certificate_authorities = state.certificate_authorities
     disconnect_fun = state.disconnect_fun
     dedicated_session_channel? = state.dedicated_session_channel?
+    endpoint_order = state.endpoint_order
 
     # Every dial starts from a fresh token: one that was valid for the previous session says
     # nothing about the next (the kernel may have restarted with new signing keys).
@@ -569,30 +594,40 @@ defmodule Cratis.Chronicle.Connections.Connection do
         owner_monitor = Process.monitor(parent)
 
         result =
-          with {:ok, addresses} <- resolve_addresses(connection_string, resolve_fun),
-               {:ok, address} <-
-                 LoadBalancer.select(addresses, connection_string, round_robin_counter, probe_fun) do
-            target = target_for(address)
+          with {:ok, addresses} <- resolve_addresses(connection_string, resolve_fun) do
+            try_endpoints(
+              addresses,
+              endpoint_order,
+              fn untried, restricted ->
+                pool = EndpointOrder.pool(endpoint_order, untried, restricted)
 
-            opts =
-              build_grpc_options(
-                connection_string,
-                grpc_options,
-                token_provider,
-                client_certificate,
-                certificate_authorities
-              )
+                LoadBalancer.select(pool, connection_string, round_robin_counter, probe_fun)
+              end,
+              fn address ->
+                target = target_for(address)
 
-            with {:ok, channel} <- connect_fun.(target, opts) do
-              {:ok, channel,
-               dial_session_channel(
-                 dedicated_session_channel?,
-                 connect_fun,
-                 target,
-                 opts,
-                 channel
-               )}
-            end
+                opts =
+                  build_grpc_options(
+                    connection_string,
+                    grpc_options,
+                    token_provider,
+                    client_certificate,
+                    certificate_authorities
+                  )
+
+                with {:ok, channel} <- connect_fun.(target, opts) do
+                  {:ok, channel,
+                   dial_session_channel(
+                     dedicated_session_channel?,
+                     connect_fun,
+                     target,
+                     opts,
+                     channel
+                   )}
+                end
+              end,
+              parent
+            )
           end
 
         send(parent, {:connect_result, self(), result})
@@ -610,6 +645,63 @@ defmodule Cratis.Chronicle.Connections.Connection do
       end)
 
     attempt
+  end
+
+  # Tries the endpoints one after another until one connects, in the order `EndpointOrder` gives: `select` picks from the untried ones,
+  # `connect` dials one. Tells `parent` which endpoint connected, or which failed first when none did. When the previous attempt
+  # reached no endpoint, those that have not led an attempt lead this one.
+  defp try_endpoints(addresses, order, select, connect, parent) do
+    {restricted, _order} = EndpointOrder.start_attempt(order, addresses)
+    attempt = self()
+    do_try(addresses, restricted, select, connect, parent, attempt, nil, nil, true)
+  end
+
+  defp do_try(
+         [],
+         _restricted,
+         _select,
+         _connect,
+         parent,
+         attempt,
+         failed_first,
+         last_error,
+         _first?
+       ) do
+    send(parent, {:attempt_info, attempt, %{failed_first: failed_first}})
+    last_error || {:error, :no_addresses}
+  end
+
+  defp do_try(
+         untried,
+         restricted,
+         select,
+         connect,
+         parent,
+         attempt,
+         failed_first,
+         _last_error,
+         first?
+       ) do
+    with {:ok, address} <- select.(untried, if(first?, do: restricted, else: nil)) do
+      case connect.(address) do
+        {:ok, _channel, _session_channel} = ok ->
+          send(parent, {:attempt_info, attempt, %{connected: address}})
+          ok
+
+        {:error, _reason} = error ->
+          do_try(
+            List.delete(untried, address),
+            restricted,
+            select,
+            connect,
+            parent,
+            attempt,
+            failed_first || address,
+            error,
+            false
+          )
+      end
+    end
   end
 
   # Resolves the connection string's candidate addresses. `chronicle+srv://`
@@ -657,6 +749,9 @@ defmodule Cratis.Chronicle.Connections.Connection do
     |> disconnect_channel()
     |> cancel_append_check()
     |> Map.merge(%{
+      endpoint_order: EndpointOrder.attempt_succeeded(state.endpoint_order),
+      connected_address: Map.get(state.attempt_info, :connected),
+      attempt_info: %{},
       channel: channel,
       session_channel: session_channel,
       connected?: true,
@@ -669,8 +764,17 @@ defmodule Cratis.Chronicle.Connections.Connection do
     |> reply_pending_connects(:ok)
   end
 
+  # The session on the connected endpoint ended: that endpoint is tried last next time.
+  defp record_drop(%{connected_address: address} = state),
+    do: %{
+      state
+      | endpoint_order: EndpointOrder.dropped(state.endpoint_order, address),
+        connected_address: nil
+    }
+
   defp handle_connection_down(state) do
     state
+    |> record_drop()
     |> disconnect_channel()
     |> cancel_append_check()
     |> Map.merge(%{connected?: false, channel: nil, connection_process: nil})

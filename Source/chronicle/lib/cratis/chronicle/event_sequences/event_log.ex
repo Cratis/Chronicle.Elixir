@@ -709,7 +709,14 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventTypeIds: event_type_ids
         )
 
-      case EventSequences.Stub.for_event_source_id_and_event_types(channel, request) do
+      case EventSequences.Stub.for_event_source_id_and_event_types(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               EventSequences.Stub,
+               :for_event_source_id_and_event_types
+             )
+           ) do
         {:ok, envelope} -> envelope |> WireResult.unwrap() |> maybe_decode(config, opts)
         {:error, reason} -> {:error, reason}
       end
@@ -767,7 +774,14 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventTypeIds: event_type_ids
         )
 
-      case EventSequences.Stub.from_sequence_number(channel, request) do
+      case EventSequences.Stub.from_sequence_number(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               EventSequences.Stub,
+               :from_sequence_number
+             )
+           ) do
         {:ok, envelope} -> envelope |> WireResult.unwrap() |> maybe_decode(config, opts)
         {:error, reason} -> {:error, reason}
       end
@@ -868,7 +882,15 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         )
 
       # CompleteStream answers with a command-result envelope whose payload carries IsSuccess.
-      with {:ok, envelope} <- EventSequences.Stub.complete_stream(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.complete_stream(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :complete_stream
+               )
+             ),
            {:ok, response} <- WireResult.unwrap(envelope) do
         decode_complete_stream_response(response)
       end
@@ -907,7 +929,12 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.redact(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.redact(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(EventSequences.Stub, :redact)
+             ),
            {:ok, _} <- WireResult.unwrap(envelope) do
         :ok
       end
@@ -947,7 +974,15 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           CausedBy: identity_to_proto(build_identity(opts))
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.redact_for_event_source(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.redact_for_event_source(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :redact_for_event_source
+               )
+             ),
            {:ok, _} <- WireResult.unwrap(envelope) do
         :ok
       end
@@ -983,7 +1018,15 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventTypes: Enum.map(event_types, & &1.__chronicle_event_type__(:id))
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.copy_events_for_event_source(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.copy_events_for_event_source(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :copy_events_for_event_source
+               )
+             ),
            {:ok, job_id} <- WireResult.unwrap(envelope) do
         {:ok, guid_to_string(job_id)}
       end
@@ -1329,7 +1372,14 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
         )
 
       # The kernel wraps the answer in a query result envelope; HasEvents lives on its Data.
-      case EventSequences.Stub.has_events_for_event_source_id(channel, request) do
+      case EventSequences.Stub.has_events_for_event_source_id(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               EventSequences.Stub,
+               :has_events_for_event_source_id
+             )
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, has_events?(data)}
@@ -2175,7 +2225,14 @@ defmodule Cratis.Chronicle.EventSequences.EventLog do
           EventStreamType: Keyword.get(opts, :event_stream_type, "")
         )
 
-      case EventSequences.Stub.tail_sequence_number(channel, request) do
+      case EventSequences.Stub.tail_sequence_number(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               EventSequences.Stub,
+               :tail_sequence_number
+             )
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Map.get(data, :SequenceNumber, Map.get(data, :sequence_number, 0))}

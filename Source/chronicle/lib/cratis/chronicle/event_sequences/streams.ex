@@ -69,7 +69,15 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
           EventStreamId: Keyword.get(opts, :event_stream_id, "")
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.closed_streams(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.closed_streams(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :closed_streams
+               )
+             ),
            {:ok, data} <- WireResult.unwrap(envelope) do
         {:ok, Enum.map(data, &decode_closed_stream/1)}
       end
@@ -103,7 +111,15 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
             Keyword.get(opts, :expected_tail_sequence_number, 18_446_744_073_709_551_615)
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.complete_stream_scope(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.complete_stream_scope(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :complete_stream_scope
+               )
+             ),
            {:ok, response} <- WireResult.unwrap(envelope) do
         EventLog.decode_complete_stream_response(response)
       end
@@ -132,7 +148,15 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
           EventStreamId: Keyword.get(opts, :event_stream_id, "")
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.reopen_stream_scope(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.reopen_stream_scope(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :reopen_stream_scope
+               )
+             ),
            {:ok, response} <- WireResult.unwrap(envelope) do
         decode_reopen(response)
       end
@@ -154,7 +178,15 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
           EventStreamId: Keyword.get(opts, :event_stream_id, "")
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.is_stream_scope_completed(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.is_stream_scope_completed(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :is_stream_scope_completed
+               )
+             ),
            {:ok, response} <- WireResult.unwrap(envelope) do
         {:ok, Map.get(response, :IsCompleted, false)}
       end
@@ -192,7 +224,12 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
             SequenceNumbers: deduped
           )
 
-        with {:ok, envelope} <- EventSequences.Stub.metadata_at(channel, request),
+        with {:ok, envelope} <-
+               EventSequences.Stub.metadata_at(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(EventSequences.Stub, :metadata_at)
+               ),
              {:ok, data} <- WireResult.unwrap(envelope) do
           {:ok, Enum.map(data, &decode_metadata/1)}
         end
@@ -264,7 +301,15 @@ defmodule Cratis.Chronicle.EventSequences.Streams do
           EventSourceId: Keyword.get(opts, :event_source_id, "")
         )
 
-      with {:ok, envelope} <- EventSequences.Stub.verify_content(channel, request),
+      with {:ok, envelope} <-
+             EventSequences.Stub.verify_content(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 EventSequences.Stub,
+                 :verify_content
+               )
+             ),
            {:ok, response} <- WireResult.unwrap(envelope) do
         {:ok, decode_verification(Map.get(response, :Result))}
       end

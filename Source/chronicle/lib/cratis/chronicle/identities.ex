@@ -43,7 +43,15 @@ defmodule Cratis.Chronicle.Identities do
           Name: name
         )
 
-      with {:ok, envelope} <- IdentitiesService.Stub.rename_identity(channel, request),
+      with {:ok, envelope} <-
+             IdentitiesService.Stub.rename_identity(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 IdentitiesService.Stub,
+                 :rename_identity
+               )
+             ),
            {:ok, _} <- WireResult.unwrap(envelope) do
         :ok
       end

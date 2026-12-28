@@ -56,7 +56,11 @@ defmodule Cratis.Chronicle.Captures do
           Declaration: capture.__chronicle_capture__(:declaration)
         )
 
-      case Captures.Stub.save_capture(channel, request) do
+      case Captures.Stub.save_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :save_capture)
+           ) do
         {:ok, envelope} ->
           with {:ok, response} <- WireResult.unwrap(envelope) do
             save_capture_result(response)
@@ -89,7 +93,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.start_capture(channel, request) do
+      case Captures.Stub.start_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :start_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -106,7 +114,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.stop_capture(channel, request) do
+      case Captures.Stub.stop_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :stop_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -123,7 +135,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.delete_capture(channel, request) do
+      case Captures.Stub.delete_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :delete_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -136,7 +152,11 @@ defmodule Cratis.Chronicle.Captures do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = struct(GetCapturesRequest, EventStore: config.event_store)
 
-      case Captures.Stub.get_captures(channel, request) do
+      case Captures.Stub.get_captures(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :get_captures)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Enum.map(data || [], &CaptureDetails.from_proto/1)}
@@ -162,7 +182,14 @@ defmodule Cratis.Chronicle.Captures do
           Declaration: declaration_text(capture)
         )
 
-      case Captures.Stub.validate_capture_declaration(channel, request) do
+      case Captures.Stub.validate_capture_declaration(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Captures.Stub,
+               :validate_capture_declaration
+             )
+           ) do
         {:ok, envelope} ->
           with {:ok, response} <- WireResult.unwrap(envelope) do
             messages = Map.get(response, :Messages, [])
@@ -187,7 +214,11 @@ defmodule Cratis.Chronicle.Captures do
           MaxEvents: Keyword.get(opts, :max_events, 0)
         )
 
-      case Captures.Stub.captured_events(channel, request) do
+      case Captures.Stub.captured_events(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :captured_events)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, data || []}

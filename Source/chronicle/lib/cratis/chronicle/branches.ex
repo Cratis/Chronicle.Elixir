@@ -96,7 +96,13 @@ defmodule Cratis.Chronicle.Branches do
           AllowMerge: Keyword.get(opts, :allow_merge, false) == true
         )
 
-      command(Branches.Stub.register_rehearsal(channel, request))
+      command(
+        Branches.Stub.register_rehearsal(
+          channel,
+          request,
+          Cratis.Chronicle.Connections.CallDeadline.opts(Branches.Stub, :register_rehearsal)
+        )
+      )
     end
   end
 
@@ -126,7 +132,14 @@ defmodule Cratis.Chronicle.Branches do
           GracePeriod: BranchLease.to_time_span(lease.grace_period)
         )
 
-      with :ok <- command(Branches.Stub.start_branch(channel, request)) do
+      with :ok <-
+             command(
+               Branches.Stub.start_branch(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(Branches.Stub, :start_branch)
+               )
+             ) do
         get_required(name, id, opts)
       end
     end
@@ -146,7 +159,14 @@ defmodule Cratis.Chronicle.Branches do
           Id: id
         )
 
-      with {:ok, information} <- query(Branches.Stub.get_branch(channel, request)) do
+      with {:ok, information} <-
+             query(
+               Branches.Stub.get_branch(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(Branches.Stub, :get_branch)
+               )
+             ) do
         {:ok, information && Branch.from_wire(information, client(opts), namespace)}
       end
     end
@@ -166,7 +186,14 @@ defmodule Cratis.Chronicle.Branches do
           Name: name
         )
 
-      with {:ok, branches} <- query(Branches.Stub.get_open_branches(channel, request)) do
+      with {:ok, branches} <-
+             query(
+               Branches.Stub.get_open_branches(
+                 channel,
+                 request,
+                 Cratis.Chronicle.Connections.CallDeadline.opts(Branches.Stub, :get_open_branches)
+               )
+             ) do
         {:ok,
          (branches || [])
          |> Enum.filter(&Branch.branch?/1)
@@ -228,7 +255,13 @@ defmodule Cratis.Chronicle.Branches do
           SequenceNumbers: Keyword.get(opts, :events, [])
         )
 
-      command(Branches.Stub.merge_rehearsal(channel, request))
+      command(
+        Branches.Stub.merge_rehearsal(
+          channel,
+          request,
+          Cratis.Chronicle.Connections.CallDeadline.opts(Branches.Stub, :merge_rehearsal)
+        )
+      )
     end
   end
 

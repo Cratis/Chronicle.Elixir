@@ -109,6 +109,62 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
         assert stream_ends(context, pid, :closed) == 500
       end
 
+      test "reports a refused connection to the session and reopens the stream after a wait",
+           context do
+        pid = registered(context)
+
+        send(
+          context.handler,
+          {:stream_down, pid,
+           %GRPC.RPCError{status: 7, message: "The connection is not available to the caller."}}
+        )
+
+        # A refusal can pass on the same connection id, so the stream is reopened with it; the session counts the refusals and
+        # resets itself once they have lasted.
+        assert_receive {:connection_refused, "conn-1"}, 1_000
+        assert_receive {:scheduled, {:reopen, _} = reopen, 500}, 1_000
+        refute_received {:session_lost, _}
+
+        send(context.handler, reopen)
+        assert_receive {:established, "conn-1", _}, 1_000
+      end
+
+      test "backs off between refusals like any other stream that ended", context do
+        pid = registered(context)
+
+        refused = %GRPC.RPCError{
+          status: 7,
+          message: "The connection is not available to the caller."
+        }
+
+        send(context.handler, {:stream_down, pid, refused})
+        assert_receive {:scheduled, {:reopen, _} = first, 500}, 1_000
+        send(context.handler, first)
+        assert_receive {:established, "conn-1", pid}, 1_000
+
+        send(context.handler, {:stream_down, pid, refused})
+        assert_receive {:scheduled, {:reopen, _}, 1_000}, 1_000
+        assert_receive {:connection_refused, "conn-1"}, 1_000
+        assert_receive {:connection_refused, "conn-1"}, 1_000
+      end
+
+      test "does not report a store access refusal as a refused connection", context do
+        pid = registered(context)
+
+        send(
+          context.handler,
+          {:stream_down, pid,
+           %GRPC.RPCError{
+             status: 7,
+             message: "Access to the System event store requires administrator privileges."
+           }}
+        )
+
+        assert_receive {:scheduled, {:reopen, _}, _}, 1_000
+        refute_received {:connection_refused, _}
+        refute_received {:session_lost, _}
+      end
+
       test "reconnects the whole client with a new connection id when the session is lost",
            context do
         pid = registered(context)
@@ -310,6 +366,7 @@ defmodule Cratis.Chronicle.Observers.ObservationReconnectTest do
             send_fun: fn _stream, _result -> :ok end,
             send_after_fun: send_after_fun,
             session_lost_fun: &send(test, {:session_lost, &1}),
+            connection_refused_fun: &send(test, {:connection_refused, &1}),
             observation_reconnect: @observation_reconnect,
             jitter_fun: fn -> 0.0 end,
             now_fun: fn -> Agent.get(clock, & &1) end

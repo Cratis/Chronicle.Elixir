@@ -220,7 +220,13 @@ defmodule Cratis.Chronicle.Observers.Multiplexed.Channel do
   defp default_open(grpc_channel) do
     snapshot = ResponseProcesses.snapshot()
 
-    case Wire.MultiplexedObservation.Stub.observe(grpc_channel) do
+    case Wire.MultiplexedObservation.Stub.observe(
+           grpc_channel,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             Wire.MultiplexedObservation.Stub,
+             :observe
+           )
+         ) do
       %GRPC.Client.Stream{payload: %{response: {:error, reason}}} ->
         snapshot |> ResponseProcesses.started_since() |> ResponseProcesses.stop()
         {:error, reason}

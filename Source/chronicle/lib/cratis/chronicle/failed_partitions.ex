@@ -83,7 +83,14 @@ defmodule Cratis.Chronicle.FailedPartitions do
           ObserverId: observer_id
         )
 
-      case FailedPartitions.Stub.get_failed_partitions(channel, request) do
+      case FailedPartitions.Stub.get_failed_partitions(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               FailedPartitions.Stub,
+               :get_failed_partitions
+             )
+           ) do
         {:ok, response} ->
           failed_partitions =
             response

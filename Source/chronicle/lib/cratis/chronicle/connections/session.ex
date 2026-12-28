@@ -32,7 +32,14 @@ defmodule Cratis.Chronicle.Connections.Session do
 
   require Logger
 
-  alias Cratis.Chronicle.Connections.{Connection, KeepAlive, Lifecycle, ResponseProcesses}
+  alias Cratis.Chronicle.Connections.{
+    Connection,
+    KeepAlive,
+    Lifecycle,
+    ResponseProcesses,
+    SessionResetPolicy
+  }
+
   alias Cratis.Chronicle.Observers.ReconnectBackoff
 
   alias Cratis.Chronicle.Contracts.Clients.{
@@ -90,6 +97,18 @@ defmodule Cratis.Chronicle.Connections.Session do
     GenServer.cast(session, {:session_lost, connection_id})
   end
 
+  @doc """
+  Reports that the kernel refused an observation stream of `connection_id`: it will not let that connection observe.
+
+  A refusal can still pass, so one is only counted. Once they have kept coming for the refusal threshold (two minutes unless the
+  `:session_reset` client option says otherwise) the session is reset with a new connection id, paced like every reset (see
+  `Cratis.Chronicle.Connections.SessionResetPolicy`). A report for a connection id the session no longer uses is ignored.
+  """
+  @spec connection_refused(GenServer.server(), String.t() | nil) :: :ok
+  def connection_refused(session, connection_id) do
+    GenServer.cast(session, {:connection_refused, connection_id})
+  end
+
   @doc false
   @spec name_for(atom() | nil) :: atom() | nil
   def name_for(nil), do: nil
@@ -134,14 +153,19 @@ defmodule Cratis.Chronicle.Connections.Session do
       keepalive_fun: Keyword.get(opts, :keepalive_fun, &KeepAlive.answer/2),
       keepalive_timeout: Keyword.get(opts, :keepalive_timeout) || @default_keepalive_timeout,
       last_keepalive: nil,
+      answers_failing_since: nil,
       watchdog_timer: nil,
       reconnect_timer: nil,
       skip_keep_alive: Keyword.get(opts, :skip_keep_alive, false),
       reconnect_backoff:
         ReconnectBackoff.new(@reconnect_backoff, Keyword.take(opts, [:jitter_fun, :now_fun])),
       send_after_fun: Keyword.get(opts, :send_after_fun, &Process.send_after(self(), &1, &2)),
+      reset_policy: nil,
+      reset_timer: nil,
       ready?: false
     }
+
+    state = %{state | reset_policy: reset_policy(state, opts)}
 
     if Keyword.get(opts, :auto_connect, true), do: send(self(), :connect)
     {:ok, state}
@@ -159,7 +183,15 @@ defmodule Cratis.Chronicle.Connections.Session do
   @impl true
   def handle_cast({:session_lost, connection_id}, state) do
     if session_up?(state) and connection_id == state.connection_id do
-      {:noreply, drop_session(state, :session_lost)}
+      report(state, :report_session_lost, connection_id)
+    else
+      {:noreply, state}
+    end
+  end
+
+  def handle_cast({:connection_refused, connection_id}, state) do
+    if session_up?(state) and connection_id == state.connection_id do
+      report(state, :report_refusal, connection_id)
     else
       {:noreply, state}
     end
@@ -228,11 +260,43 @@ defmodule Cratis.Chronicle.Connections.Session do
   def handle_info(:watchdog, %{last_keepalive: nil} = state), do: {:noreply, state}
 
   def handle_info(:watchdog, state) do
-    if now_ms() - state.last_keepalive > state.keepalive_timeout do
-      {:noreply, drop_session(state, :keepalive_timeout)}
-    else
-      {:noreply, %{state | watchdog_timer: start_watchdog()}}
+    now = now_ms()
+
+    cond do
+      now - state.last_keepalive > state.keepalive_timeout ->
+        {:noreply, drop_session(state, :keepalive_timeout)}
+
+      # One answer that fails or stalls is forgiven: the next keepalive's answer keeps the kernel's LastSeen current. Answers that keep
+      # failing for as long as the kernel waits before evicting the client mean the session is lost, whatever the stream says.
+      state.answers_failing_since && now - state.answers_failing_since > state.keepalive_timeout ->
+        {:noreply, drop_session(state, :keepalive_answers_failed)}
+
+      true ->
+        {:noreply, %{state | watchdog_timer: start_watchdog()}}
     end
+  end
+
+  # An answer outlives the session it was for by up to its timeout; what it says is about a session that is gone by then.
+  def handle_info(:keepalive_answered, state) do
+    if session_up?(state),
+      do: {:noreply, %{state | answers_failing_since: nil}},
+      else: {:noreply, state}
+  end
+
+  def handle_info({:keepalive_answer_failed, reason}, state) do
+    if session_up?(state) do
+      Logger.debug("Chronicle keepalive answer failed: #{inspect(reason)}")
+      {:noreply, %{state | answers_failing_since: state.answers_failing_since || now_ms()}}
+    else
+      {:noreply, state}
+    end
+  end
+
+  # A reset the policy held back, to pace the resets of a session the kernel keeps refusing, is due.
+  def handle_info(:reset_due, state) do
+    state = %{state | reset_timer: nil}
+    {action, policy} = SessionResetPolicy.due(state.reset_policy, live_id(state), now_ms())
+    act(%{state | reset_policy: policy}, action)
   end
 
   def handle_info({:session_down, reason}, state) do
@@ -302,6 +366,62 @@ defmodule Cratis.Chronicle.Connections.Session do
     end
   end
 
+  defp reset_policy(state, opts) do
+    SessionResetPolicy.new(
+      Keyword.get(opts, :session_reset) || [],
+      live_id(state),
+      now_ms()
+    )
+  end
+
+  # The id of the session the reports are about: the one this session connected with.
+  defp live_id(state), do: state.connection_id
+
+  defp report(state, report_fun, connection_id) do
+    {action, policy} =
+      apply(SessionResetPolicy, report_fun, [
+        state.reset_policy,
+        connection_id,
+        live_id(state),
+        now_ms()
+      ])
+
+    act(%{state | reset_policy: policy}, action)
+  end
+
+  defp act(state, :none), do: {:noreply, state}
+
+  defp act(state, {:lasting_refusal, count}) do
+    Logger.warning(
+      "The kernel has refused this client's observers for a lasting time (#{count} refusals); " <>
+        "not resetting the session, as its :session_reset option says"
+    )
+
+    {:noreply, state}
+  end
+
+  defp act(state, {:wait, delay}) do
+    Logger.warning(
+      "Chronicle session reset held back for #{delay} ms; the kernel keeps refusing it"
+    )
+
+    {:noreply, schedule_reset(state, delay)}
+  end
+
+  defp act(state, {:reset, reason}) do
+    if session_up?(state) do
+      Logger.warning("Resetting the Chronicle session: #{reason}")
+      {:noreply, drop_session(state, :session_lost)}
+    else
+      {:noreply, state}
+    end
+  end
+
+  defp schedule_reset(%{reset_timer: timer} = state, _delay) when not is_nil(timer), do: state
+
+  defp schedule_reset(state, delay),
+    do: %{state | reset_timer: state.send_after_fun.(:reset_due, delay)}
+
   # Tears the session down and schedules a fresh connect. Safe to call more than
   # once per drop: both the keepalive loop and the task monitor can report the
   # same failure, and only the first one gets to schedule a reconnect.
@@ -316,7 +436,15 @@ defmodule Cratis.Chronicle.Connections.Session do
 
     notify_disconnected(state, reason)
 
-    state
+    policy =
+      SessionResetPolicy.session_dropped(
+        state.reset_policy,
+        state.connection_id,
+        live_id(state),
+        now_ms()
+      )
+
+    %{state | reset_policy: policy}
     |> teardown()
     |> schedule_reconnect()
   end
@@ -335,6 +463,7 @@ defmodule Cratis.Chronicle.Connections.Session do
         response_processes: [],
         watchdog_timer: nil,
         last_keepalive: nil,
+        answers_failing_since: nil,
         ready?: false
     }
   end

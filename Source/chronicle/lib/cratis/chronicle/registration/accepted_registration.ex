@@ -55,7 +55,14 @@ defmodule Cratis.Chronicle.Registration.AcceptedRegistration do
         Registrant: state.registrant
       )
 
-    case Projections.Stub.get_registration_status(state.channel, request) do
+    case Projections.Stub.get_registration_status(
+           state.channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             Projections.Stub,
+             :get_registration_status
+           )
+         ) do
       {:ok, status} ->
         decide(state, Map.get(status, :State), status, delay, started)
 
