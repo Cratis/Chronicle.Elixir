@@ -37,6 +37,44 @@ string identifier for custom sink types. The kernel must be configured with the 
 
 The configured sink applies to the projections and reducers that client registers, with one exception: a read model declared with `passive: true` is registered with the `None` sink, because it is computed on demand rather than stored. There is no other per-read-model sink override. An unknown atom raises `ArgumentError` when the client starts.
 
+## Storing a read model in an external service
+
+A read model can be stored in an external HTTP or gRPC service instead of Chronicle: the service is the storage, nothing is materialized in Chronicle, and the read model is in the shape the service expects. See [External service sinks](/chronicle/sinks/external-service/) for the behavior and [External services](external-services.md#writing-state-to-an-external-service) for declaring the service's operations.
+
+Name the service and its operations with `external_service_sink:` on the read model. The same configuration serves an HTTP and a gRPC service; the operations are declared on the service. Its projection or reducer then writes there, whatever the client's default sink is:
+
+```elixir
+defmodule MyApp.ReadModels.Customer do
+  use Cratis.Chronicle.ReadModels.ReadModel,
+    external_service_sink: [
+      service: "CustomersApi",
+      upsert: "PutCustomer",
+      remove: "DeleteCustomer",
+      read: "GetCustomer",
+      replay: :allowed
+    ]
+
+  schema do
+    field :id, :string, default: nil
+    field :name, :string, default: nil
+  end
+
+  # define/1 or a Projection / Reducer module for this read model, as usual
+end
+```
+
+| Option | Meaning |
+|---|---|
+| `:service` | The name of the registered external service. Required. |
+| `:upsert` | The operation that stores an instance. Required. |
+| `:read` | The operation that reads an instance back, so Chronicle writes only when the state differs. Required. |
+| `:remove` | The operation that removes an instance. Without it, removals are refused. |
+| `:replay` | `:allowed` (default) re-sends with the same idempotency keys; `:disallowed` makes the observer non-replayable. |
+
+A missing or blank `:service`, `:upsert` or `:read`, an unknown option or a replay other than `:allowed` and `:disallowed` raises `ArgumentError` when the read model compiles, and so does combining the sink with `passive: true`. The kernel refuses the registration when the service does not exist, does not allow writes, or lacks the named operation, and refuses a read model that carries compliance markers (`pii`, `encrypted`).
+
+`Cratis.Chronicle.Sinks.WellKnownSinkTypes.external_service/0` returns the sink type id `"ExternalService"`. It is not a default sink: `default_sink_type_id: :external_service` raises, because a default has no service to name.
+
 ## Multiple clients with different sinks
 
 If your application needs some read models in MongoDB and others in SQL, start
@@ -87,6 +125,7 @@ Pass `:client` when querying to target the right instance:
 | `WellKnownSinkTypes.sql/0` | `"SQL"` |
 | `WellKnownSinkTypes.in_memory/0` | `"InMemory"` |
 | `WellKnownSinkTypes.none/0` | `"None"` |
+| `WellKnownSinkTypes.external_service/0` | `"ExternalService"` |
 | `WellKnownSinkTypes.resolve/1` | Resolves an atom or passthrough string |
 
 `resolve/1` is used internally by `Cratis.Chronicle.Client` to normalize the
