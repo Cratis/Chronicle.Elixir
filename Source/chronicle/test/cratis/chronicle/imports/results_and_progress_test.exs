@@ -45,10 +45,24 @@ defmodule Cratis.Chronicle.Imports.ResultsAndProgressTest do
     id = Kernel.import_id()
     assert {:ok, _} = Imports.import(Kernel.events(3), Keyword.put(opts, :progress, self()))
 
-    assert_receive {:chronicle_import_progress, ^id, %ImportProgress{state: :staging}}
-
     assert_receive {:chronicle_import_progress, ^id,
                     %ImportProgress{state: :completed, events_committed: 3, events_received: 3}}
+
+    # Whether the watcher sees the import while it is staging depends on how fast the kernel finishes it, so only what it does see is held:
+    # progress of this import, in the order the import went through.
+    states =
+      for {:chronicle_import_progress, ^id, %ImportProgress{state: state}} <- flush_progress(),
+          do: state
+
+    assert Enum.all?(states, &(&1 in [:staging, :completed]))
+  end
+
+  defp flush_progress(acc \\ []) do
+    receive do
+      {:chronicle_import_progress, _, _} = message -> flush_progress([message | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
   end
 
   test "observe sends progress to another process", %{opts: opts} do

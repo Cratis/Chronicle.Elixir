@@ -24,32 +24,73 @@ defmodule Cratis.Chronicle.Connections.KeepAlive do
   @typedoc "Answers a single keepalive. Replaceable in tests."
   @type answer_fun :: (%GRPC.Channel{}, String.t() -> :ok | {:error, term()})
 
+  # The kernel evicts a client whose answers stop for more than five seconds, and sends the next keepalive a second after the last. An answer
+  # that has not come back in three is given up on, so the next keepalive's answer can still keep the session alive; the .NET client does
+  # the same (`KeepAliveAnswerTimeout`).
+  @answer_timeout 3_000
+
   @doc """
   Consumes the Connect reply stream, answering every keepalive and reporting
   liveness back to `handler`.
 
   Sends `:keepalive_received` to `handler` for each keepalive, and exactly one
-  `{:session_down, reason}` once the stream errors, ends, or an answer fails.
+  `{:session_down, reason}` once the stream errors or ends.
+
+  An answer is made off the loop that reads the stream, so one that stalls does not hold up the keepalives behind it, and a
+  keepalive that arrives while an answer is still out is not answered again: that answer is what keeps the kernel's `LastSeen`
+  current. The handler hears of each answer's outcome, `:keepalive_answered` or `{:keepalive_answer_failed, reason}`, and decides
+  how long answers may keep failing before the session counts as lost.
   """
-  @spec run(pid(), Enumerable.t(), %GRPC.Channel{}, String.t(), answer_fun()) :: :ok
-  def run(handler, reply_stream, channel, connection_id, answer_fun \\ &__MODULE__.answer/2) do
-    {reason, _status} =
-      Enum.reduce_while(reply_stream, {:stream_ended, :accepting}, fn
-        {:ok, keepalive}, {_reason, status} ->
+  @spec run(pid(), Enumerable.t(), %GRPC.Channel{}, String.t(), answer_fun(), keyword()) :: :ok
+  def run(
+        handler,
+        reply_stream,
+        channel,
+        connection_id,
+        answer_fun \\ &__MODULE__.answer/2,
+        opts \\ []
+      ) do
+    answer_timeout = Keyword.get(opts, :answer_timeout, @answer_timeout)
+
+    {reason, _status, _pending} =
+      Enum.reduce_while(reply_stream, {:stream_ended, :accepting, nil}, fn
+        {:ok, keepalive}, {_reason, status, pending} ->
           send(handler, :keepalive_received)
           status = observe_status(status, keepalive)
 
-          case answer_fun.(channel, connection_id) do
-            :ok -> {:cont, {:stream_ended, status}}
-            {:error, reason} -> {:halt, {{:keepalive_failed, reason}, status}}
-          end
+          pending =
+            answer(pending, handler, answer_fun, channel, connection_id, answer_timeout)
 
-        {:error, reason}, {_reason, status} ->
-          {:halt, {reason, status}}
+          {:cont, {:stream_ended, status, pending}}
+
+        {:error, reason}, {_reason, status, pending} ->
+          {:halt, {reason, status, pending}}
       end)
 
     send(handler, {:session_down, reason})
     :ok
+  end
+
+  defp answer(pending, handler, answer_fun, channel, connection_id, timeout) do
+    if is_pid(pending) and Process.alive?(pending) do
+      pending
+    else
+      spawn(fn ->
+        # An answer that crashes is a failed answer to report, not the end of this process before it can.
+        Process.flag(:trap_exit, true)
+        task = Task.async(fn -> answer_fun.(channel, connection_id) end)
+
+        outcome =
+          case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
+            {:ok, :ok} -> :keepalive_answered
+            {:ok, {:error, reason}} -> {:keepalive_answer_failed, reason}
+            {:exit, reason} -> {:keepalive_answer_failed, {:exit, reason}}
+            nil -> {:keepalive_answer_failed, :timeout}
+          end
+
+        send(handler, outcome)
+      end)
+    end
   end
 
   # The kernel says in each keepalive whether it is taking on work: `Accepting`, `Degraded` (busy)
@@ -93,7 +134,8 @@ defmodule Cratis.Chronicle.Connections.KeepAlive do
   def answer(channel, connection_id) do
     case ConnectionService.Stub.connection_keep_alive(
            channel,
-           struct(KeepAliveMessage, ConnectionId: connection_id)
+           struct(KeepAliveMessage, ConnectionId: connection_id),
+           timeout: @answer_timeout
          ) do
       {:ok, _empty} -> :ok
       {:error, reason} -> {:error, reason}

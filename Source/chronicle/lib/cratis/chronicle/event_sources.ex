@@ -71,7 +71,14 @@ defmodule Cratis.Chronicle.EventSources do
         Sources: modules |> describe!() |> Enum.map(&to_contract/1)
       )
 
-    case EventSources.Stub.register_event_sources(channel, request) do
+    case EventSources.Stub.register_event_sources(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             EventSources.Stub,
+             :register_event_sources
+           )
+         ) do
       {:ok, envelope} ->
         with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
 

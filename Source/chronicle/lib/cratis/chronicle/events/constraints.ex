@@ -77,7 +77,11 @@ defmodule Cratis.Chronicle.Events.Constraints do
         Constraints: definitions
       )
 
-    case Constraints.Stub.register(channel, request) do
+    case Constraints.Stub.register(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(Constraints.Stub, :register)
+         ) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, reason}
     end

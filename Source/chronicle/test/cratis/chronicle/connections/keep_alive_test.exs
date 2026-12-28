@@ -15,8 +15,12 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
     end
   end
 
+  # The kernel pushes a keepalive a second apart; an answer that is still out when the next one arrives is not answered again.
+  # Pacing the stream gives each answer time to finish, so a spec counts answers deterministically.
+  defp paced(items, gap \\ 40), do: Stream.each(items, fn _ -> Process.sleep(gap) end)
+
   test "answers every keepalive the kernel pushes" do
-    stream = [{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}]
+    stream = paced([{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}])
 
     KeepAlive.run(self(), stream, :channel, "conn-1", answering(self()))
 
@@ -50,16 +54,91 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
     assert_receive {:session_down, :stream_ended}
   end
 
-  test "stops answering and reports down when an answer fails" do
-    stream = [{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}]
+  describe "an answer" do
+    test "is reported once it succeeded" do
+      KeepAlive.run(self(), [{:ok, :keepalive}], :channel, "conn-1", answering(self()))
 
-    KeepAlive.run(self(), stream, :channel, "conn-1", answering(self(), {:error, :boom}))
+      assert_receive :keepalive_answered
+    end
 
-    assert_receive {:answered, :channel, "conn-1"}
-    assert_receive {:session_down, {:keepalive_failed, :boom}}
-    # A failing answer means the session is already lost; continuing to consume
-    # the stream would keep it looking alive.
-    refute_receive {:answered, :channel, "conn-1"}, 100
+    test "that fails is reported, and does not end the session or stop the answers behind it" do
+      stream = paced([{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}])
+
+      KeepAlive.run(self(), stream, :channel, "conn-1", answering(self(), {:error, :boom}))
+
+      # One failed answer is not a lost session: the next keepalive's answer can still reach the kernel in time. How long they may
+      # keep failing is for the session to say.
+      assert_receive {:keepalive_answer_failed, :boom}
+      assert_receive {:answered, :channel, "conn-1"}
+      assert_receive {:answered, :channel, "conn-1"}
+      assert_receive {:answered, :channel, "conn-1"}
+      assert_receive {:session_down, :stream_ended}
+    end
+
+    test "that raises is reported as a failure" do
+      raising = fn _channel, _connection_id -> raise "boom" end
+
+      KeepAlive.run(self(), [{:ok, :keepalive}], :channel, "conn-1", raising)
+
+      assert_receive {:keepalive_answer_failed,
+                      {:exit, {%RuntimeError{message: "boom"}, _stacktrace}}}
+    end
+
+    test "that stalls does not hold up the keepalives behind it" do
+      test = self()
+
+      stalling = fn _channel, _connection_id ->
+        send(test, :answer_started)
+        Process.sleep(5_000)
+        :ok
+      end
+
+      stream = paced([{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}])
+      KeepAlive.run(self(), stream, :channel, "conn-1", stalling, answer_timeout: 5_000)
+
+      # The loop read the whole stream, and told the handler of every keepalive, while the first answer was still out.
+      assert_received :answer_started
+      assert_received :keepalive_received
+      assert_received :keepalive_received
+      assert_received :keepalive_received
+      assert_received {:session_down, :stream_ended}
+    end
+
+    test "is not repeated for a keepalive that arrives while it is still out" do
+      test = self()
+
+      slow = fn _channel, _connection_id ->
+        send(test, :answered)
+        Process.sleep(300)
+        :ok
+      end
+
+      stream = paced([{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}])
+      KeepAlive.run(self(), stream, :channel, "conn-1", slow, answer_timeout: 5_000)
+
+      assert_received :answered
+      refute_received :answered
+    end
+
+    test "is given up on at the timeout, and the next keepalive is answered" do
+      test = self()
+      calls = :counters.new(1, [])
+
+      first_stalls = fn _channel, _connection_id ->
+        :counters.add(calls, 1, 1)
+        call = :counters.get(calls, 1)
+        send(test, {:answered, call})
+        if call == 1, do: Process.sleep(5_000), else: :ok
+      end
+
+      stream = paced([{:ok, :keepalive}, {:ok, :keepalive}, {:ok, :keepalive}], 120)
+      KeepAlive.run(self(), stream, :channel, "conn-1", first_stalls, answer_timeout: 60)
+
+      assert_received {:answered, 1}
+      assert_received {:keepalive_answer_failed, :timeout}
+      assert_received {:answered, 2}
+      assert_received :keepalive_answered
+    end
   end
 
   describe "the status the kernel reports" do
@@ -68,7 +147,7 @@ defmodule Cratis.Chronicle.Connections.KeepAliveTest do
     @status_line ~r/Chronicle (reports|is accepting)/
 
     defp run_with(statuses) do
-      stream = Enum.map(statuses, &{:ok, %{Status: &1}})
+      stream = statuses |> Enum.map(&{:ok, %{Status: &1}}) |> paced()
 
       capture_log([level: :info], fn ->
         KeepAlive.run(self(), stream, :channel, "c", answering(self()))

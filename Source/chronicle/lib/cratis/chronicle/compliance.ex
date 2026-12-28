@@ -110,7 +110,14 @@ defmodule Cratis.Chronicle.Compliance do
           Identifier: identifier
         )
 
-      case ComplianceService.Stub.delete_encryption_key(channel, request) do
+      case ComplianceService.Stub.delete_encryption_key(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               ComplianceService.Stub,
+               :delete_encryption_key
+             )
+           ) do
         {:ok, _} -> :ok
         {:error, reason} -> {:error, reason}
       end
@@ -144,7 +151,14 @@ defmodule Cratis.Chronicle.Compliance do
           Identifier: identifier
         )
 
-      case ComplianceService.Stub.allow_new_encryption_key(channel, request) do
+      case ComplianceService.Stub.allow_new_encryption_key(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               ComplianceService.Stub,
+               :allow_new_encryption_key
+             )
+           ) do
         {:ok, _} -> :ok
         {:error, %GRPC.RPCError{status: 12}} -> {:error, :not_supported}
         {:error, reason} -> {:error, reason}

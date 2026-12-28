@@ -122,7 +122,12 @@ defmodule Cratis.Chronicle.Imports.Calls do
     }
 
     with {:ok, channel} <- Connection.channel(target.config.connection) do
-      Imports.Stub.observe_import(channel, request) |> unimplemented_as_unsupported()
+      Imports.Stub.observe_import(
+        channel,
+        request,
+        Cratis.Chronicle.Connections.CallDeadline.opts(Imports.Stub, :observe_import)
+      )
+      |> unimplemented_as_unsupported()
     end
   end
 

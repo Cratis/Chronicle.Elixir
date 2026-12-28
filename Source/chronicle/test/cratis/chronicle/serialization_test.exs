@@ -124,4 +124,54 @@ defmodule Cratis.Chronicle.SerializationTest do
     do: Enum.each(list, &assert_keys_covered(&1, items))
 
   defp assert_keys_covered(_payload, _schema), do: :ok
+
+  describe "a nested struct whose module is not loaded yet" do
+    test "decodes into the struct, not a map with string keys" do
+      dir =
+        Path.join(
+          System.tmp_dir!(),
+          "serialization-unloaded-#{System.unique_integer([:positive])}"
+        )
+
+      File.mkdir_p!(dir)
+      on_exit(fn -> File.rm_rf!(dir) end)
+
+      [{nested, binary}] =
+        Code.compile_string(
+          "defmodule Cratis.Chronicle.SerializationTest.Unloaded do\n  defstruct label: \"\"\nend"
+        )
+
+      File.write!(Path.join(dir, "#{nested}.beam"), binary)
+      :code.purge(nested)
+      :code.delete(nested)
+      Code.prepend_path(dir)
+      refute :erlang.module_loaded(nested)
+
+      Module.create(
+        Cratis.Chronicle.SerializationTest.HoldsUnloadedTyped,
+        quote do
+          use Cratis.Chronicle.Schema
+
+          schema do
+            field :items, {:list, unquote(nested)}
+          end
+        end,
+        __ENV__
+      )
+
+      # Defining the holder loaded the nested module; a VM that loads on demand has not yet when the first state arrives.
+      :code.purge(nested)
+      :code.delete(nested)
+      refute :erlang.module_loaded(nested)
+
+      decoded =
+        Serialization.decode(
+          Cratis.Chronicle.SerializationTest.HoldsUnloadedTyped,
+          ~s({"items": [{"label": "a"}]}),
+          :identity
+        )
+
+      assert [%{__struct__: ^nested, label: "a"}] = decoded.items
+    end
+  end
 end
