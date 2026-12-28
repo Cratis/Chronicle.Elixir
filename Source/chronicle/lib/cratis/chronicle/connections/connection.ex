@@ -49,6 +49,10 @@ defmodule Cratis.Chronicle.Connections.Connection do
       connection keeps reconnecting, with backoff, for as long as it runs.
     * `:reconnect_base_delay` — base reconnect delay in milliseconds (default: 1000).
     * `:reconnect_max_delay` — maximum reconnect delay in milliseconds (default: 10000).
+    * `:connect_attempt_timeout` — milliseconds one dial (resolving, authenticating and
+      connecting to the endpoints) may take before it is abandoned and retried with backoff
+      (default: 60000). Without it a dial that never returns would leave the connection
+      waiting for ever, with nothing, the watchdog included, able to start another.
     * `:auto_connect` — whether to connect immediately on start (default: `true`).
     * `:resolve_fun` — resolves a `chronicle+srv://` host to candidate addresses.
       Defaults to `Cratis.Chronicle.Connections.DnsResolver.resolve/2`. Test-only seam,
@@ -86,6 +90,7 @@ defmodule Cratis.Chronicle.Connections.Connection do
 
   @default_connect_timeout 10_000
   @default_retry_attempts 5
+  @default_connect_attempt_timeout 60_000
   @default_reconnect_base_delay 1_000
   @default_reconnect_max_delay 10_000
   # grpc 1.0.5 replaces (rather than merges) its Mint client_settings when supplied.
@@ -261,6 +266,10 @@ defmodule Cratis.Chronicle.Connections.Connection do
       connection_process: nil,
       connection_monitor: nil,
       connect_attempt: nil,
+      connect_attempt_timeout:
+        Keyword.get(options, :connect_attempt_timeout, @default_connect_attempt_timeout),
+      attempt_monitor: nil,
+      attempt_timer: nil,
       pending_connects: [],
       endpoint_order: EndpointOrder.new(),
       connected_address: nil,
@@ -427,7 +436,37 @@ defmodule Cratis.Chronicle.Connections.Connection do
     attempt = spawn_connect_attempt(state)
 
     {:noreply,
-     %{state | connect_attempt: attempt, round_robin_counter: state.round_robin_counter + 1}}
+     %{
+       state
+       | connect_attempt: attempt,
+         attempt_monitor: Process.monitor(attempt),
+         attempt_timer:
+           Process.send_after(self(), {:attempt_timeout, attempt}, state.connect_attempt_timeout),
+         round_robin_counter: state.round_robin_counter + 1
+     }}
+  end
+
+  # A dial that has not returned in time (a name server, token endpoint or endpoint that never answers) is abandoned: it would hold
+  # `connect_attempt` for ever, and a reconnect request is a no-op while one is in progress.
+  def handle_info({:attempt_timeout, attempt}, %{connect_attempt: attempt} = state) do
+    Process.exit(attempt, :kill)
+
+    Logger.warning(
+      "Chronicle connect attempt did not finish within #{state.connect_attempt_timeout}ms; abandoning it and retrying"
+    )
+
+    {:noreply, state |> finish_attempt() |> schedule_reconnect()}
+  end
+
+  def handle_info({:attempt_timeout, _attempt}, state), do: {:noreply, state}
+
+  # The dial process dying without a result (it raised) must not leave the connection waiting for it either.
+  def handle_info(
+        {:DOWN, ref, :process, attempt, reason},
+        %{attempt_monitor: ref, connect_attempt: attempt} = state
+      ) do
+    Logger.warning("Chronicle connect attempt crashed: #{inspect(reason)}; retrying")
+    {:noreply, state |> finish_attempt() |> schedule_reconnect()}
   end
 
   # What a connect attempt learned about the endpoints, sent just before its result.
@@ -442,7 +481,7 @@ defmodule Cratis.Chronicle.Connections.Connection do
       ) do
     state = succeed_connect(state, channel, session_channel)
     send(attempt, {:connect_accepted, self()})
-    {:noreply, %{state | connect_attempt: nil}}
+    {:noreply, finish_attempt(state)}
   end
 
   def handle_info(
@@ -462,10 +501,9 @@ defmodule Cratis.Chronicle.Connections.Connection do
 
     {:noreply,
      schedule_reconnect(%{
-       state
+       finish_attempt(state)
        | endpoint_order: order,
          attempt_info: %{},
-         connect_attempt: nil,
          channel: nil,
          connected?: false,
          connection_process: nil
@@ -779,6 +817,12 @@ defmodule Cratis.Chronicle.Connections.Connection do
     |> cancel_append_check()
     |> Map.merge(%{connected?: false, channel: nil, connection_process: nil})
     |> schedule_reconnect()
+  end
+
+  defp finish_attempt(state) do
+    if state.attempt_monitor, do: Process.demonitor(state.attempt_monitor, [:flush])
+    cancel_timer(state.attempt_timer)
+    %{state | connect_attempt: nil, attempt_monitor: nil, attempt_timer: nil}
   end
 
   defp schedule_reconnect(%{reconnect_timer: timer_ref} = state) when not is_nil(timer_ref),

@@ -145,6 +145,88 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
     end
   end
 
+  describe "a dial that does not return" do
+    test "is abandoned after the attempt timeout and the next one connects" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+      channel = channel_with_conn(self())
+
+      connect_fun = fn _target, _opts ->
+        case Agent.get_and_update(dials, &{&1, &1 + 1}) do
+          0 -> Process.sleep(:infinity)
+          _ -> {:ok, channel}
+        end
+      end
+
+      conn =
+        start(
+          connect_fun: connect_fun,
+          connect_attempt_timeout: 100,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+      assert Agent.get(dials, & &1) == 2
+    end
+
+    test "is abandoned even when the dial hangs every time, and each retry is made" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+
+      connect_fun = fn _target, _opts ->
+        Agent.update(dials, &(&1 + 1))
+        Process.sleep(:infinity)
+      end
+
+      start(
+        connect_fun: connect_fun,
+        connect_attempt_timeout: 50,
+        reconnect_base_delay: 10,
+        reconnect_max_delay: 20,
+        auto_connect: true
+      )
+
+      assert wait_until(fn -> Agent.get(dials, & &1) >= 3 end)
+    end
+
+    test "is retried when the dial crashes" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+      channel = channel_with_conn(self())
+
+      connect_fun = fn _target, _opts ->
+        case Agent.get_and_update(dials, &{&1, &1 + 1}) do
+          0 -> exit(:boom)
+          _ -> {:ok, channel}
+        end
+      end
+
+      conn =
+        start(
+          connect_fun: connect_fun,
+          connect_attempt_timeout: 60_000,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+    end
+
+    test "is not abandoned while it is still within the attempt timeout" do
+      channel = channel_with_conn(self())
+
+      conn =
+        start(
+          connect_fun: fn _target, _opts ->
+            Process.sleep(150)
+            {:ok, channel}
+          end,
+          connect_attempt_timeout: 1_000,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+    end
+  end
+
   describe "several endpoints" do
     @servers "chronicle://node-a:35000,node-b:35000,node-c:35000?disableTls=true&loadBalancer=round-robin"
 
@@ -522,6 +604,37 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
       assert Connection.connect(conn, 1_000) == :ok
       assert_receive {:resolve_called, "my-service", "1.1.1.1"}
       assert_receive {:target, "ipv4:srv-resolved-host:9999"}
+    end
+
+    test "follows the records when they change between a drop and the reconnect" do
+      test_pid = self()
+      {:ok, records} = Agent.start_link(fn -> "old-node" end)
+      channel = channel_with_conn(self())
+
+      resolve_fun = fn _host, _name_server ->
+        host = Agent.get(records, & &1)
+        {:ok, [%ConnectionString.ServerAddress{host: host, port: 9_999}]}
+      end
+
+      conn =
+        start(
+          connection_string: "chronicle+srv://my-service?disableTls=true",
+          resolve_fun: resolve_fun,
+          connect_fun: fn target, _opts ->
+            send(test_pid, {:target, target})
+            {:ok, channel}
+          end,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert_receive {:target, "ipv4:old-node:9999"}, 1_000
+      assert Connection.connect(conn, 1_000) == :ok
+
+      Agent.update(records, fn _ -> "new-node" end)
+      Connection.reconnect(conn)
+
+      assert_receive {:target, "ipv4:new-node:9999"}, 1_000
     end
 
     test "retries the reconnect loop when SRV resolution fails" do
