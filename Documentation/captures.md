@@ -115,7 +115,7 @@ Register a capture module explicitly with `Cratis.Chronicle.Client`:
 Or rely on `otp_app:` auto-discovery — modules that export `__chronicle_capture__/1` are discovered automatically, the same way reactors, reducers, and webhooks are. Either way, `Cratis.Chronicle.Captures.Registrar` saves every discoverable capture once the client's connection reaches the `:registered` phase, and re-registers on every reconnect:
 
 - It is idempotent: it compares the compiled declaration against what `Cratis.Chronicle.Captures.list/1` reports and skips a capture whose declaration already matches.
-- It warns, rather than fails, before saving over a capture that is `:started` and whose declaration changed — saving a started capture stops it on the kernel, so it comes back stopped.
+- The kernel refuses to save a started capture, so when a `:started` capture's declaration changed, it warns, stops the capture, saves the new declaration and starts it again if the module declares `start: true`.
 - It starts a capture only when it declares `start: true`.
 
 ## Managing a capture directly
