@@ -261,8 +261,11 @@ def main() -> int:
     GENERATED_TEST.write_text(generate_test(), encoding="utf-8")
 
     try:
+        # This job has no Chronicle kernel. The snippets are compiled and run here; the specs they show that need a
+        # real kernel (tagged :integration) are compiled but not run, even when CI=true switches the integration
+        # suite on for the repository's own specs.
         subprocess.run(
-            ["mix", "test", "test/cratis/chronicle/docs_snippets_compilation_test.exs", "--warnings-as-errors"],
+            ["mix", "test", "test/cratis/chronicle/docs_snippets_compilation_test.exs", "--warnings-as-errors", "--exclude", "integration"],
             cwd=MIX_ROOT,
             check=True,
         )
