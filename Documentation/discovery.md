@@ -105,14 +105,13 @@ type whose local generation is not the latest the kernel has (a few in parallel)
 per client start; registration retries reuse its result.
 
 :::note[The kernel has its own rule for schema changes]
-The kernel validates schemas in `RegisterEventTypes`, independent of `:drift_policy`. By default it accepts
-number and boolean properties added to a generation it already has, and rejects a breaking change without
-a new generation. From Chronicle 19.268.0 it also rejects an added text, list or object property that has no default
-value. `default: nil` in the Elixir schema doesn't count as one, so add such a field in a new generation. A server
-administrator can turn off additions for an event store, and all of them are then rejected.
-
-Under `:warn`, a change the kernel accepts is logged and registered. A change it rejects makes registration fail
-for the kernel's own reason. `:fail` stops before the kernel is asked, also for an added property.
+The kernel validates schemas in `RegisterEventTypes`, independent of `:drift_policy`. Drift ignores
+bare `?` format markers. Registration sends them only on Chronicle 19.226.1 or later, as described in
+[Events](./events.md#append-optional-fields-as-nil). From 19.268.0, an added text, list, or object field
+must be nullable or have an explicit kernel default. Ordinary Elixir registration does not publish
+struct defaults, so use a new generation for an added field if the kernel requires a default. A
+server administrator can turn off additions for an event store. An added number or boolean field
+needs no default. A breaking change needs a new generation.
 :::
 
 Read the most recent findings at any time:

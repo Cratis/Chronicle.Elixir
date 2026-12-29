@@ -106,44 +106,46 @@ defmodule Cratis.Chronicle.Discovery.DriftDetectorTest do
     fn _channel, _event_store, _namespace -> {:ok, observers} end
   end
 
+  defp detect_event_drift(module, properties) do
+    report = Report.build(%{event_types: [module]})
+    id = module.__chronicle_event_type__(:id)
+    schema = Jason.encode!(%{"type" => "object", "properties" => properties})
+    stored = %{id => {:ok, [schema_for(id, 1, schema)]}}
+
+    DriftDetector.detect(:fake_channel, report,
+      event_store: "store",
+      fetch_all_event_types_fun: all_fun(stored),
+      fetch_event_type_generations_fun: generations_fun(stored),
+      fetch_observers_fun: observers_fun([])
+    )
+  end
+
   describe "detect/3" do
-    test "finds no drift when the stored schema has the same shape" do
-      report = Report.build(%{event_types: [TrackedEvent]})
-
-      schema =
-        Cratis.Chronicle.Schemas.JsonSchemaGenerator.generate(TrackedEvent, key_transform: :camel)
-
-      stored = %{"tracked-event" => {:ok, [schema_for("tracked-event", 1, schema)]}}
-
-      opts = [
-        event_store: "store",
-        fetch_all_event_types_fun: all_fun(stored),
-        fetch_event_type_generations_fun: generations_fun(stored),
-        fetch_observers_fun: observers_fun([])
-      ]
-
-      assert {:ok, []} = DriftDetector.detect(:fake_channel, report, opts)
+    for {description, module, stored_properties} <- [
+          {"neither schema has a nullable marker", TrackedEvent,
+           %{"name" => %{"type" => "string"}}},
+          {"only the stored schema has the nullable marker", NoteAdded,
+           %{"itemId" => %{"type" => "string"}, "text" => %{"type" => "string", "format" => "?"}}}
+        ] do
+      test "finds no drift when #{description}" do
+        assert {:ok, []} =
+                 detect_event_drift(unquote(module), unquote(Macro.escape(stored_properties)))
+      end
     end
 
-    test "finds schema_changed_without_generation when the stored shape differs" do
-      report = Report.build(%{event_types: [TrackedEvent]})
+    for {description, stored_properties} <- [
+          {"a property's type changes", %{"name" => %{"type" => "number"}}},
+          {"a stored property is missing locally",
+           %{"name" => %{"type" => "string"}, "extra" => %{"type" => "string"}}}
+        ] do
+      test "finds schema_changed_without_generation when #{description}" do
+        assert {:ok, [drift]} =
+                 detect_event_drift(TrackedEvent, unquote(Macro.escape(stored_properties)))
 
-      stored_schema =
-        ~s({"type":"object","properties":{"name":{"type":"string"},"extra":{"type":"string"}}})
-
-      stored = %{"tracked-event" => {:ok, [schema_for("tracked-event", 1, stored_schema)]}}
-
-      opts = [
-        event_store: "store",
-        fetch_all_event_types_fun: all_fun(stored),
-        fetch_event_type_generations_fun: generations_fun(stored),
-        fetch_observers_fun: observers_fun([])
-      ]
-
-      assert {:ok, [drift]} = DriftDetector.detect(:fake_channel, report, opts)
-      assert drift.kind == :event_type
-      assert drift.reason == :schema_changed_without_generation
-      assert drift.severity == :warning
+        assert drift.kind == :event_type
+        assert drift.reason == :schema_changed_without_generation
+        assert drift.severity == :warning
+      end
     end
 
     test "finds observer_missing_from_code for a client-owned reactor absent from the report" do

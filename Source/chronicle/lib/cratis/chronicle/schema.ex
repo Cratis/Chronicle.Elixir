@@ -47,6 +47,11 @@ defmodule Cratis.Chronicle.Schema do
 
   A field cannot be both `pii` and `encrypted`.
 
+  On Chronicle 19.226.1 or later, event registration marks unformatted text, lists, objects and
+  date/time fields with a `nil` default as nullable. It does not mark integers, booleans, UUIDs or
+  enums. The kernel preserves explicit nulls from 19.268.0. Field defaults remain local to
+  Elixir; registration does not publish them to the kernel.
+
   In a read model (or a child type of one) a field also takes **projection options** that say where
   its value comes from: `set_from:`, `set_value:`, `set_from_context:`, `add_from:`, `count:`,
   `clear_with:`, `from_every:`, `join:`, `children_from:`, `removed_with:` and the others of
@@ -321,6 +326,7 @@ defmodule Cratis.Chronicle.Schema do
       name: name,
       type: type,
       default: Keyword.get_lazy(opts, :default, fn -> default(type, mappings) end),
+      declared_default?: Keyword.has_key?(opts, :default),
       pii: pii,
       encrypted: encrypted,
       mappings: mappings

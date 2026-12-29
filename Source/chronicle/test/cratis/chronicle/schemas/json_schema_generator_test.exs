@@ -33,6 +33,7 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorTest do
       field :id, :string
       field :email, :string, pii: "Personal email"
       field :total_orders, :integer
+      field :last_order_at, :datetime
     end
   end
 
@@ -93,11 +94,9 @@ defmodule Cratis.Chronicle.Schemas.JsonSchemaGeneratorTest do
       assert schema["properties"]["firstName"] == %{"type" => "string"}
     end
 
-    test "keeps snake_case keys for read models" do
-      schema =
-        PiiReadModel |> JsonSchemaGenerator.generate(key_transform: :identity) |> Jason.decode!()
-
-      assert Map.has_key?(schema["properties"], "total_orders")
+    test "keeps the read model schema unchanged for nullable fields" do
+      assert JsonSchemaGenerator.generate(PiiReadModel, key_transform: :identity) ==
+               ~s({"properties":{"email":{"compliance":[{"details":"Personal email","metadataType":"PII"}],"type":"string"},"id":{"type":"string"},"last_order_at":{"type":"string"},"total_orders":{"type":"number"}},"type":"object"})
     end
 
     test "embeds PII compliance metadata on adorned event properties" do

@@ -67,6 +67,33 @@ cannot be combined with `:id` - a module is either the current event type or a p
 of one, not both. See [Migrations](./migrations.md) for bridging generations with a
 `Cratis.Chronicle.Events.Migration`.
 
+### Append optional fields as nil
+
+On Chronicle 19.226.1 or later, registration adds a bare `?` format marker to unformatted text,
+list, object, and date/time fields with a `nil` default. Elixir declares dates and times as plain
+text on the wire. From Chronicle 19.268.0, the kernel preserves an explicit `nil` for marked fields
+instead of refusing it as it would for an unmarked field. Omitting the field is unchanged. Once
+recorded, the marker remains even if you roll the client back. On older kernels or when the client
+cannot determine the kernel version, registration sends no marker.
+
+In the Chronicle 19.269.0 test, two event sources could append `nil` to a unique text field, but a
+second source could not append the same non-null text. A typed .NET reader with a non-nullable
+`string` on a positional record read the stored nulls as `null` without an error; that reader
+must check for `null` even though the property is declared non-nullable. This check did not
+register the .NET type.
+
+An explicit `nil` for an integer or boolean field is still refused; making either nullable requires
+a new generation. UUIDs, enums, and fields with an existing format do not get the marker. Elixir
+struct defaults remain local and are not published at registration. See [Discovery](./discovery.md)
+for how the drift policy handles added fields.
+
+The registration matrix on Chronicle 19.269.0 used matching camelCase property names and .NET
+event generation validation enabled. The tested .NET types with non-nullable `string` or
+`IEnumerable<string>` init properties registered with Elixir in either order, with or without the
+marker. The tested nullable counterparts and positional records with `required` fields were
+refused in either order, with or without the marker. The matrix does not establish compatibility
+for other property types or record shapes.
+
 ## Validation errors
 
 A few event type and migration mistakes are checked before the client connects. The client logs
