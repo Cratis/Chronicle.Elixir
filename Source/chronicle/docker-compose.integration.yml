@@ -1,0 +1,48 @@
+# The Chronicle development kernel the integration specs (test/integration) run against.
+#
+#   docker compose -f docker-compose.integration.yml up -d --wait
+#   mix test --include integration
+#   docker compose -f docker-compose.integration.yml down -v
+#
+# `mix test` includes the integration specs on its own when a kernel answers on localhost:35000 (or
+# CHRONICLE_INTEGRATION_CONNECTION_STRING is set, or CI=true). Set CHRONICLE_INTEGRATION_PORT when port 35000
+# is taken, and point CHRONICLE_INTEGRATION_CONNECTION_STRING at that port.
+#
+# The external service specs run an HTTP server on the host that the kernel, in its container, has to
+# reach: `host.docker.internal` resolves to the host on Docker Desktop and, through `extra_hosts`, on Linux
+# (CI). The kernel refuses to write to a private address by default, so the one host and plain HTTP are
+# allowed here; the kernel honors plain HTTP only in the Development environment.
+services:
+  chronicle:
+    image: cratis/chronicle:19.281.1-development-slim
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      - DOTNET_ENVIRONMENT=Development
+      - Cratis__Chronicle__Storage__Type=MongoDB
+      - Cratis__Chronicle__Storage__ConnectionDetails=mongodb://mongodb:27017/?directConnection=true
+      - Cratis__Chronicle__ExternalServices__AllowInsecureHttp=true
+      - Cratis__Chronicle__ExternalServices__AllowedHosts__0=host.docker.internal
+    ports:
+      - 127.0.0.1:${CHRONICLE_INTEGRATION_PORT:-35000}:35000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --insecure --fail --silent https://localhost:35000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  # A single-node replica set, as the kernel needs for transactions.
+  mongodb:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}).ok }" | grep -q 1
+      interval: 5s
+      timeout: 10s
+      retries: 20

@@ -6,6 +6,12 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
 
   alias Cratis.Chronicle.ExternalServices.{Definition, DefinitionBuilder}
 
+  describe "register_all/3" do
+    test "has nothing to send when no service is declared" do
+      assert Cratis.Chronicle.ExternalServices.register_all(nil, "store", []) == :ok
+    end
+  end
+
   describe "DefinitionBuilder" do
     test "http/2 configures an HTTP endpoint" do
       definition =

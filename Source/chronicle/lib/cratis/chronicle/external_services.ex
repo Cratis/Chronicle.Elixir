@@ -20,6 +20,12 @@ defmodule Cratis.Chronicle.ExternalServices do
           )
         end)
 
+  Registered this way, a service exists only once the call returns. A read model stored in an
+  external service (see `Cratis.Chronicle.Sinks.ExternalServiceSink`) is refused by the kernel
+  unless its service is already registered, so declare such services with the `:external_services`
+  start option of `Cratis.Chronicle.Client` instead: the client registers them before the read
+  models.
+
   ## Options
 
     * `:client` — the client name (default: `Cratis.Chronicle.Client`)
@@ -42,14 +48,38 @@ defmodule Cratis.Chronicle.ExternalServices do
   def register(name, configure, opts \\ [])
       when is_binary(name) and is_function(configure, 1) and is_list(opts) do
     with {:ok, channel, config} <- resolve_channel(opts) do
-      definition =
-        DefinitionBuilder.new()
-        |> configure.()
-        |> ensure_builder!(name)
-        |> DefinitionBuilder.build(name, name)
-
-      add_definitions(channel, config.event_store, [definition])
+      add_definitions(channel, config.event_store, [build_definition(name, configure)])
     end
+  end
+
+  @doc """
+  Registers several external services in one call, each given as `{name, configure}` with the
+  `configure` function of `register/3`.
+
+  This is what the `:external_services` start option of `Cratis.Chronicle.Client` runs, before the
+  read models are registered, on the channel and event store the client registers against.
+  """
+  @spec register_all(GRPC.Channel.t(), String.t(), [
+          {String.t(), (DefinitionBuilder.t() -> DefinitionBuilder.t())}
+        ]) ::
+          :ok | {:error, term()}
+  def register_all(_channel, _event_store, []), do: :ok
+
+  def register_all(channel, event_store, services) when is_list(services) do
+    definitions =
+      Enum.map(services, fn {name, configure}
+                            when is_binary(name) and is_function(configure, 1) ->
+        build_definition(name, configure)
+      end)
+
+    add_definitions(channel, event_store, definitions)
+  end
+
+  defp build_definition(name, configure) do
+    DefinitionBuilder.new()
+    |> configure.()
+    |> ensure_builder!(name)
+    |> DefinitionBuilder.build(name, name)
   end
 
   defp add_definitions(channel, event_store, definitions) do

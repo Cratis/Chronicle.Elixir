@@ -117,6 +117,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
       event_sources: Keyword.get(opts, :event_sources, []),
       migrations: Keyword.get(opts, :migrations, []),
       read_models: Keyword.get(opts, :read_models, []),
+      external_services: Keyword.get(opts, :external_services, []),
       reactors: Keyword.get(opts, :reactors, []),
       reducers: Keyword.get(opts, :reducers, []),
       projections: Keyword.get(opts, :projections, []),
@@ -317,6 +318,7 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
            EventTypes.register(channel, state.event_store, all_event_types, state.migrations),
          :ok <- EventSources.register(channel, state.event_store, state.event_sources),
          :ok <- register_constraints(channel, state, all_event_types),
+         :ok <- register_external_services(channel, state),
          :ok <- register_read_models(channel, state),
          :ok <- register_projections(channel, state) do
       :ok
@@ -542,6 +544,18 @@ defmodule Cratis.Chronicle.Registration.Coordinator do
 
     projection_definitions ++
       reducer_definitions ++ declarative_projection_definitions ++ graph_definitions
+  end
+
+  # A read model stored in an external service is refused unless the service is already registered.
+  defp register_external_services(channel, state) do
+    case Cratis.Chronicle.ExternalServices.register_all(
+           channel,
+           state.event_store,
+           state.external_services
+         ) do
+      :ok -> :ok
+      {:error, reason} -> {:error, {:register_external_services, reason}}
+    end
   end
 
   defp register_read_models(channel, state) do

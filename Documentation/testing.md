@@ -229,6 +229,8 @@ should see real appends, reactors, reducers, constraints and concurrency checks.
 
 ## Integration tests against a real kernel
 
+This repository's own integration specs (`Source/chronicle/test/integration`) run in the normal suite, in CI too. Start the pinned kernel with `docker compose -f docker-compose.integration.yml up -d --wait` from `Source/chronicle`; `mix test` then includes them when a kernel answers on `localhost:35000`, when `CHRONICLE_INTEGRATION_CONNECTION_STRING` is set, or when `CI=true`. The external service specs run an HTTP server on the host that the kernel reaches as `host.docker.internal` (set `CHRONICLE_INTEGRATION_HOST_ADDRESS` for a kernel that runs outside Docker); the compose file lets the kernel write to that one host over plain HTTP.
+
 `Cratis.Chronicle.Testing.Integration.setup_isolated_client/2` starts a real
 `Cratis.Chronicle.Client` against a running kernel (read from
 `CHRONICLE_INTEGRATION_CONNECTION_STRING` by default), with a unique event store
