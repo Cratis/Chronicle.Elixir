@@ -114,6 +114,11 @@ defmodule Cratis.Chronicle.Client do
       registered as a projection on their own.
     * `:seeders` — list of seeder modules (each `use Cratis.Chronicle.Seeding.Seeder`). Seeders
       populate the event store with initial events during client startup.
+    * `:external_services` — external services to register before the read models, each
+      `{name, configure}` where `configure` receives a
+      `Cratis.Chronicle.ExternalServices.DefinitionBuilder` and returns it. A read model stored in an
+      external service (`:external_service_sink`) is refused by the kernel unless the service is
+      already registered, so declare it here rather than with `Cratis.Chronicle.ExternalServices.register/3`.
     * `:webhooks` — list of discoverable webhook modules (each
       `use Cratis.Chronicle.WebHooks.Webhook`). These are registered on startup.
     * `:captures` — list of discoverable capture modules (each `use Cratis.Chronicle.Captures.Capture`).
@@ -571,6 +576,7 @@ defmodule Cratis.Chronicle.Client do
            event_sources: event_sources,
            migrations: migrations,
            read_models: read_models,
+           external_services: Keyword.get(opts, :external_services, []),
            reactors: reactors,
            reducers: reducers,
            projections: projections,

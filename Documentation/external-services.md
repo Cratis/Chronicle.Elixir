@@ -180,7 +180,7 @@ Building raises `ArgumentError` before anything is sent when:
 - an HTTP verb is not one of GET, PUT, POST, PATCH or DELETE, a route has no `{key}` or other placeholder, or is not relative to the service;
 - a gRPC method is not `package.Service/Method`, or a name, route or key field is blank.
 
-Every write carries a stable idempotency key and the correlation id (HTTP headers `Idempotency-Key` and `X-Correlation-Id`, gRPC metadata `idempotency-key` and `x-correlation-id`). Register the service before the client registers a read model that names it. See [External service sinks](/chronicle/sinks/external-service/) for what happens on a write, replay and echo protection.
+Every write carries a stable idempotency key and the correlation id (HTTP headers `Idempotency-Key` and `X-Correlation-Id`, gRPC metadata `idempotency-key` and `x-correlation-id`). The kernel refuses a read model whose service is not registered yet, so declare the service with the `:external_services` start option of `Cratis.Chronicle.Client` (a list of `{name, configure}` using the same `configure` function as `register/3`): the client registers those before the read models. `register/3` is for a service that is added while the application runs. See [External service sinks](/chronicle/sinks/external-service/) for what happens on a write, replay and echo protection.
 
 ## Using a named client
 

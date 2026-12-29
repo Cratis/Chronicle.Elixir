@@ -116,9 +116,25 @@ jobs:
         working-directory: ./Source/chronicle
         run: mix compile --warnings-as-errors
 
+      # The integration specs (test/integration) run in the normal suite against a real kernel; `mix test`
+      # includes them when CI is set. See docker-compose.integration.yml.
+      - name: Start the Chronicle kernel
+        working-directory: ./Source/chronicle
+        run: docker compose -f docker-compose.integration.yml up -d --wait
+
       - name: Run tests
         working-directory: ./Source/chronicle
         run: mix test
+
+      - name: Chronicle kernel logs
+        if: failure()
+        working-directory: ./Source/chronicle
+        run: docker compose -f docker-compose.integration.yml logs --no-color chronicle | tail -200
+
+      - name: Stop the Chronicle kernel
+        if: always()
+        working-directory: ./Source/chronicle
+        run: docker compose -f docker-compose.integration.yml down -v
 
   publish:
     name: Publish to Hex
