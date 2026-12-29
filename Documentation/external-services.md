@@ -108,7 +108,7 @@ Writes are off until you call `allow_writes/1`: the permission is per service.
 
 ### HTTP operations
 
-`http_upsert/5`, `http_remove/5` and `http_read/5` take the operation name, an HTTP verb (an atom or a string), and a route relative to the service's address holding `{key}` where the key of the instance goes. Options: `headers:` (a map sent with the call) and `body: :empty` to send no body (the default sends the read model as JSON).
+`http_upsert/5`, `http_remove/5` and `http_read/5` take the operation name, an HTTP verb (an atom or a string), and a route relative to the service's address holding `{key}`, or a placeholder such as `{group}` for a part of a composite key, where the instance goes, in the path or the query string. Options: `headers:` (a map sent with the call) and `body: :empty` to send no body (the default sends the read model as JSON).
 
 ```elixir
 alias Cratis.Chronicle.ExternalServices.DefinitionBuilder
@@ -122,6 +122,39 @@ alias Cratis.Chronicle.ExternalServices.DefinitionBuilder
     |> DefinitionBuilder.http_upsert("PutCustomer", :put, "/customers/{key}")
     |> DefinitionBuilder.http_remove("DeleteCustomer", :delete, "/customers/{key}", body: :empty)
     |> DefinitionBuilder.http_read("GetCustomer", :get, "/customers/{key}", body: :empty)
+  end)
+```
+
+#### Shaping the request and finding the instance
+
+A resource addressed by several values uses a placeholder for each part of the composite key, such as `/groups/{group}/members/{member}`. An operation can also shape its request and say where the instance is in the response:
+
+| Option | Meaning |
+| --- | --- |
+| `body: :patch` | Send a JSON Patch (RFC 6902) of what differs between the state the service holds and the desired state, over the top level properties, instead of the read model. `body: :merge_patch` sends a JSON Merge Patch (RFC 7386). |
+| `rename:` | A map from the property name the service expects to the read model property sent under it. |
+| `omit:` | A list of read model properties left out of the body, such as ones the service owns. |
+| `values:` | A map of properties with a fixed value added to the body. |
+| `env_values:` | A map from a property to the name of an environment variable of the Chronicle server. The kernel reads the value when the request is built, so a secret is neither stored in the registration nor recorded in an event. |
+| `response_path:` | Where in the response the instance is, or the list that holds it, as a dot separated path such as `"items"`. |
+| `response_match:` | A map that picks the instance out of that list: the item whose property equals the value, which is text or a placeholder such as `"{member}"`. When no item matches the instance is absent. |
+
+```elixir
+:ok =
+  Cratis.Chronicle.ExternalServices.register("Groups", fn builder ->
+    builder
+    |> DefinitionBuilder.http("https://api.example.com")
+    |> DefinitionBuilder.allow_writes()
+    |> DefinitionBuilder.http_upsert("PatchMember", :patch, "/groups/{group}/members/{member}",
+      body: :patch,
+      rename: %{"display_name" => "DisplayName"},
+      omit: ["Id"],
+      env_values: %{"password" => "MEMBER_PASSWORD"}
+    )
+    |> DefinitionBuilder.http_read("ListMembers", :get, "/groups/{group}/members",
+      response_path: "items",
+      response_match: %{"id" => "{member}"}
+    )
   end)
 ```
 
@@ -144,7 +177,7 @@ alias Cratis.Chronicle.ExternalServices.DefinitionBuilder
 Building raises `ArgumentError` before anything is sent when:
 
 - an HTTP operation is declared on a gRPC service, a gRPC operation on an HTTP service, or either on a database service, or `allow_writes/1` is called on a database service;
-- an HTTP verb is not one of GET, PUT, POST, PATCH or DELETE, a route has no `{key}` or is not relative to the service;
+- an HTTP verb is not one of GET, PUT, POST, PATCH or DELETE, a route has no `{key}` or other placeholder, or is not relative to the service;
 - a gRPC method is not `package.Service/Method`, or a name, route or key field is blank.
 
 Every write carries a stable idempotency key and the correlation id (HTTP headers `Idempotency-Key` and `X-Correlation-Id`, gRPC metadata `idempotency-key` and `x-correlation-id`). The kernel refuses a read model whose service is not registered yet, so declare the service with the `:external_services` start option of `Cratis.Chronicle.Client` (a list of `{name, configure}` using the same `configure` function as `register/3`): the client registers those before the read models. `register/3` is for a service that is added while the application runs. See [External service sinks](/chronicle/sinks/external-service/) for what happens on a write, replay and echo protection.

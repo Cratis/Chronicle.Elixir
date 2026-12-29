@@ -225,6 +225,51 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
     end
   end
 
+  describe "writing to further services" do
+    defp then_of(sink) do
+      sink |> ExternalServiceSink.to_proto() |> Map.fetch!(:ExternalService) |> Map.fetch!(:Then)
+    end
+
+    test "keeps them in order and carries them on the wire" do
+      sink =
+        ExternalServiceSink.new(
+          service: "Directory",
+          upsert: "PutUser",
+          read: "GetUser",
+          then: [
+            [service: "Mailbox", upsert: "PutMailbox", read: "GetMailbox"],
+            [
+              service: "Groups",
+              upsert: "PutMembership",
+              read: "GetMembership",
+              remove: "DeleteMembership"
+            ]
+          ]
+        )
+
+      then = then_of(sink)
+      assert Enum.map(then, & &1."Service") == ["Mailbox", "Groups"]
+      assert Enum.map(then, & &1."Remove") == ["", "DeleteMembership"]
+    end
+
+    test "has none by default" do
+      sink = ExternalServiceSink.new(service: "A", upsert: "P", read: "G")
+      assert then_of(sink) == []
+    end
+
+    test "refuses an incomplete or repeated service" do
+      base = [service: "A", upsert: "P", read: "G"]
+
+      assert_raise ArgumentError, ~r/needs :read/, fn ->
+        ExternalServiceSink.new(base ++ [then: [[service: "B", upsert: "P"]]])
+      end
+
+      assert_raise ArgumentError, ~r/more than once/, fn ->
+        ExternalServiceSink.new(base ++ [then: [[service: "A", upsert: "P", read: "G"]]])
+      end
+    end
+  end
+
   describe "declaring the sink on a passive read model" do
     test "is refused" do
       assert_raise ArgumentError, ~r/passive and cannot have an external service sink/, fn ->
