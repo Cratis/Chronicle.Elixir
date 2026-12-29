@@ -149,7 +149,12 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       Method: op.method,
       Route: op.route,
       Headers: op.headers,
-      Body: if(op.body == :empty, do: :Empty, else: :ReadModel)
+      Body: body_to_proto(op.body),
+      BodyMap: Map.get(op, :body_map, %{}),
+      BodyOmit: Map.get(op, :body_omit, []),
+      BodyValues: Map.get(op, :body_values, %{}),
+      ResponsePath: Map.get(op, :response_path, ""),
+      ResponseMatch: Map.get(op, :response_match, %{})
     )
   end
 
@@ -161,6 +166,11 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       BodyField: op.body_field
     )
   end
+
+  defp body_to_proto(:empty), do: :Empty
+  defp body_to_proto(:patch), do: :Patch
+  defp body_to_proto(:merge_patch), do: :MergePatch
+  defp body_to_proto(_read_model), do: :ReadModel
 
   defp role_to_proto(:upsert), do: :Upsert
   defp role_to_proto(:remove), do: :Remove

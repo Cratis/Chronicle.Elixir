@@ -53,7 +53,7 @@ defmodule Cratis.Chronicle.MixProject do
       # 19.239 brings the Branches service and the rehearsal and branch on the event context. 19.271 brings
       # the gRPC schema of an external service (a descriptor set the kernel honors instead of reflection); 19.280 brings
       # the external service sink and the write operations of an external service.
-      {:cratis_chronicle_contracts, "~> 19.280"},
+      {:cratis_chronicle_contracts, "~> 19.281"},
       {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},
