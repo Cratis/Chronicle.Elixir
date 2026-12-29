@@ -24,7 +24,12 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             database: "",
             username: "",
             password: "",
-            options: %{}
+            options: %{},
+            grpc_descriptor_set: nil,
+            allow_writes: false,
+            operations: %{}
+
+  @http_verbs ~w(GET PUT POST PATCH DELETE)
 
   @type t :: %__MODULE__{
           type: :http | :grpc | :ms_sql | :postgre_sql,
@@ -36,7 +41,10 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
           database: String.t(),
           username: String.t(),
           password: String.t(),
-          options: %{optional(String.t()) => String.t()}
+          options: %{optional(String.t()) => String.t()},
+          grpc_descriptor_set: binary() | nil,
+          allow_writes: boolean(),
+          operations: %{optional(String.t()) => Definition.operation()}
         }
 
   @doc """
@@ -56,8 +64,9 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   @doc """
   Configures the service as a gRPC endpoint a capture can call a method on.
 
-  The server must have gRPC server reflection enabled, as the capture reads the
-  method's types from it. Authorization and headers apply as for an HTTP endpoint,
+  By default the kernel reads the method's types from the server's gRPC reflection, so
+  the server must have it enabled. A server without reflection is described by a
+  descriptor set instead: see `with_grpc_descriptor_set/2`. Authorization and headers apply as for an HTTP endpoint,
   the headers being sent as call metadata. A capture on it names the method as its
   route: `api_source("Spectrum", route: "spectrum.Parameters/FindParametersStream", poll: "5m")`.
   """
@@ -65,6 +74,45 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   def grpc(%__MODULE__{} = builder, url) when is_binary(url) do
     %{builder | type: :grpc, url: url}
   end
+
+  @doc """
+  Describes the messages of a gRPC endpoint with a protobuf descriptor set, so the kernel
+  never asks the server for them and the server needs no gRPC reflection.
+
+  `descriptor_set` is a serialized `google.protobuf.FileDescriptorSet` of the service and
+  every file it imports, as `protoc --descriptor_set_out=spectrum.desc --include_imports
+  spectrum.proto` writes it. What is registered is what the kernel reads with: it is a
+  snapshot of the `.proto` the client has, so register it again when the service changes
+  (a client does on every connection). Without it, or after `with_grpc_reflection/1`, the
+  kernel uses the server's reflection. Building raises when the endpoint is not gRPC.
+  """
+  @spec with_grpc_descriptor_set(t(), binary()) :: t()
+  def with_grpc_descriptor_set(%__MODULE__{} = builder, descriptor_set)
+      when is_binary(descriptor_set) and byte_size(descriptor_set) > 0 do
+    %{builder | grpc_descriptor_set: descriptor_set}
+  end
+
+  def with_grpc_descriptor_set(%__MODULE__{}, _descriptor_set) do
+    raise ArgumentError, "a gRPC descriptor set is a non-empty binary"
+  end
+
+  @doc """
+  Describes the messages of a gRPC endpoint with a descriptor set read from a file.
+
+  Reads the file now, so a missing file fails here and not when the service is registered.
+  See `with_grpc_descriptor_set/2`.
+  """
+  @spec with_grpc_descriptor_set_file(t(), Path.t()) :: t()
+  def with_grpc_descriptor_set_file(%__MODULE__{} = builder, path) do
+    with_grpc_descriptor_set(builder, File.read!(path))
+  end
+
+  @doc """
+  Has the kernel ask the gRPC server for its messages through server reflection. That is
+  the default; this undoes `with_grpc_descriptor_set/2`.
+  """
+  @spec with_grpc_reflection(t()) :: t()
+  def with_grpc_reflection(%__MODULE__{} = builder), do: %{builder | grpc_descriptor_set: nil}
 
   @doc """
   Configures HTTP basic authentication.
@@ -128,10 +176,70 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   end
 
   @doc """
+  Allows Chronicle to write to the service. Without it the operations are registered but the
+  kernel refuses to write: the permission is per service and off by default.
+  """
+  @spec allow_writes(t()) :: t()
+  def allow_writes(%__MODULE__{} = builder), do: %{builder | allow_writes: true}
+
+  @doc """
+  Declares the HTTP operation that upserts an instance, named `name`.
+
+  `method` is an HTTP verb (`:put`, `"POST"` ...) and `route` is relative to the service's
+  address and holds `{key}` where the key of the instance goes. Options: `:headers` (a map sent
+  with the call) and `body: :empty` to send no body. An HTTP operation needs an HTTP endpoint;
+  building raises for any other.
+  """
+  @spec http_upsert(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
+  def http_upsert(builder, name, method, route, opts \\ []),
+    do: add_http(builder, name, :upsert, method, route, opts)
+
+  @doc "Declares the HTTP operation that removes an instance. See `http_upsert/5`."
+  @spec http_remove(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
+  def http_remove(builder, name, method, route, opts \\ []),
+    do: add_http(builder, name, :remove, method, route, opts)
+
+  @doc """
+  Declares the HTTP operation that reads an instance back, so Chronicle can compare state and
+  write only on a difference. See `http_upsert/5`.
+  """
+  @spec http_read(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
+  def http_read(builder, name, method, route, opts \\ []),
+    do: add_http(builder, name, :read, method, route, opts)
+
+  @doc """
+  Declares the unary gRPC method that upserts an instance, named `name`.
+
+  `method` is `package.Service/Method`; `key_field` is the request field the key goes in;
+  `body_field` is the request field the read model goes in (empty, the default: the read model is
+  the request message). A gRPC operation needs a gRPC endpoint; building raises for any other.
+  """
+  @spec grpc_upsert(t(), String.t(), String.t(), String.t(), String.t()) :: t()
+  def grpc_upsert(builder, name, method, key_field, body_field \\ ""),
+    do: add_grpc(builder, name, :upsert, method, key_field, body_field)
+
+  @doc "Declares the unary gRPC method that removes an instance. See `grpc_upsert/5`."
+  @spec grpc_remove(t(), String.t(), String.t(), String.t()) :: t()
+  def grpc_remove(builder, name, method, key_field),
+    do: add_grpc(builder, name, :remove, method, key_field, "")
+
+  @doc "Declares the unary gRPC method that reads an instance back. See `grpc_upsert/5`."
+  @spec grpc_read(t(), String.t(), String.t(), String.t()) :: t()
+  def grpc_read(builder, name, method, key_field),
+    do: add_grpc(builder, name, :read, method, key_field, "")
+
+  @doc """
   Builds an external service definition.
   """
   @spec build(t(), String.t(), String.t()) :: Definition.t()
   def build(%__MODULE__{} = builder, id, name) when is_binary(id) and is_binary(name) do
+    if builder.grpc_descriptor_set != nil and builder.type != :grpc do
+      raise ArgumentError,
+            "the external service #{inspect(name)} has a gRPC descriptor set, but it is not a gRPC endpoint"
+    end
+
+    validate_operations!(builder, name)
+
     %Definition{
       id: id,
       name: name,
@@ -144,9 +252,107 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       database: builder.database,
       username: builder.username,
       password: builder.password,
-      options: builder.options
+      options: builder.options,
+      grpc_descriptor_set: builder.grpc_descriptor_set,
+      allow_writes: builder.allow_writes,
+      operations: builder.operations
     }
   end
+
+  defp add_http(%__MODULE__{} = builder, name, role, method, route, opts) do
+    name = non_blank!(name, "an operation name")
+    route = non_blank!(route, "the route of operation #{inspect(name)}")
+
+    operation = %{
+      kind: :http,
+      role: role,
+      method: method |> to_string() |> String.trim() |> String.upcase(),
+      route: route,
+      headers: opts |> Keyword.get(:headers, %{}) |> Map.new(),
+      body: Keyword.get(opts, :body, :read_model)
+    }
+
+    unless operation.body in [:read_model, :empty] do
+      raise ArgumentError, "the body of operation #{inspect(name)} is :read_model or :empty"
+    end
+
+    %{builder | operations: Map.put(builder.operations, name, operation)}
+  end
+
+  defp add_grpc(%__MODULE__{} = builder, name, role, method, key_field, body_field) do
+    name = non_blank!(name, "an operation name")
+    method = non_blank!(method, "the method of operation #{inspect(name)}")
+    key_field = non_blank!(key_field, "the key field of operation #{inspect(name)}")
+
+    operation = %{
+      kind: :grpc,
+      role: role,
+      method: method,
+      key_field: key_field,
+      body_field: body_field || ""
+    }
+
+    %{builder | operations: Map.put(builder.operations, name, operation)}
+  end
+
+  defp non_blank!(value, what) when is_binary(value) do
+    if String.trim(value) == "", do: raise(ArgumentError, "#{what} cannot be blank"), else: value
+  end
+
+  defp non_blank!(_value, what), do: raise(ArgumentError, "#{what} must be a string")
+
+  defp validate_operations!(%__MODULE__{} = builder, service) do
+    if builder.allow_writes and builder.type not in [:http, :grpc] do
+      raise ArgumentError,
+            "the external service #{inspect(service)} allows writes, but only an HTTP or gRPC external service can be written to"
+    end
+
+    for {name, op} <- builder.operations do
+      validate_operation!(builder.type, service, name, op)
+    end
+
+    :ok
+  end
+
+  defp validate_operation!(:http, service, name, %{kind: :http} = op) do
+    if op.method not in @http_verbs do
+      raise ArgumentError,
+            "the method of operation #{inspect(name)} of the external service #{inspect(service)} must be an HTTP verb (#{Enum.join(@http_verbs, ", ")})"
+    end
+
+    cond do
+      not String.contains?(op.route, "{key}") ->
+        raise ArgumentError,
+              "the route of operation #{inspect(name)} of the external service #{inspect(service)} must contain '{key}' where the key of the instance goes"
+
+      String.contains?(op.route, "://") or String.starts_with?(op.route, "//") ->
+        raise ArgumentError,
+              "the route of operation #{inspect(name)} of the external service #{inspect(service)} must be relative to the base address of the service"
+
+      true ->
+        :ok
+    end
+  end
+
+  defp validate_operation!(:grpc, service, name, %{kind: :grpc} = op) do
+    case String.split(op.method, "/") do
+      [package_service, method] when package_service != "" and method != "" ->
+        :ok
+
+      _ ->
+        raise ArgumentError,
+              "the method of operation #{inspect(name)} of the external service #{inspect(service)} must be 'package.Service/Method'"
+    end
+  end
+
+  defp validate_operation!(type, service, name, %{kind: kind}) do
+    raise ArgumentError,
+          "the external service #{inspect(service)} declares the #{kind} operation #{inspect(name)}, " <>
+            "but it is #{endpoint_description(type)}"
+  end
+
+  defp endpoint_description(type) when type in [:http, :grpc], do: "a #{type} endpoint"
+  defp endpoint_description(_type), do: "not an HTTP or gRPC endpoint"
 
   defp configure_database(%__MODULE__{} = builder, type, host, database, username, password, port) do
     %{

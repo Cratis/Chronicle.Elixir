@@ -10,9 +10,6 @@ defmodule Cratis.Chronicle.MixProject do
   @source_url "https://github.com/Cratis/Chronicle.Elixir"
 
   def project do
-    default_aware? =
-      Mix.env() == :test and System.get_env("CRATIS_DEFAULT_AWARE_CONTRACTS") == "1"
-
     [
       app: :cratis_chronicle,
       version: @version,
@@ -33,30 +30,15 @@ defmodule Cratis.Chronicle.MixProject do
         &(String.contains?(&1, "/for_") and not String.contains?(&1, "/given/"))
       ],
       test_ignore_filters: [&String.contains?(&1, "/given/")],
-      deps: deps(default_aware?),
+      deps: deps(),
       description:
         "Idiomatic Elixir client for Cratis Chronicle, the open-source event-sourcing database and runtime",
       package: package(),
       source_url: @source_url,
       homepage_url: "https://www.cratis.io/chronicle/clients/elixir/",
       docs: docs()
-    ] ++ default_aware_paths(default_aware?)
-  end
-
-  # From Source/chronicle, run the focused schema registration specs against the newer Hex contract:
-  # MIX_ENV=test CRATIS_DEFAULT_AWARE_CONTRACTS=1 mix deps.get --only test
-  # CRATIS_DEFAULT_AWARE_CONTRACTS=1 mix test --exclude integration test/cratis/chronicle/events/event_schema_registration_test.exs
-  defp default_aware_paths(true) do
-    work = Path.expand("../../.ai-work/default-aware-contracts", __DIR__)
-
-    [
-      lockfile: "test/default_aware_contracts.lock",
-      deps_path: "#{work}/deps",
-      build_path: "#{work}/build"
     ]
   end
-
-  defp default_aware_paths(false), do: []
 
   def application do
     [
@@ -66,10 +48,12 @@ defmodule Cratis.Chronicle.MixProject do
     ]
   end
 
-  defp deps(default_aware?) do
+  defp deps do
     [
-      # 19.239 brings the Branches service and the rehearsal and branch on the event context.
-      {:cratis_chronicle_contracts, if(default_aware?, do: "19.270.0", else: "~> 19.245")},
+      # 19.239 brings the Branches service and the rehearsal and branch on the event context. 19.271 brings
+      # the gRPC schema of an external service (a descriptor set the kernel honors instead of reflection); 19.280 brings
+      # the external service sink and the write operations of an external service.
+      {:cratis_chronicle_contracts, "~> 19.280"},
       {:grpc, "~> 1.1"},
       {:mint, "~> 1.11"},
       {:telemetry, "~> 1.0"},

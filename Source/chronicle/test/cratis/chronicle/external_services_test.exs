@@ -190,6 +190,83 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
       assert Map.get(endpoint, :Database) == nil
     end
 
+    test "a gRPC definition without a descriptor set sends no schema, so the kernel uses reflection" do
+      proto =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+        |> Definition.to_proto()
+
+      assert proto |> Map.get(:Endpoint) |> Map.get(:Schema) == nil
+    end
+
+    test "a gRPC definition with a descriptor set sends it as the schema" do
+      proto =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_grpc_descriptor_set(<<10, 20, 30>>)
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+        |> Definition.to_proto()
+
+      schema = proto |> Map.get(:Endpoint) |> Map.get(:Schema)
+      assert Map.get(schema, :Source) == :Descriptor
+      assert Map.get(schema, :FileDescriptorSet) == <<10, 20, 30>>
+    end
+
+    test "with_grpc_reflection/1 goes back to the default after a descriptor set" do
+      definition =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_grpc_descriptor_set(<<1>>)
+        |> DefinitionBuilder.with_grpc_reflection()
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+
+      assert definition.grpc_descriptor_set == nil
+      assert definition |> Definition.to_proto() |> Map.get(:Endpoint) |> Map.get(:Schema) == nil
+    end
+
+    test "with_grpc_descriptor_set_file/2 reads the file" do
+      path = Path.join(System.tmp_dir!(), "spectrum-#{System.unique_integer([:positive])}.desc")
+      File.write!(path, <<7, 8, 9>>)
+      on_exit(fn -> File.rm(path) end)
+
+      definition =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_grpc_descriptor_set_file(path)
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+
+      assert definition.grpc_descriptor_set == <<7, 8, 9>>
+    end
+
+    test "an empty descriptor set is refused" do
+      assert_raise ArgumentError, fn ->
+        DefinitionBuilder.with_grpc_descriptor_set(DefinitionBuilder.new(), <<>>)
+      end
+    end
+
+    test "a descriptor set on an endpoint that is not gRPC is refused when building" do
+      error =
+        assert_raise ArgumentError, fn ->
+          DefinitionBuilder.new()
+          |> DefinitionBuilder.http("https://api.example.com")
+          |> DefinitionBuilder.with_grpc_descriptor_set(<<1, 2>>)
+          |> DefinitionBuilder.build("api", "Api")
+        end
+
+      assert error.message =~ "\"Api\""
+    end
+
+    test "inspecting a definition shows the size of the descriptor set and not its bytes" do
+      definition =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://spectrum.example.com")
+        |> DefinitionBuilder.with_grpc_descriptor_set(<<1, 2, 3, 4>>)
+        |> DefinitionBuilder.build("spectrum", "spectrum")
+
+      assert inspect(definition) =~ "grpc_descriptor_set: \"4 bytes\""
+    end
+
     test "converts a database definition" do
       proto =
         DefinitionBuilder.new()

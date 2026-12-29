@@ -142,7 +142,11 @@ defmodule Cratis.Chronicle.EventStoreSubscriptions do
           SubscriptionIds: [subscription_id]
         )
 
-      case EventStoreSubscriptions.Stub.remove(channel, request) do
+      case EventStoreSubscriptions.Stub.remove(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(EventStoreSubscriptions.Stub, :remove)
+           ) do
         {:ok, _} -> :ok
         {:error, reason} -> {:error, reason}
       end
@@ -164,7 +168,14 @@ defmodule Cratis.Chronicle.EventStoreSubscriptions do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = struct(GetEventStoreSubscriptionsRequest, TargetEventStore: config.event_store)
 
-      case EventStoreSubscriptions.Stub.get_subscriptions(channel, request) do
+      case EventStoreSubscriptions.Stub.get_subscriptions(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               EventStoreSubscriptions.Stub,
+               :get_subscriptions
+             )
+           ) do
         {:ok, response} ->
           definitions =
             response
@@ -186,7 +197,11 @@ defmodule Cratis.Chronicle.EventStoreSubscriptions do
         Subscriptions: Enum.map(definitions, &Definition.to_proto/1)
       )
 
-    case EventStoreSubscriptions.Stub.add(channel, request) do
+    case EventStoreSubscriptions.Stub.add(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(EventStoreSubscriptions.Stub, :add)
+         ) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, reason}
     end

@@ -21,9 +21,33 @@ defmodule Cratis.Chronicle.Branches.ScopedClientTest do
     use Cratis.Chronicle.Reactors.Reactor, runs_in_branch: ["Forecast", "Simulation"]
   end
 
+  defmodule Quote do
+    defstruct [:price]
+  end
+
+  defmodule QuoteAlert do
+    use Cratis.Chronicle.ReadModels.Reactor, model: Quote
+  end
+
+  defmodule QuoteChart do
+    use Cratis.Chronicle.ReadModels.Reactor, model: Quote, runs_in_branch: "Simulation"
+  end
+
   @reactors [Notifier, QuoteCalculator, Forecaster]
+  @read_model_reactors [QuoteAlert, QuoteChart]
 
   defp start(opts) do
+    {name, children} = start_children(opts)
+    reactors = for %{id: {Cratis.Chronicle.Reactors.Handler, module}} <- children, do: module
+    {Cratis.Chronicle.Client.config(name).namespace, reactors}
+  end
+
+  defp started_read_model_reactors(opts) do
+    {_name, children} = start_children([read_model_reactors: @read_model_reactors] ++ opts)
+    for %{id: {Cratis.Chronicle.ReadModels.Reactors.Handler, module}} <- children, do: module
+  end
+
+  defp start_children(opts) do
     name = :"scoped_client_#{System.unique_integer([:positive])}"
     on_exit(fn -> :persistent_term.erase({Cratis.Chronicle.Client, name}) end)
 
@@ -40,8 +64,7 @@ defmodule Cratis.Chronicle.Branches.ScopedClientTest do
           ]
       )
 
-    reactors = for %{id: {Cratis.Chronicle.Reactors.Handler, module}} <- children, do: module
-    {Cratis.Chronicle.Client.config(name).namespace, reactors}
+    {name, children}
   end
 
   defp branch(name), do: %Branch{name: name, namespace: "Default~main~abcdefghij"}
@@ -59,6 +82,16 @@ defmodule Cratis.Chronicle.Branches.ScopedClientTest do
         use Cratis.Chronicle.Reactors.Reactor, runs_in_branch: ""
       end
     end
+  end
+
+  test "only the read model reactors that opt in for the branch name run in a branch" do
+    assert started_read_model_reactors(branch: branch("Simulation")) == [QuoteChart]
+    assert started_read_model_reactors(branch: branch("Forecast")) == []
+  end
+
+  test "every read model reactor runs in production and in a rehearsal" do
+    assert started_read_model_reactors([]) == @read_model_reactors
+    assert started_read_model_reactors(rehearsal: "Staging") == @read_model_reactors
   end
 
   test "every reactor runs in production and in a rehearsal" do

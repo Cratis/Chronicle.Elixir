@@ -54,6 +54,22 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
     end
   end
 
+  describe "waiting for a connection that does not come" do
+    test "returns the timeout error" do
+      assert Connection.connect(start([]), 10) == {:error, :timeout}
+    end
+
+    test "returns the timeout error when the connection process is too busy to answer" do
+      conn = start([])
+      :sys.suspend(conn)
+
+      assert Connection.connect(conn, 10) == {:error, :timeout}
+
+      :sys.resume(conn)
+      refute Connection.connected?(conn)
+    end
+  end
+
   describe "session channel" do
     test "is the main channel unless a dedicated one is asked for" do
       channel = channel_with_conn(self())
@@ -126,6 +142,244 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
     test "is not handed out while disconnected" do
       conn = start([])
       assert Connection.session_channel(conn) == {:error, :not_connected}
+    end
+  end
+
+  describe "a dial that does not return" do
+    test "is abandoned after the attempt timeout and the next one connects" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+      channel = channel_with_conn(self())
+
+      connect_fun = fn _target, _opts ->
+        case Agent.get_and_update(dials, &{&1, &1 + 1}) do
+          0 -> Process.sleep(:infinity)
+          _ -> {:ok, channel}
+        end
+      end
+
+      conn =
+        start(
+          connect_fun: connect_fun,
+          connect_attempt_timeout: 100,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+      assert Agent.get(dials, & &1) == 2
+    end
+
+    test "is abandoned even when the dial hangs every time, and each retry is made" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+
+      connect_fun = fn _target, _opts ->
+        Agent.update(dials, &(&1 + 1))
+        Process.sleep(:infinity)
+      end
+
+      start(
+        connect_fun: connect_fun,
+        connect_attempt_timeout: 50,
+        reconnect_base_delay: 10,
+        reconnect_max_delay: 20,
+        auto_connect: true
+      )
+
+      assert wait_until(fn -> Agent.get(dials, & &1) >= 3 end)
+    end
+
+    test "is retried when the dial crashes" do
+      {:ok, dials} = Agent.start_link(fn -> 0 end)
+      channel = channel_with_conn(self())
+
+      connect_fun = fn _target, _opts ->
+        case Agent.get_and_update(dials, &{&1, &1 + 1}) do
+          0 -> exit(:boom)
+          _ -> {:ok, channel}
+        end
+      end
+
+      conn =
+        start(
+          connect_fun: connect_fun,
+          connect_attempt_timeout: 60_000,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+    end
+
+    test "is not abandoned while it is still within the attempt timeout" do
+      channel = channel_with_conn(self())
+
+      conn =
+        start(
+          connect_fun: fn _target, _opts ->
+            Process.sleep(150)
+            {:ok, channel}
+          end,
+          connect_attempt_timeout: 1_000,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+    end
+  end
+
+  describe "several endpoints" do
+    @servers "chronicle://node-a:35000,node-b:35000,node-c:35000?disableTls=true&loadBalancer=round-robin"
+
+    # Dials each endpoint in turn; `up` says which of them answer. Reports every dial to the test.
+    defp dialing(test, up) do
+      fn target, _opts ->
+        send(test, {:dialed, target})
+
+        if Enum.any?(up.(), &String.contains?(target, &1)),
+          do: {:ok, Map.put(channel_with_conn(test), :target, target)},
+          else: {:error, :refused}
+      end
+    end
+
+    defp dialed(acc \\ []) do
+      receive do
+        {:dialed, target} -> dialed([target | acc])
+      after
+        100 -> Enum.reverse(acc)
+      end
+    end
+
+    test "falls through to the next endpoint within one attempt when one does not answer" do
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(self(), fn -> ["node-c"] end),
+          # A retry would take five seconds: connecting inside the wait below takes the endpoints being tried in the one attempt.
+          reconnect_base_delay: 5_000,
+          reconnect_max_delay: 5_000,
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 1_000) == :ok
+
+      assert {:ok, %{target: target}} = Connection.channel(conn)
+      assert target =~ "node-c"
+
+      # One attempt reached the endpoint that is up, having tried the others on the way: no wait for a retry in between.
+      assert length(dialed()) <= 3
+    end
+
+    test "tries the endpoint whose session ended last when it reconnects" do
+      test = self()
+      {:ok, up} = Agent.start_link(fn -> ["node-a", "node-b", "node-c"] end)
+
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(test, fn -> Agent.get(up, & &1) end),
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+      assert {:ok, %{target: first}} = Connection.channel(conn)
+      dialed()
+
+      Connection.reconnect(conn)
+
+      assert wait_until(fn ->
+               match?({:ok, %{target: t}} when t != first, Connection.channel(conn))
+             end)
+
+      # Everything is up, and the one that just dropped is not the one it came back to.
+      assert {:ok, %{target: second}} = Connection.channel(conn)
+      refute second == first
+    end
+
+    test "comes back to the endpoint whose session ended when it is the only one left" do
+      test = self()
+      {:ok, up} = Agent.start_link(fn -> ["node-a", "node-b", "node-c"] end)
+
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(test, fn -> Agent.get(up, & &1) end),
+          auto_connect: true
+        )
+
+      assert Connection.connect(conn, 2_000) == :ok
+      assert {:ok, %{target: first}} = Connection.channel(conn)
+      only = first |> String.split(":") |> Enum.find(&String.starts_with?(&1, "node-")) || first
+      Agent.update(up, fn _ -> [node_of(first)] end)
+      dialed()
+
+      Connection.reconnect(conn)
+
+      assert wait_until(fn -> Connection.connected?(conn) end)
+      assert {:ok, %{target: again}} = Connection.channel(conn)
+      assert again == first
+      assert only
+    end
+
+    test "keeps trying every endpoint attempt after attempt while none answers, and connects when one comes back" do
+      test = self()
+      {:ok, up} = Agent.start_link(fn -> [] end)
+
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(test, fn -> Agent.get(up, & &1) end),
+          auto_connect: true
+        )
+
+      refute Connection.connected?(conn)
+      Process.sleep(150)
+      Agent.update(up, fn _ -> ["node-b"] end)
+
+      assert wait_until(fn -> Connection.connected?(conn) end)
+      assert {:ok, %{target: target}} = Connection.channel(conn)
+      assert target =~ "node-b"
+    end
+
+    test "leads with a different endpoint in each attempt while none answers" do
+      test = self()
+
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(test, fn -> [] end),
+          auto_connect: true
+        )
+
+      Process.sleep(400)
+      GenServer.stop(conn)
+      dials = dialed()
+
+      # Each attempt tries all three; the endpoint that leads is not the same one attempt after attempt.
+      leaders = dials |> Enum.chunk_every(3) |> Enum.filter(&(length(&1) == 3)) |> Enum.map(&hd/1)
+      assert length(leaders) >= 3
+      assert length(Enum.uniq(leaders)) > 1
+    end
+
+    test "reports the failure when every endpoint refuses" do
+      conn =
+        start(
+          connection_string: @servers,
+          connect_fun: dialing(self(), fn -> [] end),
+          auto_connect: true
+        )
+
+      assert {:error, _} = Connection.connect(conn, 150)
+      refute Connection.connected?(conn)
+    end
+  end
+
+  defp node_of(target), do: Regex.run(~r/node-[abc]/, target) |> hd()
+
+  defp wait_until(fun, attempts \\ 200) do
+    cond do
+      fun.() -> true
+      attempts == 0 -> false
+      true -> Process.sleep(10) && wait_until(fun, attempts - 1)
     end
   end
 
@@ -350,6 +604,37 @@ defmodule Cratis.Chronicle.Connections.ConnectionTest do
       assert Connection.connect(conn, 1_000) == :ok
       assert_receive {:resolve_called, "my-service", "1.1.1.1"}
       assert_receive {:target, "ipv4:srv-resolved-host:9999"}
+    end
+
+    test "follows the records when they change between a drop and the reconnect" do
+      test_pid = self()
+      {:ok, records} = Agent.start_link(fn -> "old-node" end)
+      channel = channel_with_conn(self())
+
+      resolve_fun = fn _host, _name_server ->
+        host = Agent.get(records, & &1)
+        {:ok, [%ConnectionString.ServerAddress{host: host, port: 9_999}]}
+      end
+
+      conn =
+        start(
+          connection_string: "chronicle+srv://my-service?disableTls=true",
+          resolve_fun: resolve_fun,
+          connect_fun: fn target, _opts ->
+            send(test_pid, {:target, target})
+            {:ok, channel}
+          end,
+          reconnect_base_delay: 10,
+          auto_connect: true
+        )
+
+      assert_receive {:target, "ipv4:old-node:9999"}, 1_000
+      assert Connection.connect(conn, 1_000) == :ok
+
+      Agent.update(records, fn _ -> "new-node" end)
+      Connection.reconnect(conn)
+
+      assert_receive {:target, "ipv4:new-node:9999"}, 1_000
     end
 
     test "retries the reconnect loop when SRV resolution fails" do

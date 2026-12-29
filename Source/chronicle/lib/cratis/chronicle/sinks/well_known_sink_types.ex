@@ -19,6 +19,9 @@ defmodule Cratis.Chronicle.Sinks.WellKnownSinkTypes do
     * `:in_memory_graph` — stores graph projections in the kernel's memory, for development
       and tests
 
+  The `"ExternalService"` sink (`external_service/0`) is declared per read model rather than as a
+  default; see `Cratis.Chronicle.Sinks.ExternalServiceSink`.
+
   ## Example
 
       {Cratis.Chronicle.Client,
@@ -34,6 +37,7 @@ defmodule Cratis.Chronicle.Sinks.WellKnownSinkTypes do
   @none "None"
   @neo4j "Neo4j"
   @in_memory_graph "InMemoryGraph"
+  @external_service "ExternalService"
 
   @doc "Sink type identifier for MongoDB."
   @spec mongodb() :: String.t()
@@ -58,6 +62,15 @@ defmodule Cratis.Chronicle.Sinks.WellKnownSinkTypes do
   @doc "Sink type identifier for the in-memory graph sink."
   @spec in_memory_graph() :: String.t()
   def in_memory_graph, do: @in_memory_graph
+
+  @doc """
+  Sink type identifier for an external service sink.
+
+  It is not a default sink type: it needs the service and operations it writes through, which a
+  read model declares with `external_service_sink:` (see `Cratis.Chronicle.Sinks.ExternalServiceSink`).
+  """
+  @spec external_service() :: String.t()
+  def external_service, do: @external_service
 
   @doc """
   Resolves an atom sink type name to its string identifier.

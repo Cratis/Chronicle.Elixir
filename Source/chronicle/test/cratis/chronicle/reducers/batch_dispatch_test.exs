@@ -4,6 +4,9 @@
 defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
   use ExUnit.Case, async: false
 
+  # The kernel reads this value as "no event was observed"; 0 is the first event.
+  @no_event_observed 18_446_744_073_709_551_615
+
   alias Cratis.Chronicle.Observers.{BatchContext, BatchFunctions}
   alias Cratis.Chronicle.Reducers.{Dispatch, Handler}
 
@@ -159,7 +162,18 @@ defmodule Cratis.Chronicle.Reducers.BatchDispatchTest do
     message =
       Dispatch.build_result(state(BatchAccountReducer), page([{"a", "", [deposit("a", 1, -1)]}]))
 
-    assert %{State: 2, LastSuccessfulObservation: 0, ExceptionMessages: [":negative"]} =
+    assert %{
+             State: 2,
+             LastSuccessfulObservation: @no_event_observed,
+             ExceptionMessages: [":negative"]
+           } =
+             by_partition(message)["a"]
+  end
+
+  test "observes no event of a delivery that expired before it was reduced" do
+    message = Dispatch.expired_result(page([{"a", "", [deposit("a", 1, 2)]}]), "expired")
+
+    assert %{State: 2, LastSuccessfulObservation: @no_event_observed} =
              by_partition(message)["a"]
   end
 

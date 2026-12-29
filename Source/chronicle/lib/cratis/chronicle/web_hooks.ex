@@ -126,7 +126,11 @@ defmodule Cratis.Chronicle.WebHooks do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = struct(GetWebhooksRequest, EventStore: config.event_store)
 
-      case Webhooks.Stub.get_webhooks(channel, request) do
+      case Webhooks.Stub.get_webhooks(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Webhooks.Stub, :get_webhooks)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Enum.map(data || [], &Definition.from_proto/1)}
@@ -150,7 +154,11 @@ defmodule Cratis.Chronicle.WebHooks do
           Webhooks: [webhook_id]
         )
 
-      case Webhooks.Stub.remove_webhooks(channel, request) do
+      case Webhooks.Stub.remove_webhooks(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Webhooks.Stub, :remove_webhooks)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -164,7 +172,11 @@ defmodule Cratis.Chronicle.WebHooks do
         Webhooks: Enum.map(definitions, &Definition.to_proto/1)
       )
 
-    case Webhooks.Stub.add_webhooks(channel, request) do
+    case Webhooks.Stub.add_webhooks(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(Webhooks.Stub, :add_webhooks)
+         ) do
       {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
       {:error, reason} -> {:error, reason}
     end

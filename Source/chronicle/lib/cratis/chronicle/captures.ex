@@ -56,7 +56,11 @@ defmodule Cratis.Chronicle.Captures do
           Declaration: capture.__chronicle_capture__(:declaration)
         )
 
-      case Captures.Stub.save_capture(channel, request) do
+      case Captures.Stub.save_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :save_capture)
+           ) do
         {:ok, envelope} ->
           with {:ok, response} <- WireResult.unwrap(envelope) do
             save_capture_result(response)
@@ -89,7 +93,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.start_capture(channel, request) do
+      case Captures.Stub.start_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :start_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -106,7 +114,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.stop_capture(channel, request) do
+      case Captures.Stub.stop_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :stop_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -123,7 +135,11 @@ defmodule Cratis.Chronicle.Captures do
           CaptureId: guid_from_string(capture_id(capture))
         )
 
-      case Captures.Stub.delete_capture(channel, request) do
+      case Captures.Stub.delete_capture(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :delete_capture)
+           ) do
         {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
         {:error, reason} -> {:error, reason}
       end
@@ -136,7 +152,11 @@ defmodule Cratis.Chronicle.Captures do
     with {:ok, channel, config} <- resolve_channel(opts) do
       request = struct(GetCapturesRequest, EventStore: config.event_store)
 
-      case Captures.Stub.get_captures(channel, request) do
+      case Captures.Stub.get_captures(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :get_captures)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, Enum.map(data || [], &CaptureDetails.from_proto/1)}
@@ -162,7 +182,14 @@ defmodule Cratis.Chronicle.Captures do
           Declaration: declaration_text(capture)
         )
 
-      case Captures.Stub.validate_capture_declaration(channel, request) do
+      case Captures.Stub.validate_capture_declaration(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(
+               Captures.Stub,
+               :validate_capture_declaration
+             )
+           ) do
         {:ok, envelope} ->
           with {:ok, response} <- WireResult.unwrap(envelope) do
             messages = Map.get(response, :Messages, [])
@@ -187,7 +214,11 @@ defmodule Cratis.Chronicle.Captures do
           MaxEvents: Keyword.get(opts, :max_events, 0)
         )
 
-      case Captures.Stub.captured_events(channel, request) do
+      case Captures.Stub.captured_events(
+             channel,
+             request,
+             Cratis.Chronicle.Connections.CallDeadline.opts(Captures.Stub, :captured_events)
+           ) do
         {:ok, envelope} ->
           with {:ok, data} <- WireResult.unwrap(envelope) do
             {:ok, data || []}
@@ -202,10 +233,9 @@ defmodule Cratis.Chronicle.Captures do
   @doc """
   Registers every discoverable capture.
 
-  Idempotent: skips a capture whose declaration already matches the kernel's. Warns (rather
-  than failing) before saving over a started capture whose declaration changed — saving a
-  started capture stops it, so it comes back stopped. Starts a capture only when it declares
-  `start: true`.
+  Idempotent: skips a capture whose declaration already matches the kernel's. The kernel refuses
+  to save a started capture, so one whose declaration changed is stopped first (with a warning),
+  then saved. Starts a capture only when it declares `start: true`.
   """
   @spec register_discovered(keyword()) :: :ok | {:error, term()}
   def register_discovered(opts \\ []) do
@@ -229,33 +259,46 @@ defmodule Cratis.Chronicle.Captures do
     id = module.__chronicle_capture__(:id)
     declaration = module.__chronicle_capture__(:declaration)
     current = Enum.find(existing, &(&1.id == id))
+    steps = plan(current, declaration, module.__chronicle_capture__(:start?))
 
+    if :stop in steps and :save in steps do
+      require Logger
+
+      Logger.warning(
+        "Chronicle capture #{inspect(module)} (#{id}) changed while started on the kernel; " <>
+          "stopping it to save the new declaration."
+      )
+    end
+
+    Enum.reduce_while(steps, :ok, fn step, :ok ->
+      case run_step(step, module, opts) do
+        :ok -> {:cont, :ok}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  @doc false
+  # What it takes to make the kernel hold `declaration` for a capture, given the capture it holds now
+  # (or `nil`). The kernel refuses to save a started capture, so one whose declaration changed is
+  # stopped first; one that already matches is left alone, and only started when it should be running.
+  @spec plan(CaptureDetails.t() | nil, String.t(), boolean()) :: [:stop | :save | :start]
+  def plan(current, declaration, start?) do
     case current do
-      %CaptureDetails{declaration: ^declaration} ->
-        maybe_start(module, current, opts)
+      %CaptureDetails{declaration: ^declaration, status: status} ->
+        if start? and status != :started, do: [:start], else: []
 
       %CaptureDetails{status: :started} ->
-        require Logger
-
-        Logger.warning(
-          "Chronicle capture #{inspect(module)} (#{id}) changed while started on the kernel; " <>
-            "saving stops it. Restart it manually, or declare `start: true` to have it restarted."
-        )
-
-        with {:ok, _} <- register(module, opts), do: maybe_start(module, nil, opts)
+        [:stop, :save] ++ if(start?, do: [:start], else: [])
 
       _ ->
-        with {:ok, _} <- register(module, opts), do: maybe_start(module, nil, opts)
+        [:save] ++ if(start?, do: [:start], else: [])
     end
   end
 
-  defp maybe_start(module, current, opts) do
-    cond do
-      not module.__chronicle_capture__(:start?) -> :ok
-      match?(%CaptureDetails{status: :started}, current) -> :ok
-      true -> start(module, opts)
-    end
-  end
+  defp run_step(:stop, module, opts), do: stop(module, opts)
+  defp run_step(:start, module, opts), do: start(module, opts)
+  defp run_step(:save, module, opts), do: with({:ok, _} <- register(module, opts), do: :ok)
 
   defp capture_id(capture) when is_atom(capture) and not is_nil(capture) do
     if function_exported?(capture, :__chronicle_capture__, 1) do

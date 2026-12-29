@@ -133,6 +133,9 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
     * `:passive` — the projection does not observe events nor write to a sink; instances are
       projected on demand when looked up by key. Defaults to `false`.
     * `:not_rewindable` — the projection cannot be replayed.
+    * `:external_service_sink` — store the read model in an external HTTP or gRPC service instead of
+      Chronicle: `[service: ..., upsert: ..., read: ..., remove: ..., replay: ...]`, see
+      `Cratis.Chronicle.Sinks.ExternalServiceSink`. Not combinable with `:passive`.
     * `:event_sequence` — the event sequence the projection observes. Defaults to `"event-log"`.
     * `:no_auto_map` — turn AutoMap off for the read model; only explicit mappings run (`[NoAutoMap]`).
 
@@ -375,6 +378,10 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
                                end)
       @chronicle_read_model_passive Keyword.get(opts, :passive, false)
       @chronicle_read_model_rewindable not Keyword.get(opts, :not_rewindable, false)
+      @chronicle_read_model_sink Cratis.Chronicle.ReadModels.ReadModel.__sink__!(
+                                   opts,
+                                   __MODULE__
+                                 )
       @chronicle_read_model_event_sequence Keyword.get(opts, :event_sequence, "event-log")
 
       import Cratis.Chronicle.Projections.Definition,
@@ -426,6 +433,23 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
   @doc false
   def __after_compile__(env, _bytecode), do: Definition.check!(env, env.module)
 
+  @doc false
+  def __sink__!(opts, module) do
+    case Keyword.get(opts, :external_service_sink) do
+      nil ->
+        nil
+
+      config ->
+        if Keyword.get(opts, :passive, false) do
+          raise ArgumentError,
+                "#{inspect(module)} is passive and cannot have an external service sink: " <>
+                  "a passive read model is computed on demand and never written"
+        end
+
+        Cratis.Chronicle.Sinks.ExternalServiceSink.new(config)
+    end
+  end
+
   defmacro __before_compile__(env) do
     Cratis.Chronicle.Schema.require_schema!(env, "a read model")
 
@@ -435,6 +459,7 @@ defmodule Cratis.Chronicle.ReadModels.ReadModel do
       def __chronicle_read_model__(:id_source), do: @chronicle_read_model_id_source
       def __chronicle_read_model__(:passive?), do: @chronicle_read_model_passive
       def __chronicle_read_model__(:rewindable?), do: @chronicle_read_model_rewindable
+      def __chronicle_read_model__(:external_service_sink), do: @chronicle_read_model_sink
       def __chronicle_read_model__(:event_sequence), do: @chronicle_read_model_event_sequence
       def __chronicle_read_model__(:pii), do: Enum.reverse(@chronicle_pii)
       def __chronicle_read_model__(:encrypted), do: Enum.reverse(@chronicle_encrypted)

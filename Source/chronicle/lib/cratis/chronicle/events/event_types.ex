@@ -77,7 +77,11 @@ defmodule Cratis.Chronicle.Events.EventTypes do
         DisableValidation: false
       )
 
-    case EventTypes.Stub.register_event_types(channel, request) do
+    case EventTypes.Stub.register_event_types(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(EventTypes.Stub, :register_event_types)
+         ) do
       {:ok, envelope} ->
         with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
 

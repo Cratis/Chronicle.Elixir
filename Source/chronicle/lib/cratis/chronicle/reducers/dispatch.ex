@@ -89,9 +89,7 @@ defmodule Cratis.Chronicle.Reducers.Dispatch do
     outcomes =
       reduce_op
       |> PageMessages.partitions_of()
-      |> Enum.map(fn partition ->
-        %{PartitionSettlement.outcome(partition.partition, :failed, 0) | messages: [reason]}
-      end)
+      |> Enum.map(&PartitionSettlement.failed_without_observation(&1.partition, reason))
 
     encode_result(reduce_op, outcomes)
   end
@@ -117,9 +115,8 @@ defmodule Cratis.Chronicle.Reducers.Dispatch do
 
       {{:exit, reason}, partition} ->
         {%{
-           PartitionSettlement.outcome(partition.partition, :failed, 0)
-           | messages: [inspect(reason)],
-             stack_trace: inspect(reason)
+           PartitionSettlement.failed_without_observation(partition.partition, inspect(reason))
+           | stack_trace: inspect(reason)
          }, nil}
     end)
   end

@@ -112,28 +112,25 @@ defmodule Cratis.Chronicle.Events.EventSchemaRegistrationTest do
     for generation <- [historical, current], do: assert_no_proposals(generation)
   end
 
-  if System.get_env("CRATIS_DEFAULT_AWARE_CONTRACTS") == "1" or
-       Map.has_key?(struct(EventTypeGenerationDefinition), :PropertyDefaults) do
-    test "the omission check rejects a round-tripped property default proposal" do
-      path = "/properties/quantity"
-      defaults = %{path => Jason.encode!(42)}
+  test "the omission check rejects a round-tripped property default proposal" do
+    path = "/properties/quantity"
+    defaults = %{path => Jason.encode!(42)}
 
-      proposal =
-        struct!(EventTypeGenerationDefinition,
-          Generation: 2,
-          Schema: ~s({"type":"object","properties":{"quantity":{"type":"number"}}}),
-          PropertyDefaults: defaults,
-          PropertiesRequiringDefaults: [path]
-        )
+    proposal =
+      struct!(EventTypeGenerationDefinition,
+        Generation: 2,
+        Schema: ~s({"type":"object","properties":{"quantity":{"type":"number"}}}),
+        PropertyDefaults: defaults,
+        PropertiesRequiringDefaults: [path]
+      )
 
-      decoded =
-        proposal
-        |> EventTypeGenerationDefinition.encode()
-        |> EventTypeGenerationDefinition.decode()
+    decoded =
+      proposal
+      |> EventTypeGenerationDefinition.encode()
+      |> EventTypeGenerationDefinition.decode()
 
-      assert %{PropertyDefaults: ^defaults, PropertiesRequiringDefaults: [^path]} = decoded
-      assert_raise ExUnit.AssertionError, fn -> assert_no_proposals(decoded) end
-    end
+    assert %{PropertyDefaults: ^defaults, PropertiesRequiringDefaults: [^path]} = decoded
+    assert_raise ExUnit.AssertionError, fn -> assert_no_proposals(decoded) end
   end
 
   test "bulk registration sends nullable schemas without publishing local defaults" do

@@ -95,6 +95,13 @@ defmodule Cratis.Chronicle.Observers.Multiplexed.ChannelTest do
 
   defp feed(reader, message), do: send(reader, {:kernel, message})
 
+  defp written_messages(count) when count <= 0, do: []
+
+  defp written_messages(count) do
+    assert_receive {:wrote, _, %{Messages: messages}}, 5_000
+    messages ++ written_messages(count - length(messages))
+  end
+
   describe "choosing between one call per observer and one for the connection" do
     test "uses the shared call when the kernel advertises the capability" do
       %{channel: channel} = start_channel()
@@ -211,10 +218,9 @@ defmodule Cratis.Chronicle.Observers.Multiplexed.ChannelTest do
       for delivery_id <- 1..3,
           do: ObserverStream.send_request(stream, reactor_result(delivery_id))
 
-      assert_receive {:wrote, _, %{Messages: messages}}, 500
-
+      # A slow machine may flush in between, so the messages can arrive in several writes.
       assert [nil, 1, 2, 3] =
-               Enum.map(messages, fn message ->
+               Enum.map(written_messages(4), fn message ->
                  case message."Reactor"."Content" do
                    %{Value1: %{DeliveryId: id}} -> id
                    _ -> nil

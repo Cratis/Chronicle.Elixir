@@ -39,6 +39,8 @@ defmodule Cratis.Chronicle.ReadModels.Reactor do
     * `:model` - **(required)** the read model module to react to
     * `:id` - a stable identifier, used for logging (defaults to the module name)
     * `:event_sequence_id` - the event sequence of the read model (default `"event-log"`)
+    * `:runs_in_branch` - a branch name, or a list of them, the reactor runs in. Without it, a
+      client that works in a branch does not start the reactor. See `Cratis.Chronicle.Branches`.
   """
 
   @doc "An instance of the read model was added."
@@ -73,6 +75,9 @@ defmodule Cratis.Chronicle.ReadModels.Reactor do
       @chronicle_rm_reactor_model unquote(model)
       @chronicle_rm_reactor_id Keyword.get(unquote(opts), :id, to_string(__MODULE__))
       @chronicle_rm_reactor_event_sequence unquote(event_sequence_id)
+      @chronicle_rm_reactor_runs_in_branch Cratis.Chronicle.Reactors.Reactor.__runs_in_branch__(
+                                             Keyword.get(unquote(opts), :runs_in_branch, [])
+                                           )
 
       @doc false
       def __chronicle_read_model_reactor__(:model), do: @chronicle_rm_reactor_model
@@ -80,6 +85,9 @@ defmodule Cratis.Chronicle.ReadModels.Reactor do
 
       def __chronicle_read_model_reactor__(:event_sequence_id),
         do: @chronicle_rm_reactor_event_sequence
+
+      def __chronicle_read_model_reactor__(:runs_in_branch),
+        do: @chronicle_rm_reactor_runs_in_branch
     end
   end
 end

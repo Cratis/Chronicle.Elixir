@@ -59,7 +59,14 @@ defmodule Cratis.Chronicle.ExternalServices do
         ExternalServices: Enum.map(definitions, &Definition.to_proto/1)
       )
 
-    case ExternalServicesService.Stub.add_external_services(channel, request) do
+    case ExternalServicesService.Stub.add_external_services(
+           channel,
+           request,
+           Cratis.Chronicle.Connections.CallDeadline.opts(
+             ExternalServicesService.Stub,
+             :add_external_services
+           )
+         ) do
       {:ok, envelope} -> with {:ok, _} <- WireResult.unwrap(envelope), do: :ok
       {:error, reason} -> {:error, reason}
     end

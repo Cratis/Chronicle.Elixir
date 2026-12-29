@@ -29,7 +29,7 @@ end
 
 - `use Cratis.Chronicle.Captures.Capture` registers `:name` (defaults to the module's last segment) and `:id` (defaults to a deterministic UUIDv5 derived from the module's full name, so re-registering the same module updates the same kernel-side capture rather than creating a new one every deploy). Pass `start: true` to have `Cratis.Chronicle.Captures.Registrar` start the capture once it has been saved.
 - Exactly one source is required: `api_source/1,2` (polls a named [External Service](external-services.md)), `webhook_source/1` (an inbound webhook path), or `events_source/1` (captures from another event store's public events, given as a list of registered `Cratis.Chronicle.Events.EventType` modules).
-- On a **gRPC** external service, `route:` is the method to call, `"package.Service/Method"`, and each response message is read as JSON with the property names the fields have in the `.proto` file (a response whose only field is a repeated message is a page of items). The kernel finds the method through the server's reflection, so the server must have it enabled; see [External services](external-services.md).
+- On a **gRPC** external service, `route:` is the method to call, `"package.Service/Method"`, and each response message is read as JSON with the property names the fields have in the `.proto` file (a response whose only field is a repeated message is a page of items). The kernel finds the method through the server's reflection, or in the descriptor set you registered with the service when the server has none; see [External services](external-services.md).
 - `key/1` names the property path used to identify and diff a captured item. For an events source, use `"$eventSourceId"`.
 - `append/2,3` declares an event to append when its `when:` condition matches; `set/2` inside its block maps a target field of the event's struct from a source expression (`"$.path"` for the current payload, `"$context.<property>"` for the capture or event context).
 
@@ -115,7 +115,7 @@ Register a capture module explicitly with `Cratis.Chronicle.Client`:
 Or rely on `otp_app:` auto-discovery — modules that export `__chronicle_capture__/1` are discovered automatically, the same way reactors, reducers, and webhooks are. Either way, `Cratis.Chronicle.Captures.Registrar` saves every discoverable capture once the client's connection reaches the `:registered` phase, and re-registers on every reconnect:
 
 - It is idempotent: it compares the compiled declaration against what `Cratis.Chronicle.Captures.list/1` reports and skips a capture whose declaration already matches.
-- It warns, rather than fails, before saving over a capture that is `:started` and whose declaration changed — saving a started capture stops it on the kernel, so it comes back stopped.
+- The kernel refuses to save a started capture, so when a `:started` capture's declaration changed, it warns, stops the capture, saves the new declaration and starts it again if the module declares `start: true`.
 - It starts a capture only when it declares `start: true`.
 
 ## Managing a capture directly

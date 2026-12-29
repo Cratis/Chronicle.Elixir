@@ -174,9 +174,21 @@ defmodule Cratis.Chronicle.Client do
       over one shared stream to Chronicle instead of one stream each, and they all register in
       one write. Set it to `false` to give each its own stream, which is what a kernel without
       the capability gets in any case.
+    * `:call_deadline` is an application setting, not an option here: `config :cratis_chronicle,
+      call_deadline: 60_000` (milliseconds, or `:infinity`) is how long a unary call to the kernel
+      may take. Long-running calls (registrations, reads of the event log, waits) have none.
     * `:keepalive_timeout` — milliseconds without a keepalive from the kernel after
       which the session is treated as dead and reconnected. Defaults to `5_000`, matching
       the kernel's `connectedClients.staleThresholdSeconds` (5); raise both together.
+    * `:session_reset` — when the session is started over with a new connection id because
+      the kernel keeps refusing its observers; the .NET client's `SessionResetOptions`.
+      `:reset_on_lasting_refusal` (default `true`), `:refusal_threshold` (milliseconds the
+      refusals must have lasted, default `120_000`, at least `30_000`), `:initial_interval`
+      (the wait before a second reset, default `60_000`) and `:maximum_interval` (default
+      `1_800_000`). Resets are paced: the first is immediate, each later one waits twice as
+      long as the one before, up to the maximum, so a kernel that keeps refusing a fresh
+      session is not met with a reconnect storm. An observer told the session is gone
+      (`ClientIsNotConnected`) resets it at once, subject to the same pacing.
     * `:dedicated_session_channel` — defaults to `true`. The session (the Connect
       stream and its keepalive answers) runs on its own HTTP/2 connection to the same
       server, so large reactor and reducer results cannot hold its keepalives back. Set
@@ -370,7 +382,11 @@ defmodule Cratis.Chronicle.Client do
 
     constraints = Enum.uniq(Keyword.get(opts, :constraints, []) ++ discovered.constraints)
 
-    read_model_reactors = Enum.uniq(Keyword.get(opts, :read_model_reactors, []))
+    read_model_reactors =
+      Keyword.get(opts, :read_model_reactors, [])
+      |> Enum.uniq()
+      |> admitted_reactors(namespace, branch_name)
+
     seeders = Enum.uniq(Keyword.get(opts, :seeders, []) ++ discovered.seeders)
     webhooks = Enum.uniq(Keyword.get(opts, :webhooks, []) ++ discovered.webhooks)
     captures = Enum.uniq(Keyword.get(opts, :captures, []) ++ discovered.captures)
@@ -542,6 +558,7 @@ defmodule Cratis.Chronicle.Client do
          client_name: name,
          lifecycle: lifecycle_name,
          keepalive_timeout: Keyword.get(opts, :keepalive_timeout),
+         session_reset: Keyword.get(opts, :session_reset),
          skip_keep_alive: skip_keep_alive?(opts)},
         {Cratis.Chronicle.Observers.Multiplexed.Channel,
          name: Cratis.Chronicle.Observers.Multiplexed.Channel.name_for(name),

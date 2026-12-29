@@ -153,4 +153,66 @@ defmodule Cratis.Chronicle.Connections.TokenProviderTest do
     # not one per RPC (the session answers a keepalive every second).
     assert fetch_count(calls) == 1
   end
+
+  describe "a token endpoint that misbehaves" do
+    defp start_with(fetch_fun, opts \\ []) do
+      {:ok, provider} =
+        TokenProvider.start_link(
+          [
+            connection_string: ConnectionString.parse("chronicle://user:pass@localhost:35000"),
+            fetch_fun: fetch_fun
+          ] ++ opts
+        )
+
+      provider
+    end
+
+    @tag capture_log: true
+    test "that never answers gives no headers once the fetch timeout is up, and leaves the provider answering" do
+      provider = start_with(fn _ -> Process.sleep(:infinity) end, fetch_timeout: 50)
+
+      assert TokenProvider.authorization_headers(provider) == %{}
+      assert Process.alive?(provider)
+    end
+
+    @tag capture_log: true
+    test "that raises gives no headers and does not take the provider down" do
+      provider = start_with(fn _ -> raise "boom" end)
+
+      assert TokenProvider.authorization_headers(provider) == %{}
+      assert Process.alive?(provider)
+    end
+
+    @tag capture_log: true
+    test "that stalls once keeps the cached token for as long as it is valid" do
+      {:ok, calls} = Agent.start_link(fn -> 0 end)
+
+      provider =
+        start_with(
+          fn _ ->
+            case Agent.get_and_update(calls, &{&1, &1 + 1}) do
+              0 -> {:ok, {"token-1", @short_lifetime}}
+              _ -> Process.sleep(:infinity)
+            end
+          end,
+          fetch_timeout: 50
+        )
+
+      assert TokenProvider.authorization_headers(provider) == %{
+               "authorization" => "Bearer token-1"
+             }
+
+      # The token is inside the refresh margin, so this asks for a new one; that stalls, and the valid one keeps flowing.
+      assert TokenProvider.authorization_headers(provider) == %{
+               "authorization" => "Bearer token-1"
+             }
+    end
+
+    test "gives no headers instead of crashing the caller when the provider is gone" do
+      provider = start_with(fn _ -> {:ok, {"t", 3_600}} end)
+      GenServer.stop(provider)
+
+      assert TokenProvider.authorization_headers(provider) == %{}
+    end
+  end
 end

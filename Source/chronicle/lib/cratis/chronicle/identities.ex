@@ -18,6 +18,7 @@ defmodule Cratis.Chronicle.Identities do
   alias Cratis.Chronicle.Connections.Connection
   alias Cratis.Chronicle.Contracts.Identities.Identities, as: IdentitiesService
   alias Cratis.Chronicle.Contracts.Identities.RenameIdentityRequest
+  alias Cratis.Chronicle.WireResult
 
   @doc """
   Renames the name of an identity, identified by its subject.
@@ -42,9 +43,17 @@ defmodule Cratis.Chronicle.Identities do
           Name: name
         )
 
-      case IdentitiesService.Stub.rename_identity(channel, request) do
-        {:ok, _} -> :ok
-        {:error, reason} -> {:error, reason}
+      with {:ok, envelope} <-
+             IdentitiesService.Stub.rename_identity(
+               channel,
+               request,
+               Cratis.Chronicle.Connections.CallDeadline.opts(
+                 IdentitiesService.Stub,
+                 :rename_identity
+               )
+             ),
+           {:ok, _} <- WireResult.unwrap(envelope) do
+        :ok
       end
     end
   end
