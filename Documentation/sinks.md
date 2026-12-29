@@ -70,6 +70,7 @@ end
 | `:read` | The operation that reads an instance back, so Chronicle writes only when the state differs. Required. |
 | `:remove` | The operation that removes an instance. Without it, removals are refused. |
 | `:replay` | `:allowed` (default) re-sends with the same idempotency keys; `:disallowed` makes the observer non-replayable. |
+| `:then` | Further services the same state is written to, in order after the first: a list of keyword lists with `:service`, `:upsert`, `:read` and optionally `:remove`. A removal goes in the reverse order, so a resource that depends on another is removed before the one it depends on. Every service needs a read operation and a service can be named once. |
 
 A missing or blank `:service`, `:upsert` or `:read`, an unknown option or a replay other than `:allowed` and `:disallowed` raises `ArgumentError` when the read model compiles, and so does combining the sink with `passive: true`. The kernel refuses the registration when the service does not exist, does not allow writes, or lacks the named operation, and refuses a read model that carries compliance markers (`pii`, `encrypted`).
 

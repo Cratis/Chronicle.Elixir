@@ -186,9 +186,28 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   Declares the HTTP operation that upserts an instance, named `name`.
 
   `method` is an HTTP verb (`:put`, `"POST"` ...) and `route` is relative to the service's
-  address and holds `{key}` where the key of the instance goes. Options: `:headers` (a map sent
-  with the call) and `body: :empty` to send no body. An HTTP operation needs an HTTP endpoint;
-  building raises for any other.
+  address and holds `{key}`, or a placeholder such as `{group}` for a part of a composite key,
+  where the instance goes, in the path or the query string. An HTTP operation needs an HTTP
+  endpoint; building raises for any other.
+
+  Options:
+
+    * `:headers` — a map sent with the call.
+    * `:body` — `:read_model` (default), `:empty` to send no body, `:patch` to send a JSON Patch
+      (RFC 6902) of what differs between the state the service holds and the desired state, over
+      the top level properties, or `:merge_patch` for a JSON Merge Patch (RFC 7386).
+    * `:rename` — a map from a property name the service expects to the read model property sent
+      under it.
+    * `:omit` — a list of read model properties left out of the body, such as ones the service owns.
+    * `:values` — a map of properties with a fixed value added to the body.
+    * `:env_values` — a map from a property to the name of an environment variable of the Chronicle
+      server its value is read from when the request is built, so a secret is neither stored in
+      the registration nor recorded in an event.
+    * `:response_path` — where in the response the instance is, or the list that holds it, as a dot
+      separated path such as `"items"`.
+    * `:response_match` — a map picking the instance out of that list: the item whose property
+      equals the value, which is text or a placeholder such as `"{member}"` for a part of the key.
+      When no item matches the instance is absent.
   """
   @spec http_upsert(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
   def http_upsert(builder, name, method, route, opts \\ []),
@@ -269,15 +288,40 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       method: method |> to_string() |> String.trim() |> String.upcase(),
       route: route,
       headers: opts |> Keyword.get(:headers, %{}) |> Map.new(),
-      body: Keyword.get(opts, :body, :read_model)
+      body: Keyword.get(opts, :body, :read_model),
+      body_map: opts |> Keyword.get(:rename, %{}) |> stringify!(name, :rename),
+      body_omit: opts |> Keyword.get(:omit, []) |> Enum.map(&to_string/1),
+      body_values: build_values(name, opts),
+      response_path: Keyword.get(opts, :response_path, ""),
+      response_match:
+        opts |> Keyword.get(:response_match, %{}) |> stringify!(name, :response_match)
     }
 
-    unless operation.body in [:read_model, :empty] do
-      raise ArgumentError, "the body of operation #{inspect(name)} is :read_model or :empty"
+    unless operation.body in [:read_model, :empty, :patch, :merge_patch] do
+      raise ArgumentError,
+            "the body of operation #{inspect(name)} is :read_model, :empty, :patch or :merge_patch"
     end
 
     %{builder | operations: Map.put(builder.operations, name, operation)}
   end
+
+  defp build_values(name, opts) do
+    values = opts |> Keyword.get(:values, %{}) |> stringify!(name, :values)
+
+    env_values =
+      opts
+      |> Keyword.get(:env_values, %{})
+      |> stringify!(name, :env_values)
+      |> Map.new(fn {property, variable} -> {property, "{env:#{variable}}"} end)
+
+    Map.merge(values, env_values)
+  end
+
+  defp stringify!(map, _name, _option) when is_map(map) or is_list(map),
+    do: Map.new(map, fn {key, value} -> {to_string(key), to_string(value)} end)
+
+  defp stringify!(_other, name, option),
+    do: raise(ArgumentError, "the #{inspect(option)} of operation #{inspect(name)} is a map")
 
   defp add_grpc(%__MODULE__{} = builder, name, role, method, key_field, body_field) do
     name = non_blank!(name, "an operation name")
@@ -321,9 +365,9 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
     end
 
     cond do
-      not String.contains?(op.route, "{key}") ->
+      not Regex.match?(~r/\{[A-Za-z_][A-Za-z0-9_.\-]*\}/, op.route) ->
         raise ArgumentError,
-              "the route of operation #{inspect(name)} of the external service #{inspect(service)} must contain '{key}' where the key of the instance goes"
+              "the route of operation #{inspect(name)} of the external service #{inspect(service)} must contain '{key}', or a placeholder such as '{group}' for a part of the key, where the instance goes"
 
       String.contains?(op.route, "://") or String.starts_with?(op.route, "//") ->
         raise ArgumentError,

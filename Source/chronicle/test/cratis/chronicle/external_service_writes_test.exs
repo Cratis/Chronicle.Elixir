@@ -190,7 +190,7 @@ defmodule Cratis.Chronicle.ExternalServiceWritesTest do
     end
 
     test "an unknown body" do
-      assert_raise ArgumentError, ~r/:read_model or :empty/, fn ->
+      assert_raise ArgumentError, ~r/:read_model, :empty, :patch or :merge_patch/, fn ->
         DefinitionBuilder.http_upsert(http(), "Put", :put, "/c/{key}", body: :json)
       end
     end

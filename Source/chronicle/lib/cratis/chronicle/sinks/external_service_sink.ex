@@ -35,6 +35,10 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
     * `:remove` — the name of the operation that removes an instance. Without it, removals are refused.
     * `:replay` — `:allowed` (default) re-sends state with the same idempotency keys when the
       observer is replayed; `:disallowed` makes the observer non-replayable.
+    * `:then` — further services the same state is written to, in order after the first, each a
+      keyword list of `:service`, `:upsert`, `:read` and optionally `:remove`. A removal goes the
+      other way, the last service first, so a resource that depends on another is removed before
+      the one it depends on. Every service needs a read operation and a service can be named once.
 
   The service must allow writes (`DefinitionBuilder.allow_writes/1`) and be registered before the
   read model is. A read model carrying compliance markers (`pii`, `encrypted`) is refused by the
@@ -42,20 +46,34 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
   """
 
   alias Bcl.Guid, as: BclGuid
-  alias Cratis.Chronicle.Contracts.ReadModels.{ExternalServiceSinkConfiguration, SinkDefinition}
+
+  alias Cratis.Chronicle.Contracts.ReadModels.{
+    ExternalServiceSinkConfiguration,
+    ExternalServiceSinkTarget,
+    SinkDefinition
+  }
+
   alias Cratis.Chronicle.Sinks.WellKnownSinkTypes
 
   @enforce_keys [:service, :upsert, :read]
-  defstruct [:service, :upsert, :remove, :read, replay: :allowed]
+  defstruct [:service, :upsert, :remove, :read, replay: :allowed, then: []]
 
   @type replay :: :allowed | :disallowed
+
+  @type target :: %{
+          service: String.t(),
+          upsert: String.t(),
+          read: String.t(),
+          remove: String.t() | nil
+        }
 
   @type t :: %__MODULE__{
           service: String.t(),
           upsert: String.t(),
           remove: String.t() | nil,
           read: String.t(),
-          replay: replay()
+          replay: replay(),
+          then: [target()]
         }
 
   @doc """
@@ -65,12 +83,12 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
   def new(%__MODULE__{} = sink), do: sink
 
   def new(opts) when is_list(opts) do
-    unknown = Keyword.keys(opts) -- [:service, :upsert, :remove, :read, :replay]
+    unknown = Keyword.keys(opts) -- [:service, :upsert, :remove, :read, :replay, :then]
 
     if unknown != [] do
       raise ArgumentError,
             "unknown external service sink option(s) #{inspect(unknown)}; " <>
-              "use :service, :upsert, :remove, :read and :replay"
+              "use :service, :upsert, :remove, :read, :replay and :then"
     end
 
     replay = Keyword.get(opts, :replay, :allowed)
@@ -80,12 +98,15 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
             "the replay of an external service sink is :allowed or :disallowed, got #{inspect(replay)}"
     end
 
+    service = required!(opts, :service)
+
     %__MODULE__{
-      service: required!(opts, :service),
+      service: service,
       upsert: required!(opts, :upsert),
       read: required!(opts, :read),
       remove: optional!(opts, :remove),
-      replay: replay
+      replay: replay,
+      then: targets!(Keyword.get(opts, :then, []), service)
     }
   end
 
@@ -106,9 +127,60 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
           Upsert: sink.upsert,
           Remove: sink.remove || "",
           Read: sink.read,
-          Replay: if(sink.replay == :disallowed, do: :Disallowed, else: :Allowed)
+          Replay: if(sink.replay == :disallowed, do: :Disallowed, else: :Allowed),
+          Then: Enum.map(sink.then, &target_to_proto/1)
         )
     )
+  end
+
+  defp target_to_proto(target) do
+    struct(ExternalServiceSinkTarget,
+      Service: target.service,
+      Upsert: target.upsert,
+      Remove: target.remove || "",
+      Read: target.read
+    )
+  end
+
+  defp targets!(targets, first) when is_list(targets) do
+    {targets, _names} =
+      Enum.map_reduce(targets, MapSet.new([String.trim(first)]), fn target, names ->
+        unless Keyword.keyword?(target) do
+          raise ArgumentError,
+                "a further service of an external service sink is a keyword list, got #{inspect(target)}"
+        end
+
+        unknown = Keyword.keys(target) -- [:service, :upsert, :remove, :read]
+
+        if unknown != [] do
+          raise ArgumentError,
+                "unknown option(s) #{inspect(unknown)} on a further service of an external service sink; " <>
+                  "use :service, :upsert, :read and :remove"
+        end
+
+        service = required!(target, :service)
+
+        if MapSet.member?(names, String.trim(service)) do
+          raise ArgumentError,
+                "an external service sink names the service #{inspect(service)} more than once"
+        end
+
+        built = %{
+          service: service,
+          upsert: required!(target, :upsert),
+          read: required!(target, :read),
+          remove: optional!(target, :remove)
+        }
+
+        {built, MapSet.put(names, String.trim(service))}
+      end)
+
+    targets
+  end
+
+  defp targets!(other, _first) do
+    raise ArgumentError,
+          "the :then of an external service sink is a list of services, got #{inspect(other)}"
   end
 
   defp required!(opts, key) do
