@@ -6,11 +6,12 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
 
   @moduletag :integration
 
-  alias Cratis.Chronicle.{Client, WireResult}
+  alias Cratis.Chronicle.{Client, Compliance, WireResult}
   alias Cratis.Chronicle.Connections.Connection
   alias Cratis.Chronicle.Contracts.EventTypes, as: Contracts
   alias Cratis.Chronicle.Events.{Constraints, EventTypes, Migrators}
   alias Cratis.Chronicle.EventSequences.EventLog
+  alias Cratis.Chronicle.Schemas.JsonSchemaGenerator
 
   defmodule OrderPlaced do
     use Cratis.Chronicle.Events.EventType, id: "ese-order-placed"
@@ -51,6 +52,17 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
     end
 
     unique(:reference, name: "ese-reference", mode: :per_value)
+  end
+
+  defmodule RecipientRegistered do
+    use Cratis.Chronicle.Events.EventType, id: "ese-recipient-registered"
+
+    schema do
+      field :city, :string, default: nil
+      field :full_name, :string, default: nil, pii: true
+      field :nicknames, {:list, :string}, default: nil, pii: true
+      field :door_code, :string, default: nil, encrypted: true
+    end
   end
 
   @client :event_schema_evolution_it_client
@@ -152,6 +164,47 @@ defmodule Cratis.Chronicle.Integration.EventSchemaEvolutionTest do
 
     assert {:error, {:constraint_violations, [%{ConstraintName: "ese-reference"}]}} =
              EventLog.append("second-text", assigned, @client_opts)
+  end
+
+  test "protected values stay protected when their fields become nullable", %{
+    channel: channel,
+    store: store
+  } do
+    recipient = %RecipientRegistered{
+      city: "Oslo",
+      full_name: "Ada Berg",
+      nicknames: ["Addie"],
+      door_code: "4711"
+    }
+
+    readable = %{
+      "city" => "Oslo",
+      "fullName" => "Ada Berg",
+      "nicknames" => ["Addie"],
+      "doorCode" => "4711"
+    }
+
+    unmarked = JsonSchemaGenerator.generate(RecipientRegistered, key_transform: :camel)
+    refute unmarked =~ ~s("format":"?")
+    assert :ok = register_raw_schema(channel, store, RecipientRegistered, unmarked)
+    assert :ok = EventLog.append("before", recipient, @client_opts)
+
+    assert :ok = EventTypes.register(channel, store, [RecipientRegistered])
+    assert :ok = EventLog.append("after", recipient, @client_opts)
+    assert :ok = EventLog.append("missing", %RecipientRegistered{}, @client_opts)
+
+    assert readable == stored_content("before")
+    assert readable == stored_content("after")
+    assert Map.new(readable, fn {key, _} -> {key, nil} end) == stored_content("missing")
+
+    # Personal data stored under the subject's key becomes unreadable when the key is deleted.
+    # Encrypted fields use another key, which this operation leaves in place.
+    for source <- ["before", "after"] do
+      assert :ok = Compliance.delete_encryption_key(source, @client_opts)
+
+      assert %{"city" => "Oslo", "fullName" => "", "nicknames" => [], "doorCode" => "4711"} ==
+               stored_content(source)
+    end
   end
 
   defp register_raw_schema(channel, store, module, schema) do
