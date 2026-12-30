@@ -107,6 +107,35 @@ BODY_SNIPPETS = {
         account_id = "account-42"
         """,
     ],
+    "site-concepts/event-store/lending-service": [
+        "",
+    ],
+    "site-concepts/event-store/book-history-reader": [
+        "",
+    ],
+    "site-concepts/event-sourcing/events": [
+        "",
+    ],
+    "site-concepts/event-sourcing/account-service": [
+        "",
+    ],
+    "site-concepts/projections-and-read-models/events": [
+        "",
+    ],
+    "site-concepts/projections-and-read-models/model-bound": [
+        "",
+    ],
+    "site-concepts/projections-and-read-models/fluent-projection": [
+        "",
+    ],
+    "site-concepts/projections-and-read-models/reducer": [
+        "",
+    ],
+    "site-concepts/projections-and-read-models/get-instance": [
+        """
+        book_id = "book-42"
+        """,
+    ],
     "read-models/getting-collection-instances/basic": [
         "",
     ],
