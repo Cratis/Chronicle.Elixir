@@ -40,7 +40,9 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   A write operation of an external service, in the shape of its endpoint kind.
 
   An HTTP operation carries a `:method` (a verb), a `:route` holding `{key}`, `:headers` and
-  `:body` (`:read_model` or `:empty`). A gRPC operation carries a `:method`
+  `:body` (`:read_model` or `:empty`). A write also carries `:idempotency`: `:idempotent`,
+  `:not_idempotent`, or `nil` when it states nothing (an HTTP operation then follows its verb, a gRPC
+  one is not idempotent). A gRPC operation carries a `:method`
   (`package.Service/Method`), a `:key_field` and a `:body_field` (empty: the read model is the
   request message).
   """
@@ -51,14 +53,16 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
             method: String.t(),
             route: String.t(),
             headers: %{optional(String.t()) => String.t()},
-            body: :read_model | :empty
+            body: :read_model | :empty,
+            idempotency: :idempotent | :not_idempotent | nil
           }
           | %{
               kind: :grpc,
               role: :upsert | :remove | :read,
               method: String.t(),
               key_field: String.t(),
-              body_field: String.t()
+              body_field: String.t(),
+              idempotency: :idempotent | :not_idempotent | nil
             }
 
   @type authorization ::
@@ -154,7 +158,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       BodyOmit: Map.get(op, :body_omit, []),
       BodyValues: Map.get(op, :body_values, %{}),
       ResponsePath: Map.get(op, :response_path, ""),
-      ResponseMatch: Map.get(op, :response_match, %{})
+      ResponseMatch: Map.get(op, :response_match, %{}),
+      Idempotency: idempotency_to_proto(Map.get(op, :idempotency))
     )
   end
 
@@ -163,7 +168,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       Role: role_to_proto(op.role),
       Method: op.method,
       KeyField: op.key_field,
-      BodyField: op.body_field
+      BodyField: op.body_field,
+      Idempotency: idempotency_to_proto(Map.get(op, :idempotency))
     )
   end
 
@@ -171,6 +177,12 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   defp body_to_proto(:patch), do: :Patch
   defp body_to_proto(:merge_patch), do: :MergePatch
   defp body_to_proto(_read_model), do: :ReadModel
+
+  # Unspecified is what an operation that states nothing has always been to the kernel: an HTTP one follows its
+  # verb, a gRPC one is not idempotent.
+  defp idempotency_to_proto(:idempotent), do: :Idempotent
+  defp idempotency_to_proto(:not_idempotent), do: :NotIdempotent
+  defp idempotency_to_proto(nil), do: :Unspecified
 
   defp role_to_proto(:upsert), do: :Upsert
   defp role_to_proto(:remove), do: :Remove

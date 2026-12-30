@@ -68,8 +68,19 @@ defmodule Cratis.Chronicle.ExternalServiceWritesTest do
       builder =
         grpc()
         |> DefinitionBuilder.allow_writes()
-        |> DefinitionBuilder.grpc_upsert("Put", "customers.Customers/Put", "id", "customer")
-        |> DefinitionBuilder.grpc_remove("Delete", "customers.Customers/Delete", "id")
+        |> DefinitionBuilder.grpc_upsert(
+          "Put",
+          "customers.Customers/Put",
+          "id",
+          :idempotent,
+          "customer"
+        )
+        |> DefinitionBuilder.grpc_remove(
+          "Delete",
+          "customers.Customers/Delete",
+          "id",
+          :not_idempotent
+        )
         |> DefinitionBuilder.grpc_read("Get", "customers.Customers/Get", "id")
 
       {:ok, writes: Map.fetch!(wire(builder), :Writes)}
@@ -126,7 +137,7 @@ defmodule Cratis.Chronicle.ExternalServiceWritesTest do
     end
 
     test "a gRPC operation on an HTTP service" do
-      builder = DefinitionBuilder.grpc_upsert(http(), "Put", "a.B/C", "id")
+      builder = DefinitionBuilder.grpc_upsert(http(), "Put", "a.B/C", "id", :idempotent)
 
       assert_raise ArgumentError, ~r/declares the grpc operation "Put".*http endpoint/, fn ->
         build(builder)
@@ -173,13 +184,13 @@ defmodule Cratis.Chronicle.ExternalServiceWritesTest do
     end
 
     test "a gRPC method that is not package.Service/Method" do
-      builder = DefinitionBuilder.grpc_upsert(grpc(), "Put", "just-a-name", "id")
+      builder = DefinitionBuilder.grpc_upsert(grpc(), "Put", "just-a-name", "id", :idempotent)
       assert_raise ArgumentError, ~r/must be 'package.Service\/Method'/, fn -> build(builder) end
     end
 
     test "a blank gRPC key field" do
       assert_raise ArgumentError, ~r/key field.*cannot be blank/, fn ->
-        DefinitionBuilder.grpc_upsert(grpc(), "Put", "a.B/C", " ")
+        DefinitionBuilder.grpc_upsert(grpc(), "Put", "a.B/C", " ", :idempotent)
       end
     end
 
