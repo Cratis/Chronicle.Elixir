@@ -166,6 +166,27 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   end
 
   @doc """
+  Authorizes with the managed identity of the Chronicle Kernel's host: the Kernel acquires an access
+  token for `scope` (such as `"api://<application-id>/.default"`) and sends it as a bearer token, so
+  nothing secret is registered. `client_id` names a user-assigned identity; leave it `nil` for the
+  host's system-assigned one. It replaces any other authorization, as they are mutually exclusive. The
+  operator of the Kernel must approve the scope, and the host must have a managed identity. Only
+  meaningful for HTTP and gRPC endpoints.
+  """
+  @spec with_managed_identity(t(), String.t(), String.t() | nil) :: t()
+  def with_managed_identity(%__MODULE__{} = builder, scope, client_id \\ nil)
+      when is_binary(scope) do
+    if String.trim(scope) == "" do
+      raise ArgumentError, "the scope of a managed identity cannot be blank"
+    end
+
+    %{
+      builder
+      | authorization: {:managed_identity, %{scope: scope, client_id: client_id || ""}}
+    }
+  end
+
+  @doc """
   Adds or replaces an HTTP header sent with every request.
   """
   @spec with_header(t(), String.t(), String.t()) :: t()
@@ -223,9 +244,12 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       under it.
     * `:omit` — a list of read model properties left out of the body, such as ones the service owns.
     * `:values` — a map of properties with a fixed value added to the body.
-    * `:env_values` — a map from a property to the name of an environment variable of the Chronicle
-      server its value is read from when the request is built, so a secret is neither stored in
-      the registration nor recorded in an event.
+    * `:secret_headers` — a map from a header to the name of a stored secret (see
+      `Cratis.Chronicle.Secrets`) its value is read from when the request is built, so a credential is
+      neither registered nor recorded in an event. The name may hold `{key}` (or a placeholder for a
+      part of a composite key), so each instance can use its own secret.
+    * `:secret_values` — a map from a body property to the name of a stored secret, the same way. The
+      operation needs a body.
     * `:response_path` — where in the response the instance is, or the list that holds it, as a dot
       separated path such as `"items"`.
     * `:response_match` — a map picking the instance out of that list: the item whose property
@@ -390,6 +414,7 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   defp add_http(%__MODULE__{} = builder, name, role, method, route, opts) do
     name = non_blank!(name, "an operation name")
     route = non_blank!(route, "the route of operation #{inspect(name)}")
+    refuse_removed_options!(name, opts)
 
     operation = %{
       kind: :http,
@@ -400,7 +425,10 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       body: Keyword.get(opts, :body, :read_model),
       body_map: opts |> Keyword.get(:rename, %{}) |> stringify!(name, :rename),
       body_omit: opts |> Keyword.get(:omit, []) |> Enum.map(&to_string/1),
-      body_values: build_values(name, opts),
+      body_values: opts |> Keyword.get(:values, %{}) |> stringify!(name, :values),
+      header_secrets:
+        opts |> Keyword.get(:secret_headers, %{}) |> stringify!(name, :secret_headers),
+      body_secrets: opts |> Keyword.get(:secret_values, %{}) |> stringify!(name, :secret_values),
       response_path: Keyword.get(opts, :response_path, ""),
       response_match:
         opts |> Keyword.get(:response_match, %{}) |> stringify!(name, :response_match),
@@ -412,7 +440,23 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             "the body of operation #{inspect(name)} is :read_model, :empty, :patch or :merge_patch"
     end
 
+    if operation.body == :empty and map_size(operation.body_secrets) > 0 do
+      raise ArgumentError,
+            "operation #{inspect(name)} has no body, so :secret_values has nowhere to put a secret"
+    end
+
     %{builder | operations: Map.put(builder.operations, name, operation)}
+  end
+
+  # The Kernel no longer reads environment variables into a request, so an option that names one is refused
+  # here, with what to use instead, rather than ignored.
+  defp refuse_removed_options!(name, opts) do
+    if Keyword.has_key?(opts, :env_values) do
+      raise ArgumentError,
+            "operation #{inspect(name)} uses :env_values, which was removed because the Kernel no longer " <>
+              "reads environment variables into a request: store the value with Cratis.Chronicle.Secrets.set/3 " <>
+              "and declare it with :secret_values (a body property) or :secret_headers (a header)"
+    end
   end
 
   defp idempotency!(_name, _role, nil), do: nil
@@ -429,18 +473,6 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   defp raise_idempotency!(name, other) do
     raise ArgumentError,
           "the idempotency of operation #{inspect(name)} must be :idempotent or :not_idempotent, got #{inspect(other)}"
-  end
-
-  defp build_values(name, opts) do
-    values = opts |> Keyword.get(:values, %{}) |> stringify!(name, :values)
-
-    env_values =
-      opts
-      |> Keyword.get(:env_values, %{})
-      |> stringify!(name, :env_values)
-      |> Map.new(fn {property, variable} -> {property, "{env:#{variable}}"} end)
-
-    Map.merge(values, env_values)
   end
 
   defp stringify!(map, _name, _option) when is_map(map) or is_list(map),

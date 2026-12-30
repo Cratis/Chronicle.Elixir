@@ -32,7 +32,8 @@ defmodule Cratis.Chronicle.ExternalServiceShapingTest do
           rename: %{"display_name" => "DisplayName"},
           omit: ["Id"],
           values: %{"source" => "chronicle"},
-          env_values: %{"password" => "MEMBER_PASSWORD"}
+          secret_values: %{"password" => "member-password"},
+          secret_headers: %{"X-Api-Key" => "customer-{group}-key"}
         )
         |> DefinitionBuilder.http_read("ListMembers", :get, "/groups/{group}/members",
           response_path: "items",
@@ -49,23 +50,45 @@ defmodule Cratis.Chronicle.ExternalServiceShapingTest do
       assert operations["MergeMember"]."Body" == :MergePatch
     end
 
-    test "renames, omits and adds values, naming the environment variable of a secret", %{
+    test "renames, omits and adds values", %{
       operations: operations
     } do
       patch = operations["PatchMember"]
       assert patch."BodyMap" == %{"display_name" => "DisplayName"}
       assert patch."BodyOmit" == ["Id"]
 
-      assert patch."BodyValues" == %{
-               "source" => "chronicle",
-               "password" => "{env:MEMBER_PASSWORD}"
-             }
+      assert patch."BodyValues" == %{"source" => "chronicle"}
+    end
+
+    test "declares the stored secrets a header and a body property take", %{
+      operations: operations
+    } do
+      patch = operations["PatchMember"]
+      assert patch."BodySecrets" == %{"password" => "member-password"}
+      assert patch."HeaderSecrets" == %{"X-Api-Key" => "customer-{group}-key"}
+      assert operations["ListMembers"]."HeaderSecrets" == %{}
+      assert operations["ListMembers"]."BodySecrets" == %{}
     end
 
     test "selects the instance from the response", %{operations: operations} do
       list = operations["ListMembers"]
       assert list."ResponsePath" == "items"
       assert list."ResponseMatch" == %{"id" => "{member}"}
+    end
+  end
+
+  test "the removed :env_values option is refused and names what to use instead" do
+    assert_raise ArgumentError, ~r/:env_values.*removed.*:secret_values/s, fn ->
+      DefinitionBuilder.http_upsert(http(), "P", :put, "/c/{key}", env_values: %{"a" => "B"})
+    end
+  end
+
+  test "a secret value needs a body to go in" do
+    assert_raise ArgumentError, ~r/no body/, fn ->
+      DefinitionBuilder.http_put_upsert(http(), "P", "/c/{key}",
+        body: :empty,
+        secret_values: %{"a" => "b"}
+      )
     end
   end
 
