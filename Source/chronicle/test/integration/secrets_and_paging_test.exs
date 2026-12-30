@@ -143,7 +143,10 @@ defmodule Cratis.Chronicle.Integration.SecretsAndPagingTest do
     end
   end
 
-  defp put_document(url, path, document) do
+  # The spec talks to its own server through localhost; the kernel reaches it through the kernel host.
+  defp put_document(service, path, document) do
+    url = "http://localhost:#{HttpExternalService.port(service)}"
+
     {:ok, {{_, 200, _}, _, _}} =
       :httpc.request(
         :put,
@@ -231,8 +234,7 @@ defmodule Cratis.Chronicle.Integration.SecretsAndPagingTest do
   end
 
   test "a paged capture follows the next page and reads the list of the envelope", %{
-    service: service,
-    url: url
+    service: service
   } do
     for {page, names, next} <- [
           {1, ["a-1", "a-2"], "/feed/2"},
@@ -241,7 +243,7 @@ defmodule Cratis.Chronicle.Integration.SecretsAndPagingTest do
         ] do
       items = Enum.map(names, &%{"id" => &1, "name" => &1})
 
-      put_document(url, "/feed/#{page}", %{
+      put_document(service, "/feed/#{page}", %{
         "data" => %{"items" => items},
         "paging" => %{"next" => next}
       })
