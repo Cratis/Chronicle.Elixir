@@ -31,6 +31,86 @@ defmodule Cratis.Chronicle.Captures.DeclarationTest do
            """
   end
 
+  defp api_capture(opts) do
+    %{
+      name: "Customers",
+      source: {:api, "CustomersApi", opts},
+      key: "customerId",
+      map: nil,
+      appends: [{"CustomerChanged", {:property, "email"}, [{"email", "$.email"}]}],
+      nested: [],
+      children: []
+    }
+  end
+
+  test "an api capture with an envelope and paging, as the kernel's own golden" do
+    assert Declaration.render(
+             api_capture(
+               route: "/customers",
+               poll: "5m",
+               response: "data.items",
+               paging: {:token, "meta.cursor", "after"},
+               pages: 20
+             )
+           ) == """
+           capture Customers
+             source api
+               api CustomersApi
+               route /customers
+               poll 5m
+               response data.items
+               paging token meta.cursor as after
+               pages 20
+             key customerId
+             append CustomerChanged
+               when email
+               email = $.email
+           """
+  end
+
+  test "each paging style renders its own text" do
+    paging = fn value ->
+      [_, line] =
+        api_capture(poll: "5m", paging: value)
+        |> Declaration.render()
+        |> then(&Regex.run(~r/^ +(paging .*)$/m, &1))
+
+      line
+    end
+
+    assert paging.({:url, "paging.next"}) == "paging url paging.next"
+    assert paging.({:token, "meta.cursor", "after"}) == "paging token meta.cursor as after"
+    assert paging.(:link) == "paging link"
+    assert paging.("url paging.next") == "paging url paging.next"
+  end
+
+  test "a response alone needs no paging" do
+    text = Declaration.render(api_capture(response: "items"))
+    assert text =~ "response items"
+    refute text =~ "paging"
+  end
+
+  test "a malformed response, paging or page limit is refused" do
+    for opts <- [
+          [response: "data items"],
+          [response: 5],
+          [paging: {:url, ""}],
+          [paging: {:token, "meta.cursor"}],
+          [paging: "cursor meta.cursor"],
+          [paging: :next],
+          [paging: :link, pages: 0],
+          [paging: :link, pages: "20"]
+        ] do
+      assert_raise ArgumentError, fn -> Declaration.render(api_capture(opts)) end
+    end
+  end
+
+  test "a page limit without paging is refused" do
+    assert_raise ArgumentError, ~r/needs :paging/, fn ->
+      Declaration.render(api_capture(pages: 20))
+    end
+  end
+
   test "an events capture" do
     assert Declaration.render(%{
              name: "ShipmentTracking",

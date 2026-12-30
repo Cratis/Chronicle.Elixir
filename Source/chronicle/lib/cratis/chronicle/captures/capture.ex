@@ -36,7 +36,8 @@ defmodule Cratis.Chronicle.Captures.Capture do
   ## Sources (exactly one is required)
 
     * `api_source/1,2` — polls an [External Service](https://github.com/Cratis/Chronicle/blob/main/Documentation/external-services/index.md)
-      by name. Options: `:route`, `:poll` (e.g. `poll: "10m"`). On a gRPC external service the
+      by name. Options: `:route`, `:poll` (e.g. `poll: "10m"`), and for a response that wraps its list
+      or serves it a page at a time `:response`, `:paging` and `:pages` (see below). On a gRPC external service the
       `:route` names the method to call, `package.Service/Method`, and is required.
     * `webhook_source/1` — an inbound webhook at the given path.
     * `events_source/1` — captures from the public events of another event store, given as a
@@ -44,6 +45,28 @@ defmodule Cratis.Chronicle.Captures.Capture do
 
   Only `api_source` and `events_source` captures are run by the Chronicle engine as of
   Chronicle 19.6; see the CDL documentation linked above.
+
+  ## Wrapped lists and paging
+
+  An HTTP API that wraps its list in an envelope, or serves it a page at a time, is declared with:
+
+      api_source "InvoicingApi",
+        route: "/invoices",
+        poll: "10m",
+        response: "data.items",
+        paging: {:token, "meta.cursor", "after"},
+        pages: 20
+
+    * `:response` — the dot-separated path to the list (or a single instance) in each response. Without it
+      the response itself is the list.
+    * `:paging` — how the next page is found: `{:url, path}` (the next page's URL at a path in the response),
+      `{:token, path, parameter}` (a next-page token at a path, sent as a query parameter) or `:link` (the
+      `rel="next"` target of the `Link` header). The CDL text (`"url paging.next"`) is accepted too. Chronicle
+      stops when there is no next page.
+    * `:pages` — the most pages to follow, at most the Kernel's `Captures:MaximumPages`; reaching it with pages
+      remaining fails the poll instead of reading a truncated list. It needs `:paging`.
+
+  These are for HTTP external services. A malformed value raises `ArgumentError` when the module compiles.
 
   ## Key
 

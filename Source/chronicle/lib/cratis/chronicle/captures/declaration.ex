@@ -91,9 +91,15 @@ defmodule Cratis.Chronicle.Captures.Declaration do
   end
 
   defp render_source({:api, api, opts}) do
+    paging = paging!(opts[:paging])
+    pages = pages!(opts[:pages], paging)
+
     properties =
       ["api #{api}"] ++
-        maybe_property("route", opts[:route]) ++ maybe_property("poll", opts[:poll])
+        maybe_property("route", opts[:route]) ++
+        maybe_property("poll", opts[:poll]) ++
+        maybe_property("response", response!(opts[:response])) ++
+        maybe_property("paging", paging) ++ maybe_property("pages", pages)
 
     ["source api"] ++ indent(properties, 1)
   end
@@ -105,6 +111,74 @@ defmodule Cratis.Chronicle.Captures.Declaration do
   defp render_source({:events, events}) do
     ["source events"] ++ indent(Enum.map(events, &"from #{&1}"), 1)
   end
+
+  defp response!(nil), do: nil
+
+  defp response!(path) when is_binary(path) do
+    if path_text?(path),
+      do: path,
+      else:
+        raise(
+          ArgumentError,
+          "the :response of an api source is a path such as \"data.items\", got #{inspect(path)}"
+        )
+  end
+
+  defp response!(other),
+    do:
+      raise(
+        ArgumentError,
+        "the :response of an api source is a path such as \"data.items\", got #{inspect(other)}"
+      )
+
+  # How the next page is found: `{:url, path}`, `{:token, path, parameter}` or `:link`; the CDL text
+  # (`"url paging.next"`, `"token meta.cursor as after"`, `"link"`) is accepted too.
+  defp paging!(nil), do: nil
+  defp paging!(:link), do: "link"
+
+  defp paging!({:url, path}) do
+    path_text?(path) || paging_error!({:url, path})
+    "url #{path}"
+  end
+
+  defp paging!({:token, path, parameter}) do
+    (path_text?(path) and path_text?(parameter)) || paging_error!({:token, path, parameter})
+    "token #{path} as #{parameter}"
+  end
+
+  defp paging!(text) when is_binary(text) do
+    if Regex.match?(~r/\A(link|url \S+|token \S+ as \S+)\z/, text),
+      do: text,
+      else: paging_error!(text)
+  end
+
+  defp paging!(other), do: paging_error!(other)
+
+  defp paging_error!(value) do
+    raise ArgumentError,
+          "the :paging of an api source is {:url, path}, {:token, path, parameter} or :link, got #{inspect(value)}"
+  end
+
+  defp pages!(nil, _paging), do: nil
+
+  defp pages!(pages, paging) when is_integer(pages) and pages > 0 do
+    if paging == nil,
+      do:
+        raise(
+          ArgumentError,
+          "the :pages of an api source is the most pages to follow, so it needs :paging"
+        ),
+      else: pages
+  end
+
+  defp pages!(other, _paging),
+    do:
+      raise(
+        ArgumentError,
+        "the :pages of an api source is a positive integer, got #{inspect(other)}"
+      )
+
+  defp path_text?(text), do: is_binary(text) and Regex.match?(~r/\A\S+\z/, text)
 
   defp maybe_property(_name, nil), do: []
   defp maybe_property(name, value), do: ["#{name} #{value}"]
