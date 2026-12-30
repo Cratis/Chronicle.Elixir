@@ -147,7 +147,7 @@ Three things have similar names:
 | **Idempotency key** (the `Idempotency-Key` header, the `idempotency-key` gRPC metadata) | The mechanism: a stable key Chronicle sends with every write, the same one for the same write each time, so a service can recognize a repeat. | Chronicle always sends it; the service chooses whether to honor it. |
 | **Replay policy** (`:replay` on the sink) | Whether a sink may be replayed: `:allowed`, `:none` or not stated (derived). | The author of the read model. It can only *narrow* what the operations allow. |
 
-The idempotency of an operation and the derived replay need a Chronicle kernel from the release that brought per-operation idempotency. Do not rely on an older kernel to understand the idempotency a write states or a sink whose replay is not stated.
+The idempotency of an operation and the derived replay need Chronicle 19.283.0 or later. Do not rely on an older kernel to understand the idempotency a write states or a sink whose replay is not stated.
 
 Stating an operation idempotent says that the service honors the key, or that the write is naturally repeatable, such as a `PUT` that replaces the whole resource. It does not change what Chronicle sends. A `POST` that creates a new resource every time and ignores the key is *not* idempotent, however it is declared.
 

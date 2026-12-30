@@ -104,7 +104,7 @@ end
 
 The kernel refuses `:allowed` over a write that is not idempotent with the gRPC status `FailedPrecondition` and a message that names the operation and how to fix it: declare the operation idempotent if the service honors the key (or the write is naturally repeatable), or declare replay `:none`. The client keeps retrying a registration the kernel refuses, because a service registered later makes the same registration succeed, so the refusal is logged with the kernel's message at every attempt. To have `Cratis.Chronicle.Client.await_registration/2` return it, limit the attempts with `registration: [max_attempts: 1]`: it returns `{:error, {:failed, %{error: {:register_read_models, %GRPC.RPCError{message: message}}}}}`.
 
-The default changed in the kernel release that brought idempotency: a sink that did not state its replay used to be replayable; it now derives from the operations, so a sink over a `POST` or `PATCH` upsert, or an unstated gRPC write, stops being replayable until its operation is declared idempotent.
+The default changed in Chronicle 19.283.0 (idempotency): a sink that did not state its replay used to be replayable; it now derives from the operations, so a sink over a `POST` or `PATCH` upsert, or an unstated gRPC write, stops being replayable until its operation is declared idempotent.
 
 `Cratis.Chronicle.Sinks.WellKnownSinkTypes.external_service/0` returns the sink type id `"ExternalService"`. It is not a default sink: `default_sink_type_id: :external_service` raises, because a default has no service to name.
 
