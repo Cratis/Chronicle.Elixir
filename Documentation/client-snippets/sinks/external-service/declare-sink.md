@@ -5,8 +5,7 @@ defmodule MyApp.Sinks.DeclareSink.Customer do
       service: "CustomersApi",
       upsert: "PutCustomer",
       remove: "DeleteCustomer",
-      read: "GetCustomer",
-      replay: :allowed
+      read: "GetCustomer"
     ]
 
   schema do

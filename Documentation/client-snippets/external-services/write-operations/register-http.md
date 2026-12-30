@@ -8,9 +8,9 @@ defmodule MyApp.ExternalServicesRegisterHttp do
       |> DefinitionBuilder.http("https://api.example.com")
       |> DefinitionBuilder.with_bearer_token(token)
       |> DefinitionBuilder.allow_writes()
-      |> DefinitionBuilder.http_upsert("PutCustomer", :put, "/customers/{key}")
-      |> DefinitionBuilder.http_remove("DeleteCustomer", :delete, "/customers/{key}", body: :empty)
-      |> DefinitionBuilder.http_read("GetCustomer", :get, "/customers/{key}", body: :empty)
+      |> DefinitionBuilder.http_put_upsert("PutCustomer", "/customers/{key}")
+      |> DefinitionBuilder.http_delete_remove("DeleteCustomer", "/customers/{key}", body: :empty)
+      |> DefinitionBuilder.http_get_read("GetCustomer", "/customers/{key}", body: :empty)
     end)
   end
 end

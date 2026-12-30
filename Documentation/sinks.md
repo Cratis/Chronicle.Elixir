@@ -50,8 +50,7 @@ defmodule MyApp.ReadModels.Customer do
       service: "CustomersApi",
       upsert: "PutCustomer",
       remove: "DeleteCustomer",
-      read: "GetCustomer",
-      replay: :allowed
+      read: "GetCustomer"
     ]
 
   schema do
@@ -69,10 +68,43 @@ end
 | `:upsert` | The operation that stores an instance. Required. |
 | `:read` | The operation that reads an instance back, so Chronicle writes only when the state differs. Required. |
 | `:remove` | The operation that removes an instance. Without it, removals are refused. |
-| `:replay` | `:allowed` (default) re-sends with the same idempotency keys; `:disallowed` makes the observer non-replayable. |
+| `:replay` | Not stated (`:derived`, the default): replay is allowed when every write operation the sink uses is [idempotent](external-services.md#idempotent-operations), otherwise the observer is non-replayable. `:allowed` re-sends with the same idempotency keys and is refused by the kernel when a write operation is not idempotent. `:none` (older name `:disallowed`) makes the observer non-replayable. |
 | `:then` | Further services the same state is written to, in order after the first: a list of keyword lists with `:service`, `:upsert`, `:read` and optionally `:remove`. A removal goes in the reverse order, so a resource that depends on another is removed before the one it depends on. Every service needs a read operation and a service can be named once. |
 
-A missing or blank `:service`, `:upsert` or `:read`, an unknown option or a replay other than `:allowed` and `:disallowed` raises `ArgumentError` when the read model compiles, and so does combining the sink with `passive: true`. The kernel refuses the registration when the service does not exist, does not allow writes, or lacks the named operation, and refuses a read model that carries compliance markers (`pii`, `encrypted`).
+A missing or blank `:service`, `:upsert` or `:read`, an unknown option or a replay other than `:derived`, `:allowed`, `:none` and `:disallowed` raises `ArgumentError` when the read model compiles, and so does combining the sink with `passive: true`. The kernel refuses the registration when the service does not exist, does not allow writes, or lacks the named operation, and refuses a read model that carries compliance markers (`pii`, `encrypted`).
+
+### Replay and idempotency
+
+Replay is a policy of the sink and it can only **narrow** what the operations allow; it never widens it. Whether a write can be repeated is declared on each write operation as [idempotent or not](external-services.md#idempotent-operations): an HTTP operation follows its verb when it says nothing, a gRPC one is not idempotent unless stated. That is separate from the idempotency key every call carries, which is the mechanism, and from the replay policy, which is what the sink then does.
+
+| `:replay` | Write operations | Result |
+| --- | --- | --- |
+| Not stated (the default) | All idempotent | Replay is allowed |
+| Not stated (the default) | Any not idempotent | The observer is not replayable, as with `:none` |
+| `:allowed` | All idempotent | Replay is allowed |
+| `:allowed` | Any not idempotent | **Refused** when the read model is registered, naming the operation |
+| `:none` | Any | The observer is not replayable |
+
+The write operations of every service in `:then` count. The result is always the narrower of the two. Stating `:allowed` is only needed to make the intent explicit, and it is checked:
+
+```elixir
+defmodule MyApp.ReadModels.Customer do
+  use Cratis.Chronicle.ReadModels.ReadModel,
+    external_service_sink: [
+      service: "CustomersApi",
+      upsert: "PutCustomer",
+      remove: "DeleteCustomer",
+      read: "GetCustomer",
+      replay: :allowed
+    ]
+
+  # ...
+end
+```
+
+The kernel refuses `:allowed` over a write that is not idempotent with the gRPC status `FailedPrecondition` and a message that names the operation and how to fix it: declare the operation idempotent if the service honors the key (or the write is naturally repeatable), or declare replay `:none`. The client keeps retrying a registration the kernel refuses, because a service registered later makes the same registration succeed, so the refusal is logged with the kernel's message at every attempt. To have `Cratis.Chronicle.Client.await_registration/2` return it, limit the attempts with `registration: [max_attempts: 1]`: it returns `{:error, {:failed, %{error: {:register_read_models, %GRPC.RPCError{message: message}}}}}`.
+
+The default changed in the kernel release that brought idempotency: a sink that did not state its replay used to be replayable; it now derives from the operations, so a sink over a `POST` or `PATCH` upsert, or an unstated gRPC write, stops being replayable until its operation is declared idempotent.
 
 `Cratis.Chronicle.Sinks.WellKnownSinkTypes.external_service/0` returns the sink type id `"ExternalService"`. It is not a default sink: `default_sink_type_id: :external_service` raises, because a default has no service to name.
 

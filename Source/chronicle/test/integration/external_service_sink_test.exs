@@ -5,6 +5,15 @@
 # local test server (test/support/http_external_service.exs) the kernel reaches on the host; see
 # docker-compose.integration.yml for how the kernel resolves `host.docker.internal`.
 #
+# The idempotency specs (derived replay, the refusal of replay allowed over a write that is not idempotent) need a kernel
+# and contracts from the release that brought per-operation idempotency. Before that release is pinned (the
+# cratis_chronicle_contracts requirement in mix.exs, its entry in mix.lock and the kernel image in
+# docker-compose.integration.yml), run them against a kernel built from the Chronicle checkout and its contracts:
+# generate them with Source/Clients/Elixir/generate-protos.sh, point the dependency at that directory with
+# `path:, override: true`, start the kernel on another port and set CHRONICLE_INTEGRATION_CONNECTION_STRING and,
+# for a kernel that runs on the host, CHRONICLE_INTEGRATION_HOST_ADDRESS=localhost (with that host in the kernel's
+# ExternalServices:AllowedHosts).
+#
 # There is no gRPC counterpart: the gRPC dependency of this client is client-only, so there is no
 # server to stand in for a gRPC external service.
 defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
