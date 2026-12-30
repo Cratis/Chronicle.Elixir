@@ -160,6 +160,77 @@ defmodule Cratis.Chronicle.ExternalServicesTest do
     end
   end
 
+  describe "managed identity" do
+    defp managed_identity_endpoint(configure) do
+      DefinitionBuilder.new()
+      |> DefinitionBuilder.http("https://example.com")
+      |> configure.()
+      |> DefinitionBuilder.build("svc", "svc")
+      |> Definition.to_proto()
+      |> Map.get(:Endpoint)
+      |> Map.get(:Http)
+    end
+
+    test "sends the scope, with no client id for the system-assigned identity" do
+      http =
+        managed_identity_endpoint(
+          &DefinitionBuilder.with_managed_identity(&1, "api://orders/.default")
+        )
+
+      assert %{Scope: "api://orders/.default", ClientId: ""} = http."ManagedIdentity"
+      assert http."Authorization" == nil
+    end
+
+    test "sends the client id of a user-assigned identity" do
+      http =
+        managed_identity_endpoint(
+          &DefinitionBuilder.with_managed_identity(&1, "api://billing/.default", "client-1")
+        )
+
+      assert %{Scope: "api://billing/.default", ClientId: "client-1"} = http."ManagedIdentity"
+    end
+
+    test "replaces another authorization and is replaced by one, last call wins" do
+      with_bearer =
+        managed_identity_endpoint(fn builder ->
+          builder
+          |> DefinitionBuilder.with_bearer_token("token")
+          |> DefinitionBuilder.with_managed_identity("scope")
+        end)
+
+      assert with_bearer."ManagedIdentity"."Scope" == "scope"
+      assert with_bearer."Authorization" == nil
+
+      bearer_last =
+        managed_identity_endpoint(fn builder ->
+          builder
+          |> DefinitionBuilder.with_managed_identity("scope")
+          |> DefinitionBuilder.with_bearer_token("token")
+        end)
+
+      assert bearer_last."ManagedIdentity" == nil
+      assert bearer_last."Authorization"."Value1"."Token" == "token"
+    end
+
+    test "a blank scope is refused" do
+      assert_raise ArgumentError, ~r/scope/, fn ->
+        DefinitionBuilder.with_managed_identity(DefinitionBuilder.new(), " ")
+      end
+    end
+
+    test "a gRPC service takes it too" do
+      http =
+        DefinitionBuilder.new()
+        |> DefinitionBuilder.grpc("https://example.com")
+        |> DefinitionBuilder.with_managed_identity("scope")
+        |> DefinitionBuilder.build("svc", "svc")
+        |> Definition.to_proto()
+        |> then(& &1."Endpoint"."Http")
+
+      assert http."ManagedIdentity"."Scope" == "scope"
+    end
+  end
+
   describe "Definition.to_proto/1" do
     test "converts an HTTP definition with bearer auth" do
       proto =

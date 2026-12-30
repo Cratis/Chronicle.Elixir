@@ -16,6 +16,7 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
     ExternalServiceWrites,
     GrpcSchema,
     HttpEndpointConfiguration,
+    ManagedIdentityAuthorization,
     OAuthAuthorization,
     OneOf_BasicAuthorization_BearerTokenAuthorization_OAuthAuthorization
   }
@@ -40,7 +41,10 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   A write operation of an external service, in the shape of its endpoint kind.
 
   An HTTP operation carries a `:method` (a verb), a `:route` holding `{key}`, `:headers` and
-  `:body` (`:read_model` or `:empty`). A gRPC operation carries a `:method`
+  `:body` (`:read_model` or `:empty`), and may declare `:header_secrets` and `:body_secrets`, maps from a header
+  or a body property to the name of a stored secret. A write also carries `:idempotency`: `:idempotent`,
+  `:not_idempotent`, or `nil` when it states nothing (an HTTP operation then follows its verb, a gRPC
+  one is not idempotent). A gRPC operation carries a `:method`
   (`package.Service/Method`), a `:key_field` and a `:body_field` (empty: the read model is the
   request message).
   """
@@ -51,14 +55,18 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
             method: String.t(),
             route: String.t(),
             headers: %{optional(String.t()) => String.t()},
-            body: :read_model | :empty
+            body: :read_model | :empty,
+            idempotency: :idempotent | :not_idempotent | nil,
+            header_secrets: %{optional(String.t()) => String.t()},
+            body_secrets: %{optional(String.t()) => String.t()}
           }
           | %{
               kind: :grpc,
               role: :upsert | :remove | :read,
               method: String.t(),
               key_field: String.t(),
-              body_field: String.t()
+              body_field: String.t(),
+              idempotency: :idempotent | :not_idempotent | nil
             }
 
   @type authorization ::
@@ -71,6 +79,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
                required(:client_secret) => String.t(),
                optional(:scope) => String.t()
              }}
+          | {:managed_identity,
+             %{required(:scope) => String.t(), required(:client_id) => String.t()}}
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -108,6 +118,7 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
         struct(HttpEndpointConfiguration,
           Url: definition.url,
           Authorization: authorization_to_proto(definition.authorization),
+          ManagedIdentity: managed_identity_to_proto(definition.authorization),
           Headers: definition.headers
         ),
       Schema: schema_to_proto(definition),
@@ -154,7 +165,10 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       BodyOmit: Map.get(op, :body_omit, []),
       BodyValues: Map.get(op, :body_values, %{}),
       ResponsePath: Map.get(op, :response_path, ""),
-      ResponseMatch: Map.get(op, :response_match, %{})
+      ResponseMatch: Map.get(op, :response_match, %{}),
+      HeaderSecrets: Map.get(op, :header_secrets, %{}),
+      BodySecrets: Map.get(op, :body_secrets, %{}),
+      Idempotency: idempotency_to_proto(Map.get(op, :idempotency))
     )
   end
 
@@ -163,7 +177,8 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
       Role: role_to_proto(op.role),
       Method: op.method,
       KeyField: op.key_field,
-      BodyField: op.body_field
+      BodyField: op.body_field,
+      Idempotency: idempotency_to_proto(Map.get(op, :idempotency))
     )
   end
 
@@ -171,6 +186,12 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   defp body_to_proto(:patch), do: :Patch
   defp body_to_proto(:merge_patch), do: :MergePatch
   defp body_to_proto(_read_model), do: :ReadModel
+
+  # Unspecified is what an operation that states nothing has always been to the kernel: an HTTP one follows its
+  # verb, a gRPC one is not idempotent.
+  defp idempotency_to_proto(:idempotent), do: :Idempotent
+  defp idempotency_to_proto(:not_idempotent), do: :NotIdempotent
+  defp idempotency_to_proto(nil), do: :Unspecified
 
   defp role_to_proto(:upsert), do: :Upsert
   defp role_to_proto(:remove), do: :Remove
@@ -188,6 +209,9 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   defp database_type_to_proto(:postgre_sql), do: :PostgreSql
 
   defp authorization_to_proto(nil), do: nil
+
+  # Managed identity travels beside the credential oneof, not in it.
+  defp authorization_to_proto({:managed_identity, _identity}), do: nil
 
   defp authorization_to_proto({:basic, %{username: username, password: password}}) do
     struct(OneOf_BasicAuthorization_BearerTokenAuthorization_OAuthAuthorization,
@@ -219,10 +243,19 @@ defmodule Cratis.Chronicle.ExternalServices.Definition do
   # An unexpected shape is refused without echoing it: the value may hold a credential.
   defp authorization_to_proto(_authorization), do: raise_unsupported_authorization()
 
+  defp managed_identity_to_proto({:managed_identity, %{scope: scope} = identity}) do
+    struct(ManagedIdentityAuthorization,
+      ClientId: Map.get(identity, :client_id) || "",
+      Scope: scope
+    )
+  end
+
+  defp managed_identity_to_proto(_authorization), do: nil
+
   defp raise_unsupported_authorization do
     raise ArgumentError,
           "unsupported external service authorization; use DefinitionBuilder.with_basic_auth/3, " <>
-            "with_bearer_token/2 or with_oauth/5"
+            "with_bearer_token/2, with_oauth/5 or with_managed_identity/3"
   end
 end
 
@@ -234,7 +267,7 @@ defimpl Inspect, for: Cratis.Chronicle.ExternalServices.Definition do
   # formatting bypasses this protocol and prints the raw fields; never log a definition that way.
   import Inspect.Algebra
 
-  @authorization_kinds [:basic, :bearer, :oauth]
+  @authorization_kinds [:basic, :bearer, :oauth, :managed_identity]
   @host ~r/\A(?:[A-Za-z0-9](?:[A-Za-z0-9.\-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])\z/
 
   def inspect(definition, opts) do

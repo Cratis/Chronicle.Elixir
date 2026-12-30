@@ -14,7 +14,7 @@
 # allowed here; the kernel honors plain HTTP only in the Development environment.
 services:
   chronicle:
-    image: cratis/chronicle:19.281.1-development-slim
+    image: cratis/chronicle:19.283.0-development-slim
     depends_on:
       mongodb:
         condition: service_healthy

@@ -11,6 +11,25 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   call wins), and `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` are
   likewise mutually exclusive with each other and only meaningful for HTTP and gRPC
   endpoints.
+
+  ## Idempotency of a write
+
+  Replaying a read model into a service is only safe when sending a write again leaves the same
+  result. That is a property of the **operation**, so it is declared on each write operation (an
+  upsert or a remove; a read is always safe to repeat and states nothing):
+
+    * An HTTP operation follows its verb unless it says otherwise: `GET`, `PUT` and `DELETE` are
+      idempotent, `POST` and `PATCH` are not (RFC 9110). The typed declarations (`http_put_upsert/4`,
+      `http_post_upsert/4`, `http_patch_upsert/4`, `http_delete_remove/4`, `http_post_remove/4`,
+      `http_get_read/4` and `http_post_read/4`) make the verb and that default one decision, and
+      the `:idempotency` option (`:idempotent` or `:not_idempotent`) overrides it.
+    * A gRPC method has no verb, so `grpc_upsert/6` and `grpc_remove/5` **require** the
+      idempotency (`:idempotent` or `:not_idempotent`).
+
+  This is separate from the `Idempotency-Key` header (gRPC metadata `idempotency-key`) every write
+  carries, which is the mechanism a service can use to recognize a repeat: stating an operation
+  idempotent says the service honors the key or the write repeats safely. And it is separate from the
+  sink's `:replay` policy, which can only narrow what the operations allow.
   """
 
   alias Cratis.Chronicle.ExternalServices.Definition
@@ -30,6 +49,10 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             operations: %{}
 
   @http_verbs ~w(GET PUT POST PATCH DELETE)
+  @idempotencies [:idempotent, :not_idempotent]
+
+  @typedoc "Whether sending a write again leaves the same result."
+  @type idempotency :: :idempotent | :not_idempotent
 
   @type t :: %__MODULE__{
           type: :http | :grpc | :ms_sql | :postgre_sql,
@@ -143,6 +166,27 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   end
 
   @doc """
+  Authorizes with the managed identity of the Chronicle Kernel's host: the Kernel acquires an access
+  token for `scope` (such as `"api://<application-id>/.default"`) and sends it as a bearer token, so
+  nothing secret is registered. `client_id` names a user-assigned identity; leave it `nil` for the
+  host's system-assigned one. It replaces any other authorization, as they are mutually exclusive. The
+  operator of the Kernel must approve the scope, and the host must have a managed identity. Only
+  meaningful for HTTP and gRPC endpoints.
+  """
+  @spec with_managed_identity(t(), String.t(), String.t() | nil) :: t()
+  def with_managed_identity(%__MODULE__{} = builder, scope, client_id \\ nil)
+      when is_binary(scope) do
+    if String.trim(scope) == "" do
+      raise ArgumentError, "the scope of a managed identity cannot be blank"
+    end
+
+    %{
+      builder
+      | authorization: {:managed_identity, %{scope: scope, client_id: client_id || ""}}
+    }
+  end
+
+  @doc """
   Adds or replaces an HTTP header sent with every request.
   """
   @spec with_header(t(), String.t(), String.t()) :: t()
@@ -200,18 +244,59 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       under it.
     * `:omit` — a list of read model properties left out of the body, such as ones the service owns.
     * `:values` — a map of properties with a fixed value added to the body.
-    * `:env_values` — a map from a property to the name of an environment variable of the Chronicle
-      server its value is read from when the request is built, so a secret is neither stored in
-      the registration nor recorded in an event.
+    * `:secret_headers` — a map from a header to the name of a stored secret (see
+      `Cratis.Chronicle.Secrets`) its value is read from when the request is built, so a credential is
+      neither registered nor recorded in an event. The name may hold `{key}` (or a placeholder for a
+      part of a composite key), so each instance can use its own secret.
+    * `:secret_values` — a map from a body property to the name of a stored secret, the same way. The
+      operation needs a body.
     * `:response_path` — where in the response the instance is, or the list that holds it, as a dot
       separated path such as `"items"`.
     * `:response_match` — a map picking the instance out of that list: the item whose property
       equals the value, which is text or a placeholder such as `"{member}"` for a part of the key.
       When no item matches the instance is absent.
+    * `:idempotency` — `:idempotent` or `:not_idempotent`, stating whether sending the write again
+      leaves the same result. Without it the verb decides: `PUT` and `DELETE` are idempotent,
+      `POST` and `PATCH` are not. Only a write (an upsert or a remove) takes it.
   """
   @spec http_upsert(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
   def http_upsert(builder, name, method, route, opts \\ []),
     do: add_http(builder, name, :upsert, method, route, opts)
+
+  @doc "Declares an upsert that is a `PUT` (idempotent by its verb). See `http_upsert/5`."
+  @spec http_put_upsert(t(), String.t(), String.t(), keyword()) :: t()
+  def http_put_upsert(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :upsert, :put, route, opts)
+
+  @doc "Declares an upsert that is a `POST` (not idempotent unless the `:idempotency` option says so). See `http_upsert/5`."
+  @spec http_post_upsert(t(), String.t(), String.t(), keyword()) :: t()
+  def http_post_upsert(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :upsert, :post, route, opts)
+
+  @doc "Declares an upsert that is a `PATCH` (not idempotent unless the `:idempotency` option says so). See `http_upsert/5`."
+  @spec http_patch_upsert(t(), String.t(), String.t(), keyword()) :: t()
+  def http_patch_upsert(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :upsert, :patch, route, opts)
+
+  @doc "Declares a remove that is a `DELETE` (idempotent by its verb). See `http_upsert/5`."
+  @spec http_delete_remove(t(), String.t(), String.t(), keyword()) :: t()
+  def http_delete_remove(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :remove, :delete, route, opts)
+
+  @doc "Declares a remove that is a `POST` (not idempotent unless the `:idempotency` option says so). See `http_upsert/5`."
+  @spec http_post_remove(t(), String.t(), String.t(), keyword()) :: t()
+  def http_post_remove(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :remove, :post, route, opts)
+
+  @doc "Declares a read that is a `GET`. A read is always safe to repeat and takes no idempotency. See `http_read/5`."
+  @spec http_get_read(t(), String.t(), String.t(), keyword()) :: t()
+  def http_get_read(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :read, :get, route, opts)
+
+  @doc "Declares a read that is a `POST`. A read is always safe to repeat and takes no idempotency. See `http_read/5`."
+  @spec http_post_read(t(), String.t(), String.t(), keyword()) :: t()
+  def http_post_read(builder, name, route, opts \\ []),
+    do: add_http(builder, name, :read, :post, route, opts)
 
   @doc "Declares the HTTP operation that removes an instance. See `http_upsert/5`."
   @spec http_remove(t(), String.t(), atom() | String.t(), String.t(), keyword()) :: t()
@@ -230,22 +315,70 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   Declares the unary gRPC method that upserts an instance, named `name`.
 
   `method` is `package.Service/Method`; `key_field` is the request field the key goes in;
+  `idempotency` is **required**: `:idempotent` when the service honors the `idempotency-key` metadata
+  or the write repeats safely, `:not_idempotent` when it does not. A method has no verb to say it, so
+  there is no default; a sink that uses a not idempotent write cannot be replayed.
+
   `body_field` is the request field the read model goes in (empty, the default: the read model is
   the request message). A gRPC operation needs a gRPC endpoint; building raises for any other.
   """
-  @spec grpc_upsert(t(), String.t(), String.t(), String.t(), String.t()) :: t()
-  def grpc_upsert(builder, name, method, key_field, body_field \\ ""),
-    do: add_grpc(builder, name, :upsert, method, key_field, body_field)
+  @spec grpc_upsert(t(), String.t(), String.t(), String.t(), idempotency(), String.t()) :: t()
+  def grpc_upsert(builder, name, method, key_field, idempotency, body_field \\ "")
 
-  @doc "Declares the unary gRPC method that removes an instance. See `grpc_upsert/5`."
+  def grpc_upsert(builder, name, method, key_field, idempotency, body_field)
+      when idempotency in @idempotencies and is_binary(body_field),
+      do: add_grpc(builder, name, :upsert, method, key_field, body_field, idempotency)
+
+  # The arity 5 form of before idempotency was stated: a binary is the body field.
+  def grpc_upsert(builder, name, method, key_field, body_field, "") when is_binary(body_field) do
+    IO.warn(
+      "grpc_upsert/5 with a body field and no idempotency is deprecated: pass :idempotent or " <>
+        ":not_idempotent as the fifth argument. Without it the write is treated as not idempotent."
+    )
+
+    add_grpc(builder, name, :upsert, method, key_field, body_field, nil)
+  end
+
+  def grpc_upsert(_builder, name, _method, _key_field, other, _body_field),
+    do: raise_idempotency!(name, other)
+
+  @doc """
+  Declares the unary gRPC method that upserts an instance without stating whether it is idempotent.
+
+  Deprecated: the write is treated as not idempotent, so a sink that uses it cannot be replayed.
+  Use `grpc_upsert/6` with `:idempotent` or `:not_idempotent`.
+  """
+  @deprecated "state the idempotency: grpc_upsert(builder, name, method, key_field, :idempotent | :not_idempotent)"
+  @spec grpc_upsert(t(), String.t(), String.t(), String.t()) :: t()
+  def grpc_upsert(builder, name, method, key_field),
+    do: add_grpc(builder, name, :upsert, method, key_field, "", nil)
+
+  @doc """
+  Declares the unary gRPC method that removes an instance. `idempotency` is required, as for
+  `grpc_upsert/6`.
+  """
+  @spec grpc_remove(t(), String.t(), String.t(), String.t(), idempotency()) :: t()
+  def grpc_remove(builder, name, method, key_field, idempotency)
+      when idempotency in @idempotencies,
+      do: add_grpc(builder, name, :remove, method, key_field, "", idempotency)
+
+  def grpc_remove(_builder, name, _method, _key_field, other),
+    do: raise_idempotency!(name, other)
+
+  @doc """
+  Declares the unary gRPC method that removes an instance without stating whether it is idempotent.
+
+  Deprecated: the write is treated as not idempotent. Use `grpc_remove/5`.
+  """
+  @deprecated "state the idempotency: grpc_remove(builder, name, method, key_field, :idempotent | :not_idempotent)"
   @spec grpc_remove(t(), String.t(), String.t(), String.t()) :: t()
   def grpc_remove(builder, name, method, key_field),
-    do: add_grpc(builder, name, :remove, method, key_field, "")
+    do: add_grpc(builder, name, :remove, method, key_field, "", nil)
 
-  @doc "Declares the unary gRPC method that reads an instance back. See `grpc_upsert/5`."
+  @doc "Declares the unary gRPC method that reads an instance back. A read is always safe to repeat and takes no idempotency. See `grpc_upsert/6`."
   @spec grpc_read(t(), String.t(), String.t(), String.t()) :: t()
   def grpc_read(builder, name, method, key_field),
-    do: add_grpc(builder, name, :read, method, key_field, "")
+    do: add_grpc(builder, name, :read, method, key_field, "", nil)
 
   @doc """
   Builds an external service definition.
@@ -281,6 +414,7 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   defp add_http(%__MODULE__{} = builder, name, role, method, route, opts) do
     name = non_blank!(name, "an operation name")
     route = non_blank!(route, "the route of operation #{inspect(name)}")
+    refuse_removed_options!(name, opts)
 
     operation = %{
       kind: :http,
@@ -291,10 +425,14 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       body: Keyword.get(opts, :body, :read_model),
       body_map: opts |> Keyword.get(:rename, %{}) |> stringify!(name, :rename),
       body_omit: opts |> Keyword.get(:omit, []) |> Enum.map(&to_string/1),
-      body_values: build_values(name, opts),
+      body_values: opts |> Keyword.get(:values, %{}) |> stringify!(name, :values),
+      header_secrets:
+        opts |> Keyword.get(:secret_headers, %{}) |> stringify!(name, :secret_headers),
+      body_secrets: opts |> Keyword.get(:secret_values, %{}) |> stringify!(name, :secret_values),
       response_path: Keyword.get(opts, :response_path, ""),
       response_match:
-        opts |> Keyword.get(:response_match, %{}) |> stringify!(name, :response_match)
+        opts |> Keyword.get(:response_match, %{}) |> stringify!(name, :response_match),
+      idempotency: idempotency!(name, role, Keyword.get(opts, :idempotency))
     }
 
     unless operation.body in [:read_model, :empty, :patch, :merge_patch] do
@@ -302,19 +440,39 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
             "the body of operation #{inspect(name)} is :read_model, :empty, :patch or :merge_patch"
     end
 
+    if operation.body == :empty and map_size(operation.body_secrets) > 0 do
+      raise ArgumentError,
+            "operation #{inspect(name)} has no body, so :secret_values has nowhere to put a secret"
+    end
+
     %{builder | operations: Map.put(builder.operations, name, operation)}
   end
 
-  defp build_values(name, opts) do
-    values = opts |> Keyword.get(:values, %{}) |> stringify!(name, :values)
+  # The Kernel no longer reads environment variables into a request, so an option that names one is refused
+  # here, with what to use instead, rather than ignored.
+  defp refuse_removed_options!(name, opts) do
+    if Keyword.has_key?(opts, :env_values) do
+      raise ArgumentError,
+            "operation #{inspect(name)} uses :env_values, which was removed because the Kernel no longer " <>
+              "reads environment variables into a request: store the value with Cratis.Chronicle.Secrets.set/3 " <>
+              "and declare it with :secret_values (a body property) or :secret_headers (a header)"
+    end
+  end
 
-    env_values =
-      opts
-      |> Keyword.get(:env_values, %{})
-      |> stringify!(name, :env_values)
-      |> Map.new(fn {property, variable} -> {property, "{env:#{variable}}"} end)
+  defp idempotency!(_name, _role, nil), do: nil
 
-    Map.merge(values, env_values)
+  defp idempotency!(name, role, idempotency) when role in [:upsert, :remove] do
+    if idempotency in @idempotencies, do: idempotency, else: raise_idempotency!(name, idempotency)
+  end
+
+  defp idempotency!(name, :read, _idempotency) do
+    raise ArgumentError,
+          "operation #{inspect(name)} is a read, which is always safe to repeat; it takes no :idempotency"
+  end
+
+  defp raise_idempotency!(name, other) do
+    raise ArgumentError,
+          "the idempotency of operation #{inspect(name)} must be :idempotent or :not_idempotent, got #{inspect(other)}"
   end
 
   defp stringify!(map, _name, _option) when is_map(map) or is_list(map),
@@ -323,7 +481,7 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
   defp stringify!(_other, name, option),
     do: raise(ArgumentError, "the #{inspect(option)} of operation #{inspect(name)} is a map")
 
-  defp add_grpc(%__MODULE__{} = builder, name, role, method, key_field, body_field) do
+  defp add_grpc(%__MODULE__{} = builder, name, role, method, key_field, body_field, idempotency) do
     name = non_blank!(name, "an operation name")
     method = non_blank!(method, "the method of operation #{inspect(name)}")
     key_field = non_blank!(key_field, "the key field of operation #{inspect(name)}")
@@ -333,7 +491,8 @@ defmodule Cratis.Chronicle.ExternalServices.DefinitionBuilder do
       role: role,
       method: method,
       key_field: key_field,
-      body_field: body_field || ""
+      body_field: body_field || "",
+      idempotency: idempotency
     }
 
     %{builder | operations: Map.put(builder.operations, name, operation)}

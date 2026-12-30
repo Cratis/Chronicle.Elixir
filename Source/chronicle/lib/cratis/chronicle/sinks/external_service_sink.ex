@@ -19,8 +19,7 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
             service: "CustomersApi",
             upsert: "PutCustomer",
             remove: "DeleteCustomer",
-            read: "GetCustomer",
-            replay: :allowed
+            read: "GetCustomer"
           ]
 
         # ...
@@ -33,8 +32,14 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
     * `:read` — **(required)** the name of the operation that reads an instance back. Chronicle
       compares the computed state with the state read back and writes only on a difference.
     * `:remove` — the name of the operation that removes an instance. Without it, removals are refused.
-    * `:replay` — `:allowed` (default) re-sends state with the same idempotency keys when the
-      observer is replayed; `:disallowed` makes the observer non-replayable.
+    * `:replay` — a policy that can only *narrow* what the write operations allow. Not stated
+      (`:derived`, the default) it is derived: replay is allowed when every write operation the
+      sink uses, in every service of `:then` too, is idempotent, otherwise the observer is not
+      replayable. `:allowed` re-sends state with the same idempotency keys when the observer is
+      replayed and is **refused by the kernel** when a write operation is not idempotent (the
+      refusal names the operation: mark it idempotent if the service honors the key, or use
+      `:none`). `:none` (or its older name `:disallowed`) makes the observer non-replayable and is
+      always accepted.
     * `:then` — further services the same state is written to, in order after the first, each a
       keyword list of `:service`, `:upsert`, `:read` and optionally `:remove`. A removal goes the
       other way, the last service first, so a resource that depends on another is removed before
@@ -56,9 +61,9 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
   alias Cratis.Chronicle.Sinks.WellKnownSinkTypes
 
   @enforce_keys [:service, :upsert, :read]
-  defstruct [:service, :upsert, :remove, :read, replay: :allowed, then: []]
+  defstruct [:service, :upsert, :remove, :read, replay: :derived, then: []]
 
-  @type replay :: :allowed | :disallowed
+  @type replay :: :derived | :allowed | :none
 
   @type target :: %{
           service: String.t(),
@@ -91,12 +96,7 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
               "use :service, :upsert, :remove, :read, :replay and :then"
     end
 
-    replay = Keyword.get(opts, :replay, :allowed)
-
-    unless replay in [:allowed, :disallowed] do
-      raise ArgumentError,
-            "the replay of an external service sink is :allowed or :disallowed, got #{inspect(replay)}"
-    end
+    replay = replay!(Keyword.get(opts, :replay, :derived))
 
     service = required!(opts, :service)
 
@@ -127,11 +127,24 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSink do
           Upsert: sink.upsert,
           Remove: sink.remove || "",
           Read: sink.read,
-          Replay: if(sink.replay == :disallowed, do: :Disallowed, else: :Allowed),
+          Replay: replay_to_proto(sink.replay),
           Then: Enum.map(sink.then, &target_to_proto/1)
         )
     )
   end
+
+  # :disallowed is the name this option had before replay could be derived; the wire value is the same.
+  defp replay!(replay) when replay in [:derived, :allowed, :none], do: replay
+  defp replay!(:disallowed), do: :none
+
+  defp replay!(other) do
+    raise ArgumentError,
+          "the replay of an external service sink is :derived (the default), :allowed or :none, got #{inspect(other)}"
+  end
+
+  defp replay_to_proto(:derived), do: :Derived
+  defp replay_to_proto(:allowed), do: :Allowed
+  defp replay_to_proto(:none), do: :Disallowed
 
   defp target_to_proto(target) do
     struct(ExternalServiceSinkTarget,

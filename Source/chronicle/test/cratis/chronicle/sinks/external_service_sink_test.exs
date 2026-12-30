@@ -85,9 +85,16 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
   end
 
   describe "new/1" do
-    test "defaults replay to allowed and leaves remove out" do
+    test "defaults replay to derived and leaves remove out" do
       sink = ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get")
-      assert {sink.replay, sink.remove} == {:allowed, nil}
+      assert {sink.replay, sink.remove} == {:derived, nil}
+    end
+
+    test "accepts none, and disallowed as its older name" do
+      for replay <- [:none, :disallowed] do
+        sink = ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get", replay: replay)
+        assert sink.replay == :none
+      end
     end
 
     test "returns an existing sink unchanged" do
@@ -109,8 +116,8 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
     end
 
     test "refuses a replay it does not know" do
-      assert_raise ArgumentError, ~r/:allowed or :disallowed/, fn ->
-        ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get", replay: :none)
+      assert_raise ArgumentError, ~r/:derived.*:allowed or :none/, fn ->
+        ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get", replay: :sometimes)
       end
     end
 
@@ -136,7 +143,7 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
       assert proto."TypeId" == "ExternalService"
 
       assert {config."Service", config."Upsert", config."Remove", config."Read", config."Replay"} ==
-               {"Api", "Put", "Del", "Get", :Allowed}
+               {"Api", "Put", "Del", "Get", :Derived}
     end
 
     test "sends an empty remove when there is none, so removals are refused" do
@@ -144,11 +151,28 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
       assert ExternalServiceSink.to_proto(sink)."ExternalService"."Remove" == ""
     end
 
-    test "sends disallowed replay" do
-      sink =
-        ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get", replay: :disallowed)
+    test "sends the replay that is not stated as derived, never as allowed" do
+      sink = ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get")
+      assert ExternalServiceSink.to_proto(sink)."ExternalService"."Replay" == :Derived
+    end
 
-      assert ExternalServiceSink.to_proto(sink)."ExternalService"."Replay" == :Disallowed
+    test "sends replay allowed when it is stated" do
+      sink = ExternalServiceSink.new(service: "Api", upsert: "Put", read: "Get", replay: :allowed)
+      assert ExternalServiceSink.to_proto(sink)."ExternalService"."Replay" == :Allowed
+    end
+
+    for replay <- [:none, :disallowed] do
+      test "sends replay #{replay} as the wire value of none" do
+        sink =
+          ExternalServiceSink.new(
+            service: "Api",
+            upsert: "Put",
+            read: "Get",
+            replay: unquote(replay)
+          )
+
+        assert ExternalServiceSink.to_proto(sink)."ExternalService"."Replay" == :Disallowed
+      end
     end
   end
 
@@ -218,7 +242,7 @@ defmodule Cratis.Chronicle.Sinks.ExternalServiceSinkTest do
     end
 
     test "reports the sink on the read model" do
-      assert %ExternalServiceSink{service: "CustomersApi", replay: :disallowed} =
+      assert %ExternalServiceSink{service: "CustomersApi", replay: :none} =
                Customer.__chronicle_read_model__(:external_service_sink)
 
       assert Plain.__chronicle_read_model__(:external_service_sink) == nil

@@ -5,6 +5,15 @@
 # local test server (test/support/http_external_service.exs) the kernel reaches on the host; see
 # docker-compose.integration.yml for how the kernel resolves `host.docker.internal`.
 #
+# The idempotency specs (derived replay, the refusal of replay allowed over a write that is not idempotent) need a kernel
+# and contracts from the release that brought per-operation idempotency. Before that release is pinned (the
+# cratis_chronicle_contracts requirement in mix.exs, its entry in mix.lock and the kernel image in
+# docker-compose.integration.yml), run them against a kernel built from the Chronicle checkout and its contracts:
+# generate them with Source/Clients/Elixir/generate-protos.sh, point the dependency at that directory with
+# `path:, override: true`, start the kernel on another port and set CHRONICLE_INTEGRATION_CONNECTION_STRING and,
+# for a kernel that runs on the host, CHRONICLE_INTEGRATION_HOST_ADDRESS=localhost (with that host in the kernel's
+# ExternalServices:AllowedHosts).
+#
 # There is no gRPC counterpart: the gRPC dependency of this client is client-only, so there is no
 # server to stand in for a gRPC external service.
 defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
@@ -42,6 +51,14 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
     use Cratis.Chronicle.Events.EventType, id: "ess-customer-removed"
 
     schema do
+    end
+  end
+
+  defmodule OrderPlaced do
+    use Cratis.Chronicle.Events.EventType, id: "ess-order-placed"
+
+    schema do
+      field :item, :string
     end
   end
 
@@ -111,7 +128,7 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
         service: "ess-customers",
         upsert: "PutLedger",
         read: "GetLedger",
-        replay: :disallowed
+        replay: :none
       ]
 
     schema do
@@ -122,6 +139,92 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
     @impl true
     def define(projection) do
       projection |> from(NoteWritten, set: [id: :event_source_id, text: :text])
+    end
+  end
+
+  # Stored by a projection through a POST, which is not idempotent by its verb: the replay that is not stated
+  # derives to none, so the observer is not replayable.
+  defmodule Order do
+    use Cratis.Chronicle.ReadModels.ReadModel,
+      id: "essOrder",
+      external_service_sink: [service: "ess-customers", upsert: "PostOrder", read: "GetOrder"]
+
+    schema do
+      field :id, :string, default: nil
+      field :item, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection |> from(OrderPlaced, set: [id: :event_source_id, item: :item])
+    end
+  end
+
+  # The same POST declared idempotent, because the service honors the idempotency key: replay is allowed, and
+  # stating it is accepted.
+  defmodule KeyedOrder do
+    use Cratis.Chronicle.ReadModels.ReadModel,
+      id: "essKeyedOrder",
+      external_service_sink: [
+        service: "ess-customers",
+        upsert: "PostKeyedOrder",
+        read: "GetKeyedOrder",
+        replay: :allowed
+      ]
+
+    schema do
+      field :id, :string, default: nil
+      field :item, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection |> from(OrderPlaced, set: [id: :event_source_id, item: :item])
+    end
+  end
+
+  # Replay stated allowed over the POST that is not idempotent: the kernel refuses this at registration.
+  defmodule RefusedOrder do
+    use Cratis.Chronicle.ReadModels.ReadModel,
+      id: "essRefusedOrder",
+      external_service_sink: [
+        service: "ess-customers",
+        upsert: "PostOrder",
+        read: "GetOrder",
+        replay: :allowed
+      ]
+
+    schema do
+      field :id, :string, default: nil
+      field :item, :string, default: nil
+    end
+
+    @impl true
+    def define(projection) do
+      projection |> from(OrderPlaced, set: [id: :event_source_id, item: :item])
+    end
+  end
+
+  # Operations of the service the specs write to. The verb decides the idempotency of the typed ones unless the
+  # operation says it.
+  defp customers_service(url) do
+    fn builder ->
+      builder
+      |> DefinitionBuilder.http(url)
+      |> DefinitionBuilder.allow_writes()
+      |> DefinitionBuilder.http_put_upsert("PutCustomer", "/customers/{key}")
+      |> DefinitionBuilder.http_delete_remove("DeleteCustomer", "/customers/{key}", body: :empty)
+      |> DefinitionBuilder.http_get_read("GetCustomer", "/customers/{key}", body: :empty)
+      |> DefinitionBuilder.http_put_upsert("PutNote", "/notes/{key}")
+      |> DefinitionBuilder.http_get_read("GetNote", "/notes/{key}", body: :empty)
+      |> DefinitionBuilder.http_put_upsert("PutLedger", "/ledgers/{key}")
+      |> DefinitionBuilder.http_get_read("GetLedger", "/ledgers/{key}", body: :empty)
+      |> DefinitionBuilder.http_post_upsert("PostOrder", "/orders/{key}")
+      |> DefinitionBuilder.http_get_read("GetOrder", "/orders/{key}", body: :empty)
+      |> DefinitionBuilder.http_post_upsert("PostKeyedOrder", "/keyed-orders/{key}",
+        idempotency: :idempotent
+      )
+      |> DefinitionBuilder.http_get_read("GetKeyedOrder", "/keyed-orders/{key}", body: :empty)
     end
   end
 
@@ -137,32 +240,22 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
         event_store:
           "#{prefix}-#{System.system_time(:millisecond)}-#{System.unique_integer([:positive])}",
         discover: false,
-        event_types: [CustomerRegistered, CustomerRenamed, CustomerRemoved, NoteWritten],
-        # The service has to exist before the read models stored in it are registered.
-        external_services: [
-          {"ess-customers",
-           fn builder ->
-             builder
-             |> DefinitionBuilder.http(url)
-             |> DefinitionBuilder.allow_writes()
-             |> DefinitionBuilder.http_upsert("PutCustomer", :put, "/customers/{key}")
-             |> DefinitionBuilder.http_remove("DeleteCustomer", :delete, "/customers/{key}",
-               body: :empty
-             )
-             |> DefinitionBuilder.http_read("GetCustomer", :get, "/customers/{key}", body: :empty)
-             |> DefinitionBuilder.http_upsert("PutNote", :put, "/notes/{key}")
-             |> DefinitionBuilder.http_read("GetNote", :get, "/notes/{key}", body: :empty)
-             |> DefinitionBuilder.http_upsert("PutLedger", :put, "/ledgers/{key}")
-             |> DefinitionBuilder.http_read("GetLedger", :get, "/ledgers/{key}", body: :empty)
-           end}
+        event_types: [
+          CustomerRegistered,
+          CustomerRenamed,
+          CustomerRemoved,
+          NoteWritten,
+          OrderPlaced
         ],
-        read_models: [Customer, Note, Ledger],
+        # The service has to exist before the read models stored in it are registered.
+        external_services: [{"ess-customers", customers_service(url)}],
+        read_models: [Customer, Note, Ledger, Order, KeyedOrder],
         reducers: [NoteReducer]
       )
 
     :ok = Cratis.Chronicle.Client.await_registration(:ess_it_client, 60_000)
     on_exit(fn -> HttpExternalService.stop(service) end)
-    {:ok, service: service}
+    {:ok, service: service, url: url, prefix: prefix}
   end
 
   @opts [client: :ess_it_client]
@@ -254,19 +347,57 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
     assert String.trim(put.headers["x-correlation-id"] || "") != ""
   end
 
-  test "replay disallowed makes the observer non-replayable", %{service: service} do
+  test "replay that is not stated is derived from the operations", %{service: service} do
     # Observers only count as replayable once they have handled something; give the ones under test an event.
     :ok = append(unique_id("customer"), %CustomerRegistered{name: "R", email: "r@example.com"})
-    id = unique_id("note")
-    :ok = append(id, %NoteWritten{text: "replay"})
-    eventually(service, &requests_for(&1, "PUT", "/ledgers/#{id}"))
-    eventually(service, &requests_for(&1, "PUT", "/notes/#{id}"))
+    note = unique_id("note")
+    :ok = append(note, %NoteWritten{text: "replay"})
+    order = unique_id("order")
+    :ok = append(order, %OrderPlaced{item: "book"})
+    eventually(service, &requests_for(&1, "PUT", "/ledgers/#{note}"))
+    eventually(service, &requests_for(&1, "PUT", "/notes/#{note}"))
+    eventually(service, &requests_for(&1, "POST", "/orders/#{order}"))
+    eventually(service, &requests_for(&1, "POST", "/keyed-orders/#{order}"))
 
     ids = replayable_observer_ids()
 
-    assert "essCustomer" in ids, "allowed projection is replayable: #{inspect(ids)}"
-    assert "essNoteReducer" in ids, "allowed reducer is replayable: #{inspect(ids)}"
-    refute "essLedger" in ids, "disallowed observer is not replayable: #{inspect(ids)}"
+    # Idempotent by the PUT verb, replay not stated: derived allowed.
+    assert "essCustomer" in ids, "a PUT projection is replayable: #{inspect(ids)}"
+    assert "essNoteReducer" in ids, "a PUT reducer is replayable: #{inspect(ids)}"
+    # Idempotent by the statement over a POST, replay stated allowed: accepted and replayable.
+    assert "essKeyedOrder" in ids, "a POST stated idempotent is replayable: #{inspect(ids)}"
+    # A POST that says nothing is not idempotent: derived none.
+    refute "essOrder" in ids,
+           "a POST that is not stated idempotent is not replayable: #{inspect(ids)}"
+
+    # Replay stated none narrows whatever the operations allow.
+    refute "essLedger" in ids, "replay none is not replayable: #{inspect(ids)}"
+  end
+
+  test "the kernel refuses replay allowed over a write that is not idempotent, naming it", %{
+    url: url,
+    prefix: prefix
+  } do
+    # A client of its own, so the refusal does not affect the registration of the others. It gives up on the first
+    # refusal: the default is to retry, as a service that is registered later makes the same registration succeed.
+    {:ok, _} =
+      Cratis.Chronicle.Client.start_link(
+        name: :ess_it_refused_client,
+        connection_string: System.fetch_env!("CHRONICLE_INTEGRATION_CONNECTION_STRING"),
+        event_store: "#{prefix}-refused-#{System.unique_integer([:positive])}",
+        discover: false,
+        registration: [max_attempts: 1],
+        event_types: [OrderPlaced],
+        external_services: [{"ess-customers", customers_service(url)}],
+        read_models: [RefusedOrder]
+      )
+
+    assert {:error, {:failed, %{error: {:register_read_models, %GRPC.RPCError{} = error}}}} =
+             Cratis.Chronicle.Client.await_registration(:ess_it_refused_client, 60_000)
+
+    assert error.status == GRPC.Status.failed_precondition()
+    assert error.message =~ "PostOrder"
+    assert error.message =~ ~r/idempotent/i
   end
 
   defp replayable_observer_ids(attempts \\ 40) do
@@ -274,7 +405,7 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
     {:ok, channel} = Cratis.Chronicle.Connections.Connection.channel(config.connection)
 
     event_types =
-      for id <- ["ess-customer-registered", "ess-note-written"] do
+      for id <- ["ess-customer-registered", "ess-note-written", "ess-order-placed"] do
         struct(Cratis.Chronicle.Contracts.Observation.EventType,
           Id: id,
           Generation: 1,
@@ -294,7 +425,8 @@ defmodule Cratis.Chronicle.Integration.ExternalServiceSinkTest do
 
     ids = response |> unwrap_items() |> Enum.map(& &1."Id")
 
-    if ("essCustomer" in ids and "essNoteReducer" in ids) or attempts == 0 do
+    if Enum.all?(["essCustomer", "essNoteReducer", "essKeyedOrder"], &(&1 in ids)) or
+         attempts == 0 do
       ids
     else
       Process.sleep(250)

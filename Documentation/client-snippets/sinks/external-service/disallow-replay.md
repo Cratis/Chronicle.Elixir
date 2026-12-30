@@ -5,7 +5,7 @@ defmodule MyApp.Sinks.DisallowReplay.Customer do
       service: "CustomersApi",
       upsert: "PutCustomer",
       read: "GetCustomer",
-      replay: :disallowed
+      replay: :none
     ]
 
   schema do

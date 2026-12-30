@@ -177,6 +177,39 @@ defmodule Cratis.Chronicle.Captures.CaptureTest do
       end
     end
 
+    test "a paged api source compiles to its response, paging and pages" do
+      [{module, _}] =
+        Code.compile_string("""
+        defmodule Cratis.Chronicle.Captures.CaptureTest.PagedCapture do
+          use Cratis.Chronicle.Captures.Capture, name: "PagedCapture"
+
+          api_source "InvoicingApi",
+            route: "/invoices",
+            poll: "10m",
+            response: "data.items",
+            paging: {:url, "paging.next"},
+            pages: 5
+
+          key "id"
+        end
+        """)
+
+      declaration = module.__chronicle_capture__(:declaration)
+      assert declaration =~ "    response data.items\n    paging url paging.next\n    pages 5\n"
+    end
+
+    test "a malformed paging raises when the module compiles" do
+      assert_raise ArgumentError, ~r/:paging/, fn ->
+        Code.compile_string("""
+        defmodule Cratis.Chronicle.Captures.CaptureTest.BadPaging do
+          use Cratis.Chronicle.Captures.Capture, name: "BadPaging"
+          api_source "Api", paging: :sideways
+          key "id"
+        end
+        """)
+      end
+    end
+
     test "a capture with two sources raises MissingCaptureSourceConfiguration" do
       assert_raise MissingCaptureSourceConfiguration, ~r/declares 2 sources/, fn ->
         Code.compile_string("""
