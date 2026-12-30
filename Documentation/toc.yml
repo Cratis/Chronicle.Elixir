@@ -24,6 +24,8 @@
   href: webhooks.md
 - name: External Services
   href: external-services.md
+- name: Secrets
+  href: secrets.md
 - name: Captures
   href: captures.md
 - name: Failed Partitions

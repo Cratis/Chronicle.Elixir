@@ -30,6 +30,7 @@ end
 - `use Cratis.Chronicle.Captures.Capture` registers `:name` (defaults to the module's last segment) and `:id` (defaults to a deterministic UUIDv5 derived from the module's full name, so re-registering the same module updates the same kernel-side capture rather than creating a new one every deploy). Pass `start: true` to have `Cratis.Chronicle.Captures.Registrar` start the capture once it has been saved.
 - Exactly one source is required: `api_source/1,2` (polls a named [External Service](external-services.md)), `webhook_source/1` (an inbound webhook path), or `events_source/1` (captures from another event store's public events, given as a list of registered `Cratis.Chronicle.Events.EventType` modules).
 - On a **gRPC** external service, `route:` is the method to call, `"package.Service/Method"`, and each response message is read as JSON with the property names the fields have in the `.proto` file (a response whose only field is a repeated message is a page of items). The kernel finds the method through the server's reflection, or in the descriptor set you registered with the service when the server has none; see [External services](external-services.md).
+- An HTTP API that wraps its list in an envelope, or serves it a page at a time, adds `response:`, `paging:` and `pages:` to `api_source` (see [Wrapped lists and paging](#wrapped-lists-and-paging)).
 - `key/1` names the property path used to identify and diff a captured item. For an events source, use `"$eventSourceId"`.
 - `append/2,3` declares an event to append when its `when:` condition matches; `set/2` inside its block maps a target field of the event's struct from a source expression (`"$.path"` for the current payload, `"$context.<property>"` for the capture or event context).
 
@@ -43,6 +44,24 @@ use Cratis.Chronicle.Events.EventType, id: "invoice-status-changed"
 
 An id is valid when it starts with a letter and has only letters, digits, underscores and single hyphens between words. `append/2,3` raises `ArgumentError` at compile time for any other id, rather than letting the capture fail validation on the kernel. Kernels before Chronicle 19.230.3 only accept ids that start with an uppercase letter.
 :::
+
+## Wrapped lists and paging
+
+```elixir
+api_source("InvoicingApi",
+  route: "/invoices",
+  poll: "10m",
+  response: "data.items",
+  paging: {:token, "meta.cursor", "after"},
+  pages: 20
+)
+```
+
+- `response:` is the dot-separated path to the list (or a single instance) in each response. Without it the response itself is the list.
+- `paging:` says how the next page is found: `{:url, path}` (the next page's URL at a path in the response, absolute on the service's origin or relative to it), `{:token, path, parameter}` (a next-page token at a path, sent as a query parameter) or `:link` (the `rel="next"` target of the `Link` header). The declaration text (`"url paging.next"`) is accepted too. Chronicle stops when there is no next page.
+- `pages:` is the most pages to follow, at most the Kernel's `Captures:MaximumPages`. Reaching it with pages remaining fails the poll instead of reading a truncated list. It needs `paging:`.
+
+They render to the `response`, `paging` and `pages` source properties of the declaration and are for HTTP external services. A malformed value raises `ArgumentError` when the module compiles. See [Wrapped lists and paging](/chronicle/external-services/#wrapped-lists-and-paging) for how each style behaves.
 
 ## `when:` conditions
 

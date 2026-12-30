@@ -84,12 +84,13 @@ The scope argument of `with_oauth/5` is optional. Omit it and no scope is reques
 - `http/2` configures an HTTP endpoint, `grpc/2` a gRPC endpoint.
 - `ms_sql/6` and `postgre_sql/6` configure a database endpoint — mutually exclusive with `http/2`, `grpc/2` and each other; the last call wins.
 - `with_basic_auth/3`, `with_bearer_token/2`, and `with_oauth/4` (or `with_oauth/5` with an optional scope) are mutually exclusive with each other and only meaningful for HTTP and gRPC endpoints.
+- `with_managed_identity/2,3` authorizes with the Kernel's own [managed identity](#managed-identity); it is an alternative to the three above.
 - `with_header/3` adds or replaces an HTTP header sent with every request.
 - `allow_writes/1`, the typed HTTP declarations (`http_put_upsert/4`, `http_post_upsert/4`, `http_patch_upsert/4`, `http_delete_remove/4`, `http_post_remove/4`, `http_get_read/4` and `http_post_read/4`), the generic `http_upsert/5`, `http_remove/5` and `http_read/5`, and `grpc_upsert/6`, `grpc_remove/5` and `grpc_read/4` declare the [write operations](#writing-state-to-an-external-service) of an HTTP or gRPC service. A write also states its [idempotency](#idempotent-operations).
 - `with_option/3` adds a provider-specific option to a database endpoint's connection configuration.
 
 The authentication setters in this catalog are alternatives, not a cumulative pipeline to run.
-Choose basic, bearer or OAuth; a later authentication setter replaces the earlier choice.
+Choose basic, bearer, OAuth or managed identity; a later authentication setter replaces the earlier choice.
 
 ```elixir
 builder
@@ -99,6 +100,25 @@ builder
 |> DefinitionBuilder.with_oauth("https://login.example.com", "client-id", "client-secret", "api.read")
 |> DefinitionBuilder.with_header("x-tenant", "acme")
 ```
+
+## Managed identity
+
+`with_managed_identity(builder, scope, client_id \\ nil)` has the Chronicle Kernel acquire the access token itself, with the managed or workload identity of its host, and send it as a bearer token with every request, including capture polls and the writes of a sink. No secret is registered or stored for the service. `client_id` names a user-assigned identity; leave it out for the host's system-assigned one.
+
+```elixir
+:ok =
+  Cratis.Chronicle.ExternalServices.register("OrdersApi", fn builder ->
+    builder
+    |> DefinitionBuilder.http("https://orders.example.com")
+    |> DefinitionBuilder.with_managed_identity("api://<orders-application-id>/.default")
+  end)
+```
+
+The Kernel operator approves identities, scopes and hosts (`ExternalServices:ManagedIdentity`) and registration is refused for one that is not approved. A token is acquired when the service is called, not when it is registered. It works for HTTP and gRPC endpoints and replaces any other authorization. See the Chronicle documentation on [managed identity for external services](/chronicle/external-services/#managed-identity).
+
+## Credentials are encrypted at rest
+
+The Kernel stores the credentials of an external service (a password, a bearer token, an OAuth client secret, a database password and the value of a header whose name looks like a credential, such as `X-Api-Key`) encrypted with its encryption certificate, and never returns them. Nothing changes in how the client registers a service: it keeps sending the credential, and registering again with the same credential leaves the stored value as it is. A production Kernel with no certificate refuses to register a service that carries a credential. To keep a credential out of the registration entirely, use [managed identity](#managed-identity) or a [stored secret](secrets.md) that an operation declares.
 
 ## Writing state to an external service
 
@@ -184,7 +204,8 @@ A resource addressed by several values uses a placeholder for each part of the c
 | `rename:` | A map from the property name the service expects to the read model property sent under it. |
 | `omit:` | A list of read model properties left out of the body, such as ones the service owns. |
 | `values:` | A map of properties with a fixed value added to the body. |
-| `env_values:` | A map from a property to the name of an environment variable of the Chronicle server. The kernel reads the value when the request is built, so a secret is neither stored in the registration nor recorded in an event. |
+| `secret_headers:` | A map from a header to the name of a [stored secret](secrets.md). The Kernel reads the secret when the request is built, so a credential is neither in the registration nor recorded in an event. The name may hold `{key}` or a placeholder for a part of a composite key, so each instance uses its own secret. |
+| `secret_values:` | A map from a body property to the name of a stored secret, the same way. The operation needs a body. |
 | `response_path:` | Where in the response the instance is, or the list that holds it, as a dot separated path such as `"items"`. |
 | `response_match:` | A map that picks the instance out of that list: the item whose property equals the value, which is text or a placeholder such as `"{member}"`. When no item matches the instance is absent. |
 
@@ -199,7 +220,8 @@ A resource addressed by several values uses a placeholder for each part of the c
       idempotency: :idempotent,
       rename: %{"display_name" => "DisplayName"},
       omit: ["Id"],
-      env_values: %{"password" => "MEMBER_PASSWORD"}
+      secret_values: %{"password" => "member-password"},
+      secret_headers: %{"X-Api-Key" => "groups-api-key"}
     )
     |> DefinitionBuilder.http_get_read("ListMembers", "/groups/{group}/members",
       response_path: "items",
@@ -207,6 +229,25 @@ A resource addressed by several values uses a placeholder for each part of the c
     )
   end)
 ```
+
+Store the secrets with `Cratis.Chronicle.Secrets.set/3` **before** you register the service: the Kernel refuses a service whose operation names a secret that is not stored in any scope the event store sees (a name with a placeholder is checked when it is first used). A header or a body property takes either a fixed value or a secret, not both, and gRPC operations declare no secrets.
+
+```elixir
+:ok = Cratis.Chronicle.Secrets.set("orders-api-key", api_key)
+
+:ok =
+  Cratis.Chronicle.ExternalServices.register("OrdersApi", fn builder ->
+    builder
+    |> DefinitionBuilder.http("https://orders.example.com")
+    |> DefinitionBuilder.allow_writes()
+    |> DefinitionBuilder.http_put_upsert("PutOrder", "/orders/{key}",
+      secret_headers: %{"X-Api-Key" => "orders-api-key", "X-Customer-Token" => "customer-{key}-token"},
+      secret_values: %{"client_secret" => "orders-client-secret"}
+    )
+  end)
+```
+
+The `:env_values` option, which read an environment variable of the Kernel into the request, is **removed**: the Kernel refuses `{env:NAME}` values. The option raises `ArgumentError` naming `:secret_values` and `:secret_headers` as the replacement; a stored value left over from before fails the write with a clear message until the operation is registered again.
 
 A patch is computed from what differs between the state read back and the desired state, so sending it again changes nothing, which is why the example states it `:idempotent`: a `PATCH` is not idempotent by its verb.
 
